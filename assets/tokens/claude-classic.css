@@ -88,6 +88,7 @@
   --cds-avatar-bg: var(--warm-800);          /* #262624 */
   --cds-avatar-text: var(--warm-050);        /* #faf9f5 */
   --cds-backdrop: rgba(20, 20, 19, 0.36);
+  --cds-selection-bg: rgba(31, 30, 29, 0.14);
   --cds-tooltip-bg: var(--warm-950);
   --cds-tooltip-text: var(--warm-050);
 
@@ -300,6 +301,7 @@
   --cds-avatar-bg: var(--cds-oat);           /* #e3dacc */
   --cds-avatar-text: var(--warm-950);        /* #141413 */
   --cds-backdrop: rgba(0, 0, 0, 0.56);
+  --cds-selection-bg: rgba(255, 255, 255, 0.20);
   --cds-tooltip-bg: var(--warm-700);
 
   /* Code Blocks & Warm Luminous Syntax Highlighting (Dark) */
@@ -428,6 +430,12 @@ html {
 .cds-tabular-nums {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
+}
+
+/* Warm neutral text selection (the system default is a cold accent blue) */
+::selection {
+  background: var(--cds-selection-bg);
+  color: inherit;
 }
 
 /* Ultra-thin Warm Custom Scrollbars */

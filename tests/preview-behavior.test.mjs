@@ -184,3 +184,12 @@ test("nested confirm dialog blurs the dialog beneath it", async (t) => {
   assert.equal(await page.getAttribute("#settingsModal .cds-dialog", "data-nested-dialog-open"), null);
   assert.equal(await page.evaluate(() => document.getElementById("settingsModal").classList.contains("hidden")), false, "Escape closes only the top dialog");
 });
+
+test("text selection uses the warm neutral token instead of the system blue", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const selectionBg = () => page.evaluate(() => getComputedStyle(document.querySelector("#composerInput"), "::selection").backgroundColor);
+  assert.equal(await selectionBg(), "rgba(31, 30, 29, 0.14)");
+  await page.evaluate(() => document.documentElement.setAttribute("data-mode", "dark"));
+  assert.equal(await selectionBg(), "rgba(255, 255, 255, 0.2)");
+});

@@ -269,6 +269,7 @@ function verifySelf() {
   if (!/font-family:\s*var\(--cds-font-prose\)/.test(css[cssRelPaths[1]] || "")) {
     errors.push("claude-classic-prose.css must bind prose to var(--cds-font-prose)");
   }
+  if (!/::selection\s*\{[^}]*var\(--cds-selection-bg\)/.test(core)) errors.push("claude-classic.css must style ::selection with --cds-selection-bg");
   if (!core.includes('[data-window-active="false"]')) errors.push('claude-classic.css must define [data-window-active="false"]');
   if (!/\.cds-user-block-content\[data-collapsed="true"\]\s*\{[^}]*max-height:\s*300px/.test(components)) {
     errors.push("components.css must collapse user blocks at 300px");
