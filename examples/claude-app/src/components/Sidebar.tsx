@@ -307,7 +307,7 @@ export function Sidebar({
                 <nav aria-label="Navigation" className="flex flex-col gap-0.5">
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     data-active={
                       route.mode === "claude" && route.view === "new" ? "true" : undefined
                     }
@@ -317,19 +317,19 @@ export function Sidebar({
                       <Icon name="plus" size={15} className="shrink-0" />
                       <span className="truncate">New</span>
                     </span>
-                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
+                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
                   </button>
 
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     onClick={() => onOpenSearch("all")}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="magnifying-glass" size={15} className="shrink-0" />
                       <span className="truncate">Search</span>
                     </span>
-                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
+                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
 
                   <div
@@ -364,7 +364,7 @@ export function Sidebar({
 
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     data-active={
                       route.mode === "claude" && route.view === "artifacts" ? "true" : undefined
                     }
@@ -406,7 +406,7 @@ export function Sidebar({
 
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     data-active={
                       route.mode === "claude" && route.view === "plugins" ? "true" : undefined
                     }
@@ -630,7 +630,7 @@ export function Sidebar({
 
                       <button
                         type="button"
-                        className="cds-session-row w-full border-0 bg-transparent text-left text-ink-muted"
+                        className="cds-session-row w-full border-0 text-left text-ink-muted"
                         onClick={() => onOpenSearch("sessions")}
                       >
                         <span>View all</span>
@@ -645,7 +645,7 @@ export function Sidebar({
                 <nav aria-label="Navigation" className="flex flex-col gap-0.5">
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     data-active={
                       route.mode === "code" && route.view === "new" ? "true" : undefined
                     }
@@ -655,24 +655,24 @@ export function Sidebar({
                       <Icon name="plus" size={15} className="shrink-0" />
                       <span className="truncate">New</span>
                     </span>
-                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
+                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
                   </button>
 
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     onClick={() => onOpenSearch("code")}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="magnifying-glass" size={15} className="shrink-0" />
                       <span className="truncate">Search</span>
                     </span>
-                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
+                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
 
                   <button
                     type="button"
-                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    className="cds-session-row w-full border-0 text-left"
                     data-active={
                       route.mode === "code" && route.view === "plugins" ? "true" : undefined
                     }
@@ -698,7 +698,7 @@ export function Sidebar({
                       <button
                         ref={triggerRef}
                         type="button"
-                        className="cds-session-row w-full border-0 bg-transparent text-left"
+                        className="cds-session-row w-full border-0 text-left"
                         onClick={toggle}
                         {...ariaProps}
                       >
@@ -859,7 +859,7 @@ export function Sidebar({
                 <button
                   ref={triggerRef}
                   type="button"
-                  className="cds-session-row w-full border-0 bg-transparent text-left"
+                  className="cds-session-row w-full border-0 text-left"
                   aria-label={DEFAULT_USER.name}
                   onClick={toggle}
                   {...ariaProps}

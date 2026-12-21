@@ -1,0 +1,126 @@
+// Behaviour checks for the parity pass against local Claude 19.39161.4.
+// Usage: npm run dev (port 5173) then `node scripts/parity-check.mjs [filter]`.
+import { createRequire } from "node:module";
+
+const require = createRequire(new URL("../../../package.json", import.meta.url));
+const { chromium } = require("playwright");
+
+const URL_BASE = process.env.PARITY_URL ?? "http://localhost:5173/";
+const filter = process.argv[2];
+const checks = [];
+const check = (name, fn) => checks.push({ name, fn });
+const expect = (cond, message) => {
+  if (!cond) throw new Error(message);
+};
+
+const openSettings = async (page) => {
+  await page.keyboard.press("Meta+,");
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await dialog.waitFor({ timeout: 3000 });
+  return dialog;
+};
+const settingsTab = async (page, tab) => {
+  const dialog = await openSettings(page);
+  await dialog.getByRole("button", { name: tab, exact: true }).click();
+  return (await dialog.innerText()).replace(/\s+/g, " ");
+};
+const expectTexts = (text, wanted, absent = []) => {
+  for (const w of wanted) expect(text.includes(w), `missing "${w}"`);
+  for (const a of absent) expect(!text.includes(a), `unexpected "${a}"`);
+};
+
+check("P0-1 every sidebar nav item gets a filled active row", async (page) => {
+  for (const name of ["New", "Projects", "Artifacts", "Scheduled", "Plugins"]) {
+    await page.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name, exact: true }).click();
+    await page.mouse.move(800, 600);
+    await page.waitForTimeout(250);
+    const bg = await page.evaluate((label) => {
+      const row = [...document.querySelectorAll('nav [data-active="true"]')].find((el) =>
+        (el.textContent ?? "").includes(label)
+      );
+      return row ? getComputedStyle(row).backgroundColor : null;
+    }, name);
+    expect(bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent", `${name}: active background is ${bg}`);
+  }
+});
+
+check("P0-2 View all opens the Recents page", async (page) => {
+  await page.getByRole("button", { name: "View all", exact: true }).click();
+  expect((await page.getByRole("dialog").count()) === 0, "a dialog opened instead of a page");
+  await page.getByRole("heading", { name: "Recents", level: 1 }).waitFor({ timeout: 2000 });
+  for (const tab of ["Active", "Archived"]) await page.getByRole("tab", { name: tab, exact: true }).waitFor({ timeout: 2000 });
+  for (const b of ["Search your activity", "Select", "New session"])
+    await page.getByRole("main").getByRole("button", { name: b, exact: true }).waitFor({ timeout: 2000 });
+  expect((await page.getByRole("main").getByRole("row").count()) >= 1, "no recents rows");
+  await page.getByRole("tab", { name: "Archived", exact: true }).click();
+  await page.getByText("No archived sessions").waitFor({ timeout: 2000 });
+});
+
+check("P0-3 Settings › Account", async (page) =>
+  expectTexts(await settingsTab(page, "Account"), ["Profile", "Avatar", "Greet you by name in this app", "What best describes your work?"], ["Pro plan", "Active sessions"]));
+check("P0-3 Settings › Usage", async (page) =>
+  expectTexts(await settingsTab(page, "Usage"), ["Token usage on this device across Claude and Code.", "This month", "90d", "Chat", "Tasks", "input + output tokens", "Input (uncached)", "Cache write", "web searches"], ["Resets every 5 hours"]));
+check("P0-3 Settings › Your Claude", async (page) =>
+  expectTexts(await settingsTab(page, "Your Claude"), ["Instructions for Claude", "Use memory in sessions", "Claude’s memory", "Open"], ["Personal preferences"]));
+check("P0-3 Settings › Notifications", async (page) =>
+  expectTexts(await settingsTab(page, "Notifications"), ["On this computer", "Permission requests", "Questions", "Task complete", "Notification sound", "Bounce the Dock icon when Claude needs your attention"], ["Subtle sound effects"]));
+check("P0-3 Settings › Privacy", async (page) =>
+  expectTexts(await settingsTab(page, "Privacy"), ["own inference provider", "What the app may send to Anthropic", "Crash reports and error diagnostics", "Update-check requests"], ["Reset demo"]));
+check("P0-3 Settings › Plugins", async (page) =>
+  expectTexts(await settingsTab(page, "Plugins"), ["Your plugins", "No plugins yet", "Built-in tools", "Web search", "Web fetch", "Always ask", "Included", "consolidate-memory", "xlsx"], ["0 configured"]));
+check("P0-3 Settings › Import & export", async (page) =>
+  expectTexts(await settingsTab(page, "Import & export"), ["Import…", "one-time copy"], ["Export local conversations"]));
+check("P0-3 Settings › Developer", async (page) =>
+  expectTexts(await settingsTab(page, "Developer"), ["Local MCP servers", "No servers added", "Edit config", "Developer docs"], ["Window focus state preview"]));
+check("P0-3 Settings › Desktop app", async (page) =>
+  expectTexts(await settingsTab(page, "Desktop app"), ["Space Claude uses on this computer"]));
+
+check("P0-4 Code mode scheduled task form", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const nav = page.getByRole("navigation", { name: "Navigation" });
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Scheduled" }).click();
+  const more = nav.getByRole("button", { name: "Scheduled", exact: true });
+  await more.waitFor({ timeout: 2000 });
+  expect((await more.getAttribute("data-active")) === "true", "More does not show the active sub-page");
+  await page.getByRole("main").getByRole("button", { name: "New task" }).click();
+  const main = page.getByRole("main");
+  await main.getByText("New local scheduled task").waitFor({ timeout: 2000 });
+  await main.getByText("Local scheduled tasks only run while your computer is awake and online.").waitFor();
+  const create = main.getByRole("button", { name: "Create", exact: true });
+  expect(await create.isDisabled(), "Create should start disabled");
+  await main.getByLabel("Name").fill("daily-code-review");
+  await main.getByLabel("Description").fill("Review yesterday's commits");
+  expect(await create.isEnabled(), "Create should enable once required fields are filled");
+  await create.click();
+  await main.getByText("daily-code-review").waitFor({ timeout: 2000 });
+});
+
+check("P0-5 Claude mode Activity panel empty state", async (page) => {
+  await page.getByRole("button", { name: "Activity panel" }).click();
+  await page.getByText("Nothing here yet").waitFor({ timeout: 2000 });
+  await page.getByText("Files Claude makes and tools it uses will show up here.").waitFor();
+});
+
+const browser = await chromium.launch();
+let failed = 0;
+for (const { name, fn } of checks) {
+  if (filter && !name.includes(filter)) continue;
+  const page = await browser.newPage({ viewport: { width: 1272, height: 786 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await page.goto(URL_BASE, { waitUntil: "networkidle" });
+    page.setDefaultTimeout(3000);
+    await fn(page);
+    expect(errors.length === 0, `page errors: ${errors.join("; ")}`);
+    console.log(`PASS  ${name}`);
+  } catch (e) {
+    failed += 1;
+    console.log(`FAIL  ${name}\n      ${String(e.message).split("\n")[0]}`);
+  }
+  await page.close();
+}
+await browser.close();
+console.log(failed ? `\n${failed} failed` : "\nall passed");
+process.exit(failed ? 1 : 0);
