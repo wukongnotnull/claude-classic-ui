@@ -77,4 +77,4 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (19 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (20 checks).
