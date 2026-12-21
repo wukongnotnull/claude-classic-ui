@@ -284,8 +284,7 @@ function verifySelf() {
         errors.push(`Preview HTML missing link to ../tokens/${cssName}`);
       }
     }
-    const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
-    if (scriptMatch) {
+    for (const scriptMatch of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
       try {
         new Function(scriptMatch[1]);
       } catch (err) {

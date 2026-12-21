@@ -263,6 +263,12 @@
           <span>New chat</span>
         </button>
 
+        <div class="cds-session-row" id="searchChatsBtn" role="button" tabindex="0">
+          <svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg>
+          <span class="cds-session-title">Search chats</span>
+          <span class="cds-kbd">⌘K</span>
+        </div>
+
         <div class="cds-session-row" data-scene="projects">
           <svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-squares-four" /></svg>
           <span class="cds-session-title">Projects</span>
@@ -273,7 +279,7 @@
           <div class="cds-sidebar-section">Starred</div>
           <div class="cds-session-row" data-scene="chat" data-active="true">
             <span class="cds-session-title">老版 Claude 暖羊皮纸设计系统</span>
-            <svg class="cds-icon" width="12" height="12" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-star-fill" /></svg>
+            <svg class="cds-icon cds-session-star" width="12" height="12" aria-hidden="true"><use href="#ph-star-fill" /></svg>
           </div>
           <div class="cds-session-row" data-scene="welcome">
             <span class="cds-session-title">空态首屏 · 居中输入框与问候</span>
@@ -326,12 +332,21 @@
           <div class="cds-no-drag" style="display:flex; align-items:center; gap:6px;">
             <button class="cds-btn cds-btn--xs cds-btn--ghost" id="simulateStreamBtn"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-sparkle" /></svg> 模拟流式</button>
             <button class="cds-btn cds-btn--xs cds-btn--ghost" id="toggleRateLimitBtn">429 横幅</button>
+            <button class="cds-btn cds-btn--xs cds-btn--ghost" id="toggleErrorStateBtn">错误态</button>
+            <button class="cds-btn cds-btn--xs cds-btn--ghost" id="shareBtn"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-share-network" /></svg> Share</button>
             <button class="cds-btn cds-btn--xs cds-btn--secondary cds-btn-squish" id="toggleArtifactBtn">Artifacts 分屏</button>
           </div>
         </header>
 
         <!-- Scrollable Content Stream -->
         <div class="cds-chat-stream cds-scroll-fade-y" id="chatStream">
+          <!-- Offline banner (error state) -->
+          <div class="cds-chat-inner hidden" id="offlineWrap" style="padding-bottom:16px;">
+            <div class="cds-banner cds-banner--danger" id="offlineBanner" role="alert">
+              <div style="display:flex; align-items:center; gap:8px;"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-warning" /></svg><span>网络连接已断开，恢复后会自动重试未发送的消息</span></div>
+            </div>
+          </div>
+
           <!-- Optional 429 Rate Limit Resilience Banner -->
           <div class="cds-chat-inner hidden" id="rateLimitWrap" style="padding-bottom:16px;">
             <div class="cds-banner cds-banner--warning">
@@ -438,7 +453,7 @@
               </div>
               <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
                 <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-                <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+                <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="edit">Edit</button>
               </div>
             </div>
 
@@ -469,6 +484,7 @@
                 <h2>老版经典 Claude 的书卷阅读质感</h2>
                 <p>真正让早期 <code>claude.ai</code> 与经典 Claude Desktop 与众不同的，是<strong>克制的暖灰阶梯</strong>与<strong>零边框纸面排版</strong>。你可以在右上角「设置」中切换三档 <code>Chat font</code>（默认衬线 / 系统无衬线 / 易读字体），直观感受 <em>Serif is Claude's Voice</em>。</p>
                 <blockquote>陶土色（<code>#D97757</code>）只保留给 Claude 的核心动作；其余结构一律退回 21 阶暖灰，界面才会像摊开的一页精装纸一样安静耐看。</blockquote>
+                <p>引用示例：输入框使用 20px 圆角与三态阴影<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" data-source="1" aria-label="来源 1：设计哲学与设计令牌体系">1</button><span class="cds-tooltip" role="tooltip" data-open="false">设计哲学与设计令牌体系<span class="cds-tooltip-sub">github.com</span></span></span>，用户消息超过 300px 时折叠并加渐隐遮罩<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" data-source="2" aria-label="来源 2：会话核心流与指令交互引擎">2</button><span class="cds-tooltip" role="tooltip" data-open="false">会话核心流与指令交互引擎<span class="cds-tooltip-sub">github.com</span></span></span>，流式输出的滚动跟随带 150ms 冷却<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" data-source="3" aria-label="来源 3：Scroll anchoring in streaming chat interfaces">3</button><span class="cds-tooltip" role="tooltip" data-open="false">Scroll anchoring in streaming chat interfaces<span class="cds-tooltip-sub">developer.mozilla.org</span></span></span>。</p>
                 <ul>
                   <li><strong>左对齐用户块</strong>：全宽对齐阅读版心，内置左侧 <code>28px</code> 首字母圆头像，超 <code>300px</code> 自动渐隐折叠；</li>
                   <li><strong>暖纸代码块</strong>：浅色下使用 <code>#F5F4ED</code> 柔和融入纸面，深色下切为 <code>#141413</code> 深炭黑。</li>
@@ -536,6 +552,14 @@
                 <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish">Open</button>
               </div>
 
+              <!-- Sources for the numbered citations above -->
+              <div class="cds-sources" aria-label="Sources">
+                <p class="cds-sources-title">Sources</p>
+                <a class="cds-source-row" id="source-1" href="#source-1"><span class="cds-source-index">1</span><span class="cds-source-title">设计哲学与设计令牌体系</span><span class="cds-source-domain">github.com</span></a>
+                <a class="cds-source-row" id="source-2" href="#source-2"><span class="cds-source-index">2</span><span class="cds-source-title">会话核心流与指令交互引擎</span><span class="cds-source-domain">github.com</span></a>
+                <a class="cds-source-row" id="source-3" href="#source-3"><span class="cds-source-index">3</span><span class="cds-source-title">Scroll anchoring in streaming chat interfaces</span><span class="cds-source-domain">developer.mozilla.org</span></a>
+              </div>
+
               <!-- Assistant Bottom Spark + Actions -->
               <div style="display:flex; align-items:center; justify-content:space-between; padding-top:2px;">
                 <div style="display:flex; align-items:center; gap:8px;">
@@ -572,7 +596,7 @@
               </div>
               <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
                 <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-                <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+                <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="edit">Edit</button>
               </div>
             </div>
           </div>
@@ -591,7 +615,14 @@
               ></textarea>
               <div class="cds-composer-toolbar">
                 <div class="cds-composer-group">
-                  <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish" id="addAttachmentBtn" title="添加示例附件磁贴"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-paperclip" /></svg> Attach</button>
+                  <div class="cds-popover-wrap">
+                    <button class="cds-btn cds-btn--icon-sm cds-btn--ghost cds-btn-squish" id="attachMenuBtn" aria-label="添加附件" aria-haspopup="menu" aria-expanded="false"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-plus" /></svg></button>
+                    <div class="cds-popover-menu hidden" id="attachMenu" aria-label="添加附件">
+                      <button class="cds-popover-item" data-attach="upload"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-paperclip" /></svg>Upload a file</span></button>
+                      <button class="cds-popover-item" data-attach="screenshot"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-image" /></svg>Take a screenshot</span></button>
+                      <button class="cds-popover-item" data-attach="project"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-book-open" /></svg>Add from project</span></button>
+                    </div>
+                  </div>
                   <button class="cds-thinking-pill active cds-btn-squish" id="thinkingModeBtn">
                     <span class="status-dot" data-kind="clay"></span>
                     <span>Extended thinking</span>
@@ -812,7 +843,59 @@
     </div>
   </div>
 
-  <div class="cds-toast" id="toast">已复制</div>
+  <!-- P1: Command palette (Cmd/Ctrl+K) -->
+  <div class="cds-modal-backdrop hidden" id="commandModal" data-align="top">
+    <div class="cds-dialog cds-command" role="dialog" aria-modal="true" aria-label="Search chats">
+      <div class="cds-command-input-row">
+        <svg class="cds-icon" width="17" height="17" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg>
+        <input class="cds-command-input" id="commandInput" type="text" placeholder="Search chats…" role="combobox" aria-expanded="true" aria-controls="commandList" aria-autocomplete="list" autocomplete="off" />
+        <span class="cds-kbd">Esc</span>
+      </div>
+      <div class="cds-command-list" id="commandList" role="listbox" aria-label="Chats"></div>
+      <div class="cds-empty-state hidden" id="commandEmpty">
+        <svg class="cds-icon" width="22" height="22" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg>
+        <div class="cds-empty-state__title">没有找到匹配的会话</div>
+        <div class="cds-empty-state__hint">换一个关键词试试</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P1: Share dialog -->
+  <div class="cds-modal-backdrop hidden" id="shareModal">
+    <div class="cds-dialog" role="dialog" aria-modal="true" aria-labelledby="shareTitle" style="max-width:440px; padding:20px; gap:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span id="shareTitle" style="font-size:15px; font-weight:600;">Share chat</span>
+        <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" data-dialog-close aria-label="关闭"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-x" /></svg></button>
+      </div>
+      <div style="font-size:13px; color:var(--cds-text-secondary); line-height:1.5;">拿到链接的人可以查看这段会话到目前为止的内容，之后新增的消息不会被分享。</div>
+      <div class="cds-share-row">
+        <input class="cds-input" id="shareLink" type="text" readonly value="https://claude.example/share/7f3a9c2e" aria-label="分享链接" />
+        <button class="cds-btn cds-btn--strong cds-btn-squish" id="copyShareLinkBtn" style="flex-shrink:0;"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-link" /></svg> Copy link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- P1: Delete chat confirmation -->
+  <div class="cds-modal-backdrop hidden" id="deleteChatModal">
+    <div class="cds-dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleteChatTitle" style="max-width:400px; padding:20px; gap:14px;">
+      <div id="deleteChatTitle" style="font-size:15px; font-weight:600;">Delete chat?</div>
+      <div style="font-size:13px; color:var(--cds-text-secondary); line-height:1.5;">“<span id="deleteChatName"></span>” 将被永久删除。</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="cds-btn cds-btn--sm cds-btn--ghost" data-dialog-close>Cancel</button>
+        <button class="cds-btn cds-btn--sm cds-btn--danger cds-btn-squish" id="deleteChatConfirmBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- P1: Shared session row menu -->
+  <div class="cds-popover-menu hidden" id="sessionMenu" data-floating="true" aria-label="会话选项">
+    <button class="cds-popover-item" data-action="star"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-star-fill" /></svg><span data-star-label>Star</span></span></button>
+    <button class="cds-popover-item" data-action="rename"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-pencil-simple" /></svg>Rename</span></button>
+    <div class="cds-popover-separator" role="separator"></div>
+    <button class="cds-popover-item" data-action="delete" data-danger="true"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-trash" /></svg>Delete</span></button>
+  </div>
+
+  <div class="cds-toast" id="toast" role="status" aria-live="polite">已复制</div>
 
   <script>
     const html = document.documentElement;
@@ -824,6 +907,98 @@
       toast.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+    }
+
+    // Menu controller: arrow keys wrap, Home/End, Escape closes and restores focus (see references/a11y.md)
+    function menuController(menu, { radio = false, floating = false } = {}) {
+      let trigger = null;
+      let onSelect = null;
+      const items = () => [...menu.querySelectorAll('.cds-popover-item')];
+      menu.setAttribute('role', 'menu');
+      items().forEach((item) => {
+        item.setAttribute('role', radio ? 'menuitemradio' : 'menuitem');
+        item.tabIndex = -1;
+        if (radio) item.setAttribute('aria-checked', String(item.getAttribute('data-selected') === 'true'));
+      });
+      const isOpen = () => !menu.classList.contains('hidden');
+      function place(point) {
+        if (floating) {
+          const rect = trigger.getBoundingClientRect();
+          const x = point ? point.x : rect.left;
+          const y = point ? point.y : rect.bottom + 4;
+          menu.style.left = `${Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8))}px`;
+          menu.style.top = `${Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8))}px`;
+          return;
+        }
+        // Pick the side with room so the menu is never clipped by its column
+        const bounds = (menu.closest('.cds-main-column, .cds-artifact-pane') || html).getBoundingClientRect();
+        menu.classList.remove('align-right');
+        if (menu.getBoundingClientRect().right > bounds.right - 8) menu.classList.add('align-right');
+        if (menu.getBoundingClientRect().left < bounds.left + 8) menu.classList.remove('align-right');
+      }
+      function close(restoreFocus) {
+        if (!isOpen()) return;
+        menu.classList.add('hidden');
+        trigger?.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger?.focus();
+      }
+      function open(nextTrigger, select, point) {
+        close(false);
+        trigger = nextTrigger;
+        onSelect = select;
+        menu.classList.remove('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        place(point);
+        (items().find((i) => i.getAttribute('data-selected') === 'true') || items()[0]).focus();
+      }
+      menu.addEventListener('keydown', (e) => {
+        const list = items();
+        const i = list.indexOf(document.activeElement);
+        const next = { ArrowDown: (i + 1) % list.length, ArrowUp: (i - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[e.key];
+        if (next !== undefined) { e.preventDefault(); list[next].focus(); }
+        else if (e.key === 'Escape') { e.stopPropagation(); close(true); }
+        else if (e.key === 'Tab') close(false);
+      });
+      menu.addEventListener('click', (e) => {
+        const item = e.target.closest('.cds-popover-item');
+        if (!item) return;
+        if (radio) {
+          items().forEach((el) => {
+            el.setAttribute('aria-checked', String(el === item));
+            if (el === item) el.setAttribute('data-selected', 'true'); else el.removeAttribute('data-selected');
+          });
+        }
+        const select = onSelect;
+        close(true);
+        select?.(item);
+      });
+      document.addEventListener('pointerdown', (e) => {
+        if (isOpen() && !menu.contains(e.target) && !trigger?.contains(e.target)) close(false);
+      });
+      return { open, close, isOpen };
+    }
+    function bindMenu(trigger, menu, onSelect, options) {
+      const controller = menuController(menu, options);
+      trigger.setAttribute('aria-haspopup', 'menu');
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.addEventListener('click', () => (controller.isOpen() ? controller.close(true) : controller.open(trigger, onSelect)));
+      return controller;
+    }
+
+    // IME guard shared by every "Enter submits" text field
+    function imeGuard(field) {
+      let lastCompositionEnd = -1000;
+      const webkit = /Apple Computer/.test(navigator.vendor || '');
+      field.addEventListener('compositionend', (e) => { lastCompositionEnd = e.timeStamp; });
+      return (e) => {
+        if (e.isComposing || e.keyCode === 229) return true;
+        if (webkit && e.key === 'Enter' && Math.abs(e.timeStamp - lastCompositionEnd) < 500) {
+          lastCompositionEnd = -1000;
+          e.preventDefault();
+          return true;
+        }
+        return false;
+      };
     }
 
     // Optional Procedural Web Audio SFX (Zero external audio files, <= 30% gentle volume)
@@ -1107,21 +1282,10 @@
 
     const artifactVerBtn = document.getElementById('artifactVersionBtn');
     const artifactVerMenu = document.getElementById('artifactVersionMenu');
-    artifactVerBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      artifactVerMenu.classList.toggle('hidden');
-    });
-    artifactVerMenu.addEventListener('click', (e) => {
-      const item = e.target.closest('.cds-popover-item');
-      if (!item) return;
-      const ver = item.dataset.ver;
-      artifactVerMenu.querySelectorAll('.cds-popover-item').forEach(i => i.removeAttribute('data-selected'));
-      item.setAttribute('data-selected', 'true');
-      artifactVerBtn.querySelector('[data-label]').textContent = ver;
-      artifactVerMenu.classList.add('hidden');
-      renderArtifact(ver);
-    });
-    document.addEventListener('click', () => artifactVerMenu.classList.add('hidden'));
+    bindMenu(artifactVerBtn, artifactVerMenu, (item) => {
+      artifactVerBtn.querySelector('[data-label]').textContent = item.dataset.ver;
+      renderArtifact(item.dataset.ver);
+    }, { radio: true });
 
     // Artifact Copy (2.5s decay) & Download
     const copyArtifactBtn = document.getElementById('copyArtifactBtn');
@@ -1280,20 +1444,9 @@
     // Composer Popovers, Attachments (Mid-Truncation) & CJK 500ms IME Guard
     function setupDropdown(btnId, menuId, attr, formatLabel) {
       const btn = document.getElementById(btnId);
-      const menu = document.getElementById(menuId);
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        menu.classList.toggle('hidden');
-      });
-      menu.addEventListener('click', (e) => {
-        const item = e.target.closest('.cds-popover-item');
-        if (!item) return;
-        menu.querySelectorAll('.cds-popover-item').forEach(i => i.removeAttribute('data-selected'));
-        item.setAttribute('data-selected', 'true');
+      bindMenu(btn, document.getElementById(menuId), (item) => {
         btn.querySelector('[data-label]').textContent = formatLabel(item.dataset[attr]);
-        menu.classList.add('hidden');
-      });
-      document.addEventListener('click', () => menu.classList.add('hidden'));
+      }, { radio: true });
     }
     setupDropdown('styleBtn', 'styleMenu', 'style', v => `Style: ${v}`);
     setupDropdown('modelBtn', 'modelMenu', 'model', v => v);
@@ -1307,7 +1460,7 @@
       { stem: 'editorial_warmth_typography_notes', ext: '.md', kind: 'MD', size: '8.9 KB' },
     ];
     let fileIdx = 0;
-    document.getElementById('addAttachmentBtn').addEventListener('click', () => {
+    function addSampleAttachment() {
       const f = sampleFiles[fileIdx++ % sampleFiles.length];
       attachmentsBox.classList.remove('hidden');
       const tile = document.createElement('div');
@@ -1327,7 +1480,7 @@
       });
       attachmentsBox.appendChild(tile);
       syncSendButtonState();
-    });
+    }
 
     let lastCompEnd = -1000;
     const isWebKit = /Apple Computer/.test(navigator.vendor || '');
@@ -1355,7 +1508,7 @@
         </div>
         <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
           <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-          <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+          <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="edit">Edit</button>
         </div>
       `;
       const bodyEl = wrap.querySelector('.cds-user-block-content');
@@ -1518,6 +1671,347 @@
       });
       rampStrip.appendChild(el);
     });
+  </script>
+  <script>
+    // ========================================================================
+    // P1 surfaces: command palette, session menu, edit & branches, citations,
+    // attach menu, share dialog, error states, narrow-window sidebar.
+    // Keyboard conventions are documented in references/a11y.md.
+    // ========================================================================
+    const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input, [tabindex]:not([tabindex="-1"])';
+
+    // Dialog: focus moves in, Tab is trapped, Escape closes the top dialog and focus returns to the opener
+    function dialogController(backdrop, { onClose } = {}) {
+      const dialog = backdrop.querySelector('.cds-dialog');
+      let opener = null;
+      const isOpen = () => !backdrop.classList.contains('hidden');
+      function close() {
+        if (!isOpen()) return;
+        backdrop.classList.add('hidden');
+        onClose?.();
+        opener?.focus();
+      }
+      function open(from, initialFocus) {
+        opener = from || document.activeElement;
+        backdrop.classList.remove('hidden');
+        (initialFocus || dialog.querySelector(FOCUSABLE)).focus();
+      }
+      backdrop.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+        if (e.key !== 'Tab') return;
+        const list = [...dialog.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop || e.target.closest('[data-dialog-close]')) close(); });
+      return { open, close, isOpen };
+    }
+
+    const sidebarRows = () => [...document.querySelectorAll('.cds-sidebar-scroll .cds-session-row')];
+    const rowTitle = (row) => row.querySelector('.cds-session-title').textContent.trim();
+    function activateRow(row) {
+      document.querySelectorAll('.cds-session-row').forEach((r) => r.removeAttribute('data-active'));
+      row.setAttribute('data-active', 'true');
+      switchScene(row.dataset.scene);
+      if (row.dataset.scene === 'chat') headerTitle.textContent = rowTitle(row);
+    }
+
+    // ---- Command palette ---------------------------------------------------
+    const commandInput = document.getElementById('commandInput');
+    const commandList = document.getElementById('commandList');
+    const commandEmpty = document.getElementById('commandEmpty');
+    const command = dialogController(document.getElementById('commandModal'));
+    let commandActive = -1;
+
+    const commandOptions = () => [...commandList.querySelectorAll('[role="option"]')];
+    function setCommandActive(index) {
+      const options = commandOptions();
+      commandActive = options.length ? (index + options.length) % options.length : -1;
+      options.forEach((option, i) => option.setAttribute('aria-selected', String(i === commandActive)));
+      if (commandActive === -1) commandInput.removeAttribute('aria-activedescendant');
+      else {
+        commandInput.setAttribute('aria-activedescendant', options[commandActive].id);
+        options[commandActive].scrollIntoView({ block: 'nearest' });
+      }
+    }
+    function renderCommandList() {
+      const query = commandInput.value.trim().toLowerCase();
+      commandList.textContent = '';
+      let n = 0;
+      for (const node of document.querySelector('.cds-sidebar-scroll').children) {
+        if (node.classList.contains('cds-sidebar-section')) {
+          const label = node.cloneNode(true);
+          label.setAttribute('role', 'presentation');
+          commandList.appendChild(label);
+        } else if (rowTitle(node).toLowerCase().includes(query)) {
+          const option = document.createElement('div');
+          option.className = 'cds-session-row';
+          option.id = `command-option-${n++}`;
+          option.setAttribute('role', 'option');
+          option.innerHTML = '<span class="cds-session-title"></span>';
+          option.firstElementChild.textContent = rowTitle(node);
+          option.addEventListener('click', () => { command.close(); activateRow(node); });
+          option.addEventListener('pointermove', () => setCommandActive(commandOptions().indexOf(option)));
+          commandList.appendChild(option);
+        }
+      }
+      // Drop group labels that ended up with no options under them
+      [...commandList.children].forEach((node) => {
+        const next = node.nextElementSibling;
+        if (node.getAttribute('role') === 'presentation' && (!next || next.getAttribute('role') === 'presentation')) node.remove();
+      });
+      commandEmpty.classList.toggle('hidden', n > 0);
+      commandList.classList.toggle('hidden', n === 0);
+      setCommandActive(n ? 0 : -1);
+    }
+    function openCommand(from) {
+      commandInput.value = '';
+      renderCommandList();
+      command.open(from, commandInput);
+    }
+    commandInput.addEventListener('input', renderCommandList);
+    commandInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setCommandActive(commandActive + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setCommandActive(commandActive - 1); }
+      else if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); commandOptions()[commandActive]?.click(); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (command.isOpen()) command.close(); else openCommand();
+      }
+    });
+    const searchChatsBtn = document.getElementById('searchChatsBtn');
+    searchChatsBtn.addEventListener('click', () => openCommand(searchChatsBtn));
+    searchChatsBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter') openCommand(searchChatsBtn); });
+
+    // ---- Session row menu: star, inline rename, delete with confirmation ----
+    const sessionMenuEl = document.getElementById('sessionMenu');
+    const sessionMenu = menuController(sessionMenuEl, { floating: true });
+    const deleteChat = dialogController(document.getElementById('deleteChatModal'));
+    let pendingDeleteRow = null;
+
+    function startRename(row) {
+      const title = row.querySelector('.cds-session-title');
+      const input = document.createElement('input');
+      input.className = 'cds-session-rename';
+      input.value = title.textContent.trim();
+      input.setAttribute('aria-label', '重命名会话');
+      const ignoreEnter = imeGuard(input);
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        if (save && input.value.trim()) title.textContent = input.value.trim();
+        input.replaceWith(title);
+        if (row.getAttribute('data-active') === 'true') headerTitle.textContent = rowTitle(row);
+        row.focus();
+      };
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') finish(false);
+        else if (e.key === 'Enter' && !ignoreEnter(e)) finish(true);
+      });
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('blur', () => finish(true));
+      title.replaceWith(input);
+      input.focus();
+      input.select();
+    }
+    function toggleStar(row) {
+      const star = row.querySelector('.cds-session-star');
+      if (star) star.remove();
+      else row.querySelector('.cds-session-more').insertAdjacentHTML('beforebegin', '<svg class="cds-icon cds-session-star" width="12" height="12" aria-hidden="true"><use href="#ph-star-fill" /></svg>');
+    }
+    function openSessionMenu(row, point) {
+      sessionMenuEl.querySelector('[data-star-label]').textContent = row.querySelector('.cds-session-star') ? 'Unstar' : 'Star';
+      sessionMenu.open(row.querySelector('.cds-session-more'), (item) => {
+        const action = item.dataset.action;
+        if (action === 'star') toggleStar(row);
+        else if (action === 'rename') startRename(row);
+        else if (action === 'delete') {
+          pendingDeleteRow = row;
+          document.getElementById('deleteChatName').textContent = rowTitle(row);
+          deleteChat.open(row.querySelector('.cds-session-more'));
+        }
+      }, point);
+    }
+    for (const row of sidebarRows()) {
+      row.tabIndex = 0;
+      row.insertAdjacentHTML('beforeend', `<button class="cds-session-more" type="button" aria-label="会话选项" aria-haspopup="menu" aria-expanded="false">${icon('dots-three', 16)}</button>`);
+      const more = row.querySelector('.cds-session-more');
+      more.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (sessionMenu.isOpen()) sessionMenu.close(true); else openSessionMenu(row);
+      });
+      more.addEventListener('keydown', (e) => e.stopPropagation());
+      row.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openSessionMenu(row, { x: e.clientX, y: e.clientY });
+      });
+      row.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === row) row.click(); });
+      row.addEventListener('click', () => { if (row.dataset.scene === 'chat') headerTitle.textContent = rowTitle(row); });
+    }
+    document.getElementById('deleteChatConfirmBtn').addEventListener('click', () => {
+      const row = pendingDeleteRow;
+      const fallback = row.nextElementSibling?.matches('.cds-session-row') ? row.nextElementSibling : sidebarRows().find((r) => r !== row);
+      deleteChat.close();
+      row.remove();
+      fallback?.focus();
+      showToast('会话已删除');
+    });
+
+    // ---- Message edit mode and branch navigation ---------------------------
+    const branches = new WeakMap(); // user block wrap -> { versions, index }
+
+    function renderBranch(wrap) {
+      const state = branches.get(wrap);
+      const content = wrap.querySelector('.cds-user-block-content');
+      content.textContent = state.versions[state.index];
+      let nav = wrap.querySelector('.cds-branch-nav');
+      if (!nav) {
+        wrap.querySelector('.cds-message-actions').insertAdjacentHTML('afterbegin', `
+          <span class="cds-branch-nav" role="group" aria-label="消息版本">
+            <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="branch-prev" aria-label="上一个版本">${icon('caret-left', 12)}</button>
+            <span class="cds-branch-count" aria-live="polite"></span>
+            <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="branch-next" aria-label="下一个版本">${icon('caret-right', 12)}</button>
+          </span>`);
+        nav = wrap.querySelector('.cds-branch-nav');
+      }
+      nav.querySelector('.cds-branch-count').textContent = `${state.index + 1} / ${state.versions.length}`;
+      nav.querySelector('[data-action="branch-prev"]').disabled = state.index === 0;
+      nav.querySelector('[data-action="branch-next"]').disabled = state.index === state.versions.length - 1;
+    }
+    function startEdit(wrap) {
+      const block = wrap.querySelector('.cds-user-block');
+      const content = wrap.querySelector('.cds-user-block-content');
+      const host = content.parentElement === block ? content : content.parentElement;
+      if (!branches.has(wrap)) branches.set(wrap, { versions: [content.textContent.trim()], index: 0 });
+      const state = branches.get(wrap);
+      const editor = document.createElement('div');
+      editor.className = 'cds-user-edit';
+      editor.innerHTML = `
+        <textarea class="cds-user-edit-input" aria-label="编辑消息"></textarea>
+        <div class="cds-user-edit-actions">
+          <button class="cds-btn cds-btn--sm cds-btn--ghost" data-action="edit-cancel">Cancel</button>
+          <button class="cds-btn cds-btn--sm cds-btn--strong cds-btn-squish" data-action="edit-save">Save</button>
+        </div>`;
+      const input = editor.querySelector('textarea');
+      input.value = state.versions[state.index];
+      const ignoreEnter = imeGuard(input);
+      const finish = (save) => {
+        const value = input.value.trim();
+        editor.replaceWith(host);
+        block.removeAttribute('data-editing');
+        if (save && value && value !== state.versions[state.index]) {
+          state.versions.push(value);
+          state.index = state.versions.length - 1;
+          renderBranch(wrap);
+        }
+        wrap.querySelector('[data-action="edit"]').focus();
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
+        else if (e.key === 'Enter' && !e.shiftKey && !ignoreEnter(e)) { e.preventDefault(); finish(true); }
+      });
+      editor.querySelector('[data-action="edit-cancel"]').addEventListener('click', (e) => { e.stopPropagation(); finish(false); });
+      editor.querySelector('[data-action="edit-save"]').addEventListener('click', (e) => { e.stopPropagation(); finish(true); });
+      host.replaceWith(editor);
+      block.setAttribute('data-editing', 'true');
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+    document.getElementById('chatScene').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-action]');
+      const wrap = button?.closest('.cds-user-block-wrap');
+      if (!wrap) return;
+      const state = branches.get(wrap);
+      if (button.dataset.action === 'edit') startEdit(wrap);
+      else if (button.dataset.action === 'branch-prev') { state.index -= 1; renderBranch(wrap); }
+      else if (button.dataset.action === 'branch-next') { state.index += 1; renderBranch(wrap); }
+    });
+
+    // ---- Citations ----------------------------------------------------------
+    document.querySelectorAll('.cds-citation').forEach((pill, i) => {
+      const tip = pill.parentElement.querySelector('.cds-tooltip');
+      tip.id = `citation-tooltip-${i + 1}`;
+      pill.setAttribute('aria-describedby', tip.id);
+      const set = (open) => tip.setAttribute('data-open', String(open));
+      pill.addEventListener('mouseenter', () => set(true));
+      pill.addEventListener('focus', () => set(true));
+      pill.addEventListener('mouseleave', () => set(false));
+      pill.addEventListener('blur', () => set(false));
+      pill.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+      pill.addEventListener('click', () => {
+        const source = document.getElementById(`source-${pill.dataset.source}`);
+        source.scrollIntoView({ block: 'nearest' });
+        source.focus({ preventScroll: true });
+        source.setAttribute('data-highlight', 'true');
+        setTimeout(() => source.removeAttribute('data-highlight'), 1600);
+      });
+    });
+    document.querySelectorAll('.cds-source-row').forEach((row) => row.addEventListener('click', (e) => e.preventDefault()));
+
+    // ---- Attach menu ---------------------------------------------------------
+    bindMenu(document.getElementById('attachMenuBtn'), document.getElementById('attachMenu'), (item) => {
+      if (item.dataset.attach === 'upload') addSampleAttachment();
+      else showToast(item.dataset.attach === 'screenshot' ? '演示：截图需要桌面宿主提供' : '演示：从项目知识库选择文件');
+    });
+
+    // ---- Share dialog --------------------------------------------------------
+    const shareBtn = document.getElementById('shareBtn');
+    const share = dialogController(document.getElementById('shareModal'));
+    const copyShareLinkBtn = document.getElementById('copyShareLinkBtn');
+    shareBtn.addEventListener('click', () => share.open(shareBtn, document.getElementById('shareLink')));
+    document.getElementById('shareLink').addEventListener('focus', (e) => e.target.select());
+    copyShareLinkBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(document.getElementById('shareLink').value).catch(() => {});
+      copyShareLinkBtn.innerHTML = `${icon('check')} Copied`;
+      setTimeout(() => { copyShareLinkBtn.innerHTML = `${icon('link')} Copy link`; }, 2500);
+    });
+
+    // ---- Error states: offline banner + failed message with Retry ------------
+    const offlineWrap = document.getElementById('offlineWrap');
+    function setOffline(offline) {
+      offlineWrap.classList.toggle('hidden', !offline);
+      document.querySelector('.cds-message-error')?.remove();
+      if (!offline) return;
+      switchScene('chat');
+      const firstUser = document.querySelector('#chatScene .cds-user-block-wrap');
+      firstUser.insertAdjacentHTML('beforeend', `
+        <div class="cds-message-error" role="alert">
+          ${icon('warning', 14)}<span>消息未发送</span>
+          <button class="cds-btn cds-btn--xxs cds-btn--ghost">Retry</button>
+        </div>`);
+      firstUser.querySelector('.cds-message-error button').addEventListener('click', () => {
+        setOffline(false);
+        showToast('已重新发送');
+      });
+      chatStream.scrollTo({ top: 0 });
+    }
+    document.getElementById('toggleErrorStateBtn').addEventListener('click', () => setOffline(offlineWrap.classList.contains('hidden')));
+    window.addEventListener('offline', () => setOffline(true));
+    window.addEventListener('online', () => setOffline(false));
+
+    // ---- Narrow window: below 900px the sidebar becomes the hover drawer -----
+    const narrowWindow = matchMedia('(max-width: 900px)');
+    let autoCollapsed = false;
+    function syncNarrowWindow() {
+      const collapsed = sidebar.getAttribute('data-collapsed') === 'true';
+      if (narrowWindow.matches && !collapsed) {
+        autoCollapsed = true;
+        setSidebarCollapsed(true);
+      } else if (!narrowWindow.matches && collapsed && autoCollapsed) {
+        autoCollapsed = false;
+        setSidebarCollapsed(false);
+      }
+    }
+    document.getElementById('collapseSidebarBtn').addEventListener('click', () => { autoCollapsed = false; });
+    expandSidebarBtn.addEventListener('click', () => { autoCollapsed = false; });
+    narrowWindow.addEventListener('change', syncNarrowWindow);
+    syncNarrowWindow();
   </script>
 </body>
 </html>

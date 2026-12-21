@@ -1,6 +1,6 @@
 # claude-classic-ui 设计系统规范
 
-> **版本**：`v2.1.0`  
+> **版本**：`v3.0.0`  
 > **基准**：视觉取经典 claude.ai 的暖羊皮纸与暖炭灰色板，交互物理与桌面壳几何取自上游 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui) 的 `docs/v1`。本规范不对应某个具体客户端版本号。  
 > **来源等级**：每组数值是“文档转述”还是“推断”，见 [provenance.md](./provenance.md)。目前没有数值达到“实测”。  
 > **铁律**：不可妥协的规则只写在 [SKILL.md](../SKILL.md)，本文件是展开细节。
@@ -131,7 +131,7 @@
 ## 5. 五大经典核心模块蓝图
 
 ### 模块一：双态侧边栏（固定 / 边缘悬浮抽屉）与经典顶栏
-- **固定态（Pinned）**：左侧 `288px` 常驻，`--cds-surface-0`，右侧 `0.5px` 发丝分割线。顶部含 `+ New chat`（陶土圆形图标）、`Projects` 入口；下方按 `Starred` → `Today` → `Previous 7 Days` 分组展示 `38px` 舒适行高会话；支持 `4px` 死区拖拽置顶重排。
+- **固定态（Pinned）**：左侧 `288px` 常驻，`--cds-surface-0`，右侧 `0.5px` 发丝分割线。顶部含 `+ New chat`（陶土圆形图标）、`Projects` 入口；下方按 `Starred` → `Today` → `Previous 7 Days` 分组展示 `38px` 舒适行高会话。
 - **收起悬浮态（Collapsed + Hover-Edge Floating）**：点击收起后主画布居中释放全部视野；左侧保留 `14px` 透明感应带，鼠标贴近左边缘时侧栏以 `16px` 圆角、`--cds-shadow-floating-sidebar` 悬浮卡片形式平滑滑出（`260ms cubic-bezier(0.16, 1, 0.3, 1)`），移开后优雅收回。
 
 ### 模块二：经典会话流、Markdown 正文与 20px 输入框
@@ -153,6 +153,20 @@
 ### 模块五：Settings 设置弹窗与边界容灾态
 - **经典 Settings 模态框**：`16px` 圆角、`--cds-shadow-popover` 双环投影、背景 `blur(4px)`；内含 `Appearance`（浅色暖羊皮纸 / 深色暖炭灰）、`Chat font`（Default 衬线 / Match system 无衬线 / Dyslexic friendly）、`Host platform`（Web / macOS Desktop 预览）、`Sound effects`（Web Audio 纯代码轻提示音开关）与 `MCP Servers` 状态清单；支持嵌套弹窗时对父弹窗施加 `blur(2px)` 虚化。
 - **边界容灾态**：429 速率限制 / 503 过载退避重试横幅（含等宽倒计时，指数退避最多自动重试 3 次）、网络断开提示条、105° 倾角级联骨架屏（`2s linear infinite`，级联偏移 `90ms`）。
+
+---
+
+### P1 界面（由上述原语组合，来源等级为“推断”）
+
+- **Cmd/Ctrl+K 搜索（`.cds-command`）**：靠上的 Dialog（遮罩 `data-align="top"`，最大宽 `600px`），`52px` 高的搜索输入行加发丝分隔线，下方按时间分组列出 `38px` 会话条目；无结果时显示 `.cds-empty-state`。
+- **会话菜单**：条目悬停或聚焦时在右端出现 `24px` 的“更多”按钮（`.cds-session-more`），打开浮动 Popover 菜单（Star / Rename / Delete，危险项用 `--cds-danger`）；右键条目打开同一菜单。Rename 在条目内就地编辑（`.cds-session-rename`），Delete 先过二次确认弹窗。
+- **消息编辑态**：用户块加 `data-editing="true"`，内容区换成 `12px` 圆角的输入区与 Cancel / Save；Save 用墨色强调按钮 `.cds-btn--strong`，不使用陶土色。保存即生成新分支。
+- **分支导航（`.cds-branch-nav`）**：两个 XXS Ghost 图标按钮夹一个 `tabular-nums` 计数（`2 / 3`），位于用户消息操作条最左，到头时按钮禁用。
+- **引用块**：正文内 `18px` 高的编号药丸（`.cds-citation`，中性浅底），悬停或聚焦显示含标题与域名的 Tooltip；回复末尾一条发丝线后是 `.cds-sources` 来源列表，每行为编号、标题、右对齐域名，点击药丸定位到对应行。
+- **`+` 附件菜单**：输入框工具栏最左的 `28px` 图标按钮打开 Popover 菜单（Upload a file / Take a screenshot / Add from project）。
+- **分享弹窗**：说明文字加 `.cds-share-row`（只读 `.cds-input` 与 Copy link 按钮），复制状态 `2.5s` 后复原。
+- **空态与错误态**：`.cds-empty-state`（图标、一行标题、一行提示）；发送失败在消息下方放一行 `.cds-message-error` 加 Retry，不加边框；断网用 `.cds-banner--danger`。
+- **窄窗口**：窗口宽度小于 `900px` 时侧栏自动转为收起加左边缘浮层，放宽后恢复；用户手动收起的不自动展开。
 
 ---
 

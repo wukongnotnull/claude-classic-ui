@@ -15,6 +15,7 @@
 - 滚动图钉的“最近一次用户滚动时间”和“是否钉住”同样放 `useRef`，否则每次流式更新都会触发重渲染。
 - 流式输出时在 `useLayoutEffect` 里调用跟随逻辑，避免先绘制再跳动。
 - 弹窗用 Portal 挂到 `document.body`，关闭时把焦点还给触发元素。
+- 侧栏自动收起用 `matchMedia("(max-width: 900px)")` 监听，并记住“是自动收起还是用户手动收起”，只恢复前者。
 
 ## Vue
 
@@ -51,7 +52,6 @@
 | 需求 | 上游文件 |
 | --- | --- |
 | 流式滚动图钉 | `useClaudeScrollPinning.ts` |
-| 侧栏拖拽重排 | `DraggableSessionList.tsx` |
 | 分屏分割条 | `ArtifactsSplitPaneResizer.tsx` |
 | 输入框与 IME | `ChatComposer.tsx` |
 | Electron 主窗口 | `createClaudeMainWindow.ts` |

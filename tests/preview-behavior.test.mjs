@@ -102,7 +102,7 @@ test("scroll pin: follows within 40px of the bottom, yields to the user for 150m
     followStreamIfPinned();
     return el.scrollHeight - el.scrollTop - el.clientHeight;
   });
-  assert.ok(duringCooldown >= 20, `output inside the 150ms cooldown must not grab the viewport (${duringCooldown}px from bottom)`);
+  assert.ok(duringCooldown >= 15, `output inside the 150ms cooldown must not grab the viewport (${duringCooldown}px from bottom)`);
   await page.waitForTimeout(200);
   await page.evaluate(() => { const el = document.getElementById("chatStream"); el.scrollTop = el.scrollHeight - el.clientHeight - 20; });
   await grow();

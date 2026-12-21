@@ -401,6 +401,104 @@
           </div>
           </div></div>
       </section>
+      <section class="gallery-section" data-component="command">
+        <h3 class="gallery-title">Command palette（Cmd/Ctrl+K）</h3>
+        <p class="gallery-note"><code>.cds-command</code> = Dialog + <code>.cds-command-input</code> + 侧栏条目行。焦点留在输入框，用 <code>aria-activedescendant</code> 指向当前项；无结果显示 <code>.cds-empty-state</code>。遮罩加 <code>data-align="top"</code> 让弹窗靠上。</p>
+        <div class="gallery-stage">
+          <div class="cds-dialog cds-command" role="group" aria-label="Search chats 示例" style="animation:none;">
+            <div class="cds-command-input-row"><svg class="cds-icon" width="17" height="17" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg><input class="cds-command-input" type="text" placeholder="Search chats…" aria-label="Search chats" /><span class="cds-kbd">Esc</span></div>
+            <div class="cds-command-list" role="listbox" aria-label="Chats">
+              <div class="cds-sidebar-section" role="presentation">Today</div>
+              <div class="cds-session-row" role="option" aria-selected="true"><span class="cds-session-title">当前高亮项（aria-selected）</span></div>
+              <div class="cds-session-row" role="option" aria-selected="false"><span class="cds-session-title">Markdown 排版与暖调语法高亮</span></div>
+            </div>
+          </div>
+          <div class="cds-dialog cds-command" role="group" aria-label="无结果示例" style="animation:none; margin-top:12px;">
+            <div class="cds-command-input-row"><svg class="cds-icon" width="17" height="17" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg><input class="cds-command-input" type="text" value="zzzz" aria-label="Search chats" /><span class="cds-kbd">Esc</span></div>
+            <div class="cds-empty-state"><svg class="cds-icon" width="22" height="22" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg><div class="cds-empty-state__title">没有找到匹配的会话</div><div class="cds-empty-state__hint">换一个关键词试试</div></div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="session-menu">
+        <h3 class="gallery-title">Session menu & rename</h3>
+        <p class="gallery-note">条目悬停或聚焦时出现 <code>.cds-session-more</code>；菜单用 <code>.cds-popover-menu[data-floating]</code>，危险项加 <code>data-danger</code>。重命名用 <code>.cds-session-rename</code> 就地编辑：Enter 保存，Esc 取消。</p>
+        <div class="gallery-stage">
+          <div style="width:288px; display:flex; flex-direction:column; gap:2px;">
+            <div class="cds-session-row" tabindex="0"><span class="cds-session-title">悬停查看“更多”按钮</span><svg class="cds-icon cds-session-star" width="12" height="12" aria-hidden="true"><use href="#ph-star-fill" /></svg><button class="cds-session-more" type="button" aria-label="会话选项" aria-haspopup="menu" aria-expanded="false"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-dots-three" /></svg></button></div>
+            <div class="cds-session-row" data-active="true"><span class="cds-session-title">菜单打开中的条目</span><button class="cds-session-more" type="button" aria-label="会话选项" aria-haspopup="menu" aria-expanded="true"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-dots-three" /></svg></button></div>
+            <div class="cds-session-row"><input class="cds-session-rename" value="正在重命名的会话" aria-label="重命名会话" /></div>
+          </div>
+          <div class="cds-popover-menu" role="menu" aria-label="会话选项" style="position:static; width:168px; margin-top:10px;">
+            <button class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-star-fill" /></svg>Star</span></button><button class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-pencil-simple" /></svg>Rename</span></button>
+            <div class="cds-popover-separator" role="separator"></div>
+            <button class="cds-popover-item" role="menuitem" tabindex="-1" data-danger="true"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-trash" /></svg>Delete</span></button>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="edit">
+        <h3 class="gallery-title">Message edit & branch navigation</h3>
+        <p class="gallery-note">编辑态给 <code>.cds-user-block</code> 加 <code>data-editing</code>，内容区换成 <code>.cds-user-edit</code>；保存用中性强调按钮 <code>.cds-btn--strong</code>，不占用陶土色。保存后出现 <code>.cds-branch-nav</code>，计数用 <code>tabular-nums</code>，到头时按钮禁用。</p>
+        <div class="gallery-stage">
+          <div class="cds-user-block-wrap">
+            <div class="cds-user-block" data-editing="true">
+              <span class="cds-user-avatar" aria-hidden="true">W</span>
+              <div class="cds-user-edit">
+                <textarea class="cds-user-edit-input" aria-label="编辑消息">帮我把这个设计系统整理成可复用的组件。</textarea>
+                <div class="cds-user-edit-actions"><button class="cds-btn cds-btn--sm cds-btn--ghost">Cancel</button><button class="cds-btn cds-btn--sm cds-btn--strong cds-btn-squish">Save</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="cds-user-block-wrap" style="margin-top:12px;">
+            <div class="cds-user-block"><span class="cds-user-avatar" aria-hidden="true">W</span><div class="cds-user-block-content">保存后的第二个版本。</div></div>
+            <div class="cds-message-actions" data-visible="true" style="justify-content:flex-end;">
+              <span class="cds-branch-nav" role="group" aria-label="消息版本">
+                <button class="cds-btn cds-btn--xxs cds-btn--ghost" aria-label="上一个版本"><svg class="cds-icon" width="12" height="12" aria-hidden="true"><use href="#ph-caret-left" /></svg></button>
+                <span class="cds-branch-count">2 / 2</span>
+                <button class="cds-btn cds-btn--xxs cds-btn--ghost" aria-label="下一个版本" disabled><svg class="cds-icon" width="12" height="12" aria-hidden="true"><use href="#ph-caret-right" /></svg></button>
+              </span>
+              <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button><button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+            </div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="citations">
+        <h3 class="gallery-title">Citations</h3>
+        <p class="gallery-note">正文内 <code>.cds-citation</code> 编号药丸 + 回复末尾 <code>.cds-sources</code> 来源列表。药丸悬停或聚焦显示 Tooltip（<code>.cds-tooltip-sub</code> 放域名），点击后焦点移到对应的 <code>.cds-source-row</code>。</p>
+        <div class="gallery-stage">
+          <div class="cds-assistant-block">
+            <div class="cds-prose"><p>输入框使用 20px 圆角<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" aria-label="来源 1">1</button><span class="cds-tooltip" role="tooltip" data-open="true">设计哲学与设计令牌体系<span class="cds-tooltip-sub">github.com</span></span></span>，滚动跟随带 150ms 冷却<button class="cds-citation" type="button" aria-label="来源 2">2</button>。</p></div>
+            <div class="cds-sources" aria-label="Sources">
+              <p class="cds-sources-title">Sources</p>
+              <a class="cds-source-row" href="#"><span class="cds-source-index">1</span><span class="cds-source-title">设计哲学与设计令牌体系</span><span class="cds-source-domain">github.com</span></a>
+              <a class="cds-source-row" href="#" data-highlight="true"><span class="cds-source-index">2</span><span class="cds-source-title">Scroll anchoring in streaming chat interfaces</span><span class="cds-source-domain">developer.mozilla.org</span></a>
+            </div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="attach-share">
+        <h3 class="gallery-title">Attach menu & share dialog</h3>
+        <p class="gallery-note">输入框的 <code>+</code> 按钮打开 Popover 菜单，菜单项带图标用 <code>.cds-popover-item-label</code>。分享弹窗用 <code>.cds-share-row</code> 放只读 <code>.cds-input</code> 与复制按钮；容器内的输入框无边框。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row" style="align-items:flex-start;">
+            <div class="cds-popover-menu" role="menu" aria-label="添加附件" style="position:static; width:196px;">
+              <button class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-paperclip" /></svg>Upload a file</span></button><button class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-image" /></svg>Take a screenshot</span></button><button class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-book-open" /></svg>Add from project</span></button>
+            </div>
+            <div class="cds-dialog" role="group" aria-label="Share chat 示例" style="animation:none; max-width:380px; padding:18px; gap:12px;">
+              <div style="font-size:15px; font-weight:600;">Share chat</div>
+              <div class="cds-share-row"><input class="cds-input" type="text" readonly value="https://claude.example/share/7f3a9c2e" aria-label="分享链接" /><button class="cds-btn cds-btn--strong cds-btn-squish" style="flex-shrink:0;"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-link" /></svg> Copy link</button></div>
+            </div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="states">
+        <h3 class="gallery-title">Empty & error states</h3>
+        <p class="gallery-note"><code>.cds-empty-state</code> 用于侧栏无会话、搜索无结果、项目无文件；发送失败在消息下方放一行 <code>.cds-message-error</code>（不加边框）；断网用 <code>.cds-banner--danger</code> 并设 <code>role="alert"</code>。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row" style="align-items:stretch;">
+            <div class="cds-project-card" style="flex:1; min-width:200px;"><div class="cds-empty-state"><svg class="cds-icon" width="22" height="22" aria-hidden="true"><use href="#ph-chat-circle" /></svg><div class="cds-empty-state__title">还没有会话</div><div class="cds-empty-state__hint">点 New chat 开始第一段对话</div></div></div>
+            <div class="cds-project-card" style="flex:1; min-width:200px;"><div class="cds-empty-state"><svg class="cds-icon" width="22" height="22" aria-hidden="true"><use href="#ph-file-text" /></svg><div class="cds-empty-state__title">项目里还没有文件</div><div class="cds-empty-state__hint">添加文档后 Claude 会在回答时参考它们</div></div></div>
+          </div>
+          <div class="cds-user-block-wrap">
+            <div class="cds-user-block"><span class="cds-user-avatar" aria-hidden="true">W</span><div class="cds-user-block-content">这条消息没有发出去。</div></div>
+            <div class="cds-message-error" role="alert"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-warning" /></svg><span>消息未发送</span><button class="cds-btn cds-btn--xxs cds-btn--ghost">Retry</button></div>
+          </div>
+          <div class="cds-banner cds-banner--danger" role="alert" style="margin-top:10px;"><div style="display:flex; align-items:center; gap:8px;"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-warning" /></svg><span>网络连接已断开，恢复后会自动重试未发送的消息</span></div></div></div>
+      </section>
   </template>
 
   <div class="gallery-grid">
