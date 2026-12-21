@@ -96,7 +96,7 @@
   --cds-code-header-bg: #eeece3;
   --cds-code-border: rgba(31, 30, 29, 0.10);
   --cds-code-inline-bg: rgba(31, 30, 29, 0.06);
-  --cds-code-inline-text: #a4492b;
+  --cds-code-inline-text: var(--warm-950);
   --cds-syn-plain: #262624;
   --cds-syn-comment: #87867f;
   --cds-syn-keyword: #b54d2b;
@@ -307,7 +307,7 @@
   --cds-code-header-bg: #1c1b1a;
   --cds-code-border: rgba(255, 255, 255, 0.09);
   --cds-code-inline-bg: rgba(255, 255, 255, 0.08);
-  --cds-code-inline-text: #e69273;
+  --cds-code-inline-text: var(--warm-200);
   --cds-syn-plain: #e8e6dc;
   --cds-syn-comment: #87867f;
   --cds-syn-keyword: #e88966;
