@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildTokens, checkGenerated } from "./build-tokens.mjs";
+import { checkIconSprites } from "./build-icons.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -161,6 +162,15 @@ export function previewStyleProblems(rel, html) {
   return problems;
 }
 
+const ICON_GLYPHS = /[\u2190\u2191\u2193\u25a0-\u25ff\u2605\u2606\u2699\u2713-\u2718\u2726\u{1F300}-\u{1FAFF}]/gu;
+
+/** Unicode glyphs must not stand in for icons; use the Phosphor sprite (<use href="#ph-...">). */
+export function iconGlyphProblems(rel, html) {
+  const body = html.slice(Math.max(0, html.indexOf("<body")));
+  const found = [...new Set(body.match(ICON_GLYPHS) || [])];
+  return found.length ? [`${rel}: unicode glyph(s) ${found.join(" ")} used as icons; use Phosphor SVGs from assets/icons/`] : [];
+}
+
 function verifySelf() {
   const errors = [];
   const warnings = [];
@@ -270,6 +280,7 @@ function verifySelf() {
   if (fs.existsSync(previewPath)) {
     const html = fs.readFileSync(previewPath, "utf8");
     errors.push(...previewStyleProblems("assets/preview/design-system-preview.html", html));
+    errors.push(...iconGlyphProblems("assets/preview/design-system-preview.html", html));
     for (const cssName of ["claude-classic.css", "claude-classic-prose.css", "claude-classic-components.css"]) {
       if (!html.includes(`../tokens/${cssName}`)) {
         errors.push(`Preview HTML missing link to ../tokens/${cssName}`);
@@ -285,6 +296,12 @@ function verifySelf() {
     }
   } else {
     errors.push("Missing assets/preview/design-system-preview.html");
+  }
+
+  try {
+    errors.push(...checkIconSprites(SKILL_ROOT));
+  } catch (err) {
+    errors.push(`Icon sprite check failed: ${err.message}`);
   }
 
   // 7. Enforce zero proprietary binary font/audio assets

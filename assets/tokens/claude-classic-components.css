@@ -860,6 +860,14 @@
   color: var(--cds-surface-1);
 }
 
+/* Icons: Phosphor regular, 256 grid, inherits text colour */
+.cds-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  fill: currentColor;
+  vertical-align: -0.125em;
+}
+
 /* Popover Dropdown */
 .cds-popover-wrap { position: relative; }
 
@@ -898,6 +906,8 @@
   text-align: left;
 }
 
+.cds-popover-check { display: inline-flex; }
+.cds-popover-item:not([data-selected="true"]) .cds-popover-check { visibility: hidden; }
 .cds-popover-item:hover { background: var(--cds-fill-ghost-hover); }
 
 .cds-popover-item[data-selected="true"] {
