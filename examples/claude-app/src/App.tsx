@@ -2,17 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityPanel } from "./components/ActivityPanel";
 import { ArtifactsView } from "./components/ArtifactsView";
 import { CommandPalette } from "./components/CommandPalette";
+import { Dialog } from "./components/Dialog";
 import { Composer } from "./components/Composer";
 import { Icon, IconSprite, SparkIcon } from "./components/Icons";
 import { MessageItem } from "./components/MessageItem";
+import { MenuTrigger } from "./components/NestedMenu";
 import { PluginsView } from "./components/PluginsView";
-import { PopoverMenu } from "./components/PopoverMenu";
 import { ProjectsView } from "./components/ProjectsView";
 import { RecentsView } from "./components/RecentsView";
 import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
+import { buildProjectMenu, buildSessionMenu, type SessionMenuContext } from "./utils/sessionMenu";
 import {
   buildSimulatedReply,
   getActiveThread,
@@ -23,6 +25,7 @@ import {
   INITIAL_SETTINGS,
 } from "./data/mockData";
 import type {
+  NamedGroup,
   AppMode,
   AppSettingsState,
   ArtifactRecord,
@@ -77,6 +80,10 @@ export default function App() {
   const [artifacts, setArtifacts] = useState<ArtifactRecord[]>(INITIAL_ARTIFACTS);
   const [scheduledTasks, setScheduledTasks] = useState<ScheduledTaskItem[]>([]);
   const [plugins, setPlugins] = useState<PluginItem[]>([]);
+  const [sections, setSections] = useState<NamedGroup[]>([]);
+  const [groups, setGroups] = useState<NamedGroup[]>([]);
+  const [renameRequest, setRenameRequest] = useState<{ id: string; nonce: number } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
 
   // Layout & panels
   const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -624,6 +631,92 @@ export default function App() {
     showToast("Conversation deleted");
   };
 
+  const visibleProjects = useMemo(() => projects.filter((p) => !p.archived), [projects]);
+
+  const updateSession = (id: string, patch: Partial<ChatSession>) => {
+    setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    if (patch.archived && activeSession?.id === id) navigate({ mode, view: "new" });
+  };
+
+  const sessionMenuContext: SessionMenuContext = {
+    sessions,
+    projects: visibleProjects,
+    codeFolders,
+    sections,
+    groups,
+    update: updateSession,
+    fork: (id) => {
+      const source = sessions.find((s) => s.id === id);
+      if (!source) return;
+      const forkId = `${source.mode}-fork-${Date.now()}`;
+      setSessions((prev) => {
+        const at = prev.findIndex((s) => s.id === id);
+        const fork: ChatSession = {
+          ...source,
+          id: forkId,
+          title: `${source.title} (fork)`,
+          parentSessionId: source.id,
+          pinned: false,
+          unread: false,
+          prBadge: undefined,
+        };
+        return [...prev.slice(0, at + 1), fork, ...prev.slice(at + 1)];
+      });
+      navigate(
+        source.mode === "code"
+          ? { mode: "code", view: "session", sessionId: forkId }
+          : { mode: "claude", view: "chat", sessionId: forkId }
+      );
+    },
+    requestRename: (id) => setRenameRequest({ id, nonce: Date.now() }),
+    requestDelete: (id) => setDeleteTarget(sessions.find((s) => s.id === id) ?? null),
+    moveToNewSection: (id) => {
+      const section = { id: `section-${Date.now()}`, name: `Section ${sections.length + 1}` };
+      setSections((prev) => [...prev, section]);
+      updateSession(id, { sectionId: section.id });
+    },
+    moveToNewGroup: (id) => {
+      const group = { id: `group-${Date.now()}`, name: `Group ${groups.length + 1}` };
+      setGroups((prev) => [...prev, group]);
+      updateSession(id, { groupId: group.id });
+    },
+    addToNewProject: (id) => {
+      const project: ProjectItem = {
+        id: `proj-${Date.now()}`,
+        name: "Untitled project",
+        folderPath: "~/Workspace/untitled-project",
+        updatedLabel: "Just now",
+        pinned: false,
+        description: "",
+        customInstructions: "",
+        files: [],
+      };
+      setProjects((prev) => [project, ...prev]);
+      updateSession(id, { projectId: project.id });
+      showToast("Added to a new project");
+    },
+    copyText: (text, message) => {
+      navigator.clipboard?.writeText(text).catch(() => {});
+      showToast(message);
+    },
+    toast: showToast,
+  };
+  const sessionMenu = (s: ChatSession) => buildSessionMenu(s, sessionMenuContext);
+  const projectMenu = (p: ProjectItem) =>
+    buildProjectMenu(p, {
+      togglePin: () =>
+        setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, pinned: !x.pinned } : x))),
+      editDetails: () => navigate({ mode, view: "projects", projectId: p.id }),
+      archive: () => {
+        setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, archived: true } : x)));
+        showToast(`Archived “${p.name}”`);
+      },
+      remove: () => {
+        setProjects((prev) => prev.filter((x) => x.id !== p.id));
+        showToast(`Deleted “${p.name}”`);
+      },
+    });
+
   const canGoBack = navState.index > 0;
   const canGoForward = navState.index < navState.entries.length - 1;
   const maxProseWidth = settings.transcriptWidth === "wide" ? "920px" : "740px";
@@ -644,7 +737,7 @@ export default function App() {
         mode={mode}
         route={route}
         sessions={sessions}
-        projects={projects}
+        projects={visibleProjects}
         codeFolders={codeFolders}
         collapsed={sidebarCollapsed}
         hoverOpen={sidebarHoverOpen}
@@ -684,20 +777,13 @@ export default function App() {
             prev.map((f) => (f.id === folderId ? { ...f, collapsed: !f.collapsed } : f))
           )
         }
-        onTogglePinSession={(id) =>
-          setSessions((prev) =>
-            prev.map((s) => (s.id === id ? { ...s, pinned: !s.pinned } : s))
-          )
-        }
-        onTogglePinProject={(id) =>
-          setProjects((prev) =>
-            prev.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p))
-          )
-        }
+        sections={sections}
+        sessionMenu={sessionMenu}
+        projectMenu={projectMenu}
+        renameRequest={renameRequest}
         onRenameSession={(id, title) =>
           setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)))
         }
-        onDeleteSession={handleDeleteSession}
         onToggleThemeQuick={() =>
           updateSetting("theme", resolvedTheme === "light" ? "dark" : "light")
         }
@@ -745,35 +831,9 @@ export default function App() {
             {isSessionView && activeSession && (
               <div className="flex items-center gap-1 min-w-0 cds-no-drag">
                 <h1 className="cds-chat-header-title m-0">{activeSession.title}</h1>
-                <PopoverMenu<"pin" | "delete">
-                  menuLabel={`More options for ${activeSession.title}`}
-                  mode="action"
-                  dropDown
-                  options={[
-                    {
-                      value: "pin",
-                      label: activeSession.pinned ? "Unpin" : "Pin",
-                      icon: activeSession.pinned ? "push-pin-fill" : "push-pin",
-                    },
-                    {
-                      value: "delete",
-                      label: "Delete",
-                      icon: "trash",
-                      danger: true,
-                      separatorBefore: true,
-                    },
-                  ]}
-                  onSelect={(val) => {
-                    if (val === "pin") {
-                      setSessions((prev) =>
-                        prev.map((s) =>
-                          s.id === activeSession.id ? { ...s, pinned: !s.pinned } : s
-                        )
-                      );
-                    } else {
-                      handleDeleteSession(activeSession.id);
-                    }
-                  }}
+                <MenuTrigger
+                  label={`More options for ${activeSession.title}`}
+                  items={() => sessionMenu(activeSession)}
                   renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                     <button
                       ref={triggerRef}
@@ -844,7 +904,7 @@ export default function App() {
                     onRemoveAttachment={(id) =>
                       setComposerAttachments((prev) => prev.filter((a) => a.id !== id))
                     }
-                    projects={projects}
+                    projects={visibleProjects}
                     selectedProjectId={welcomeProjectId}
                     onSelectProject={setWelcomeProjectId}
                     activeFolder={activeFolder}
@@ -973,7 +1033,7 @@ export default function App() {
 
             {route.view === "projects" && (
               <ProjectsView
-                projects={projects}
+                projects={visibleProjects}
                 activeProjectId={route.projectId}
                 sessions={sessions}
                 onSelectProject={(projectId) =>
@@ -1023,6 +1083,7 @@ export default function App() {
                 sessions={sessions}
                 onOpenSession={(sessionId) => navigate({ mode: "claude", view: "chat", sessionId })}
                 onNewSession={() => navigate({ mode: "claude", view: "new" })}
+                sessionMenu={sessionMenu}
                 onSetArchived={(ids, archived) =>
                   setSessions((prev) =>
                     prev.map((s) => (ids.includes(s.id) ? { ...s, archived } : s))
@@ -1171,7 +1232,7 @@ export default function App() {
         open={searchOpen}
         initialTab={searchInitialTab}
         sessions={sessions}
-        projects={projects}
+        projects={visibleProjects}
         artifacts={artifacts}
         scheduledTasks={scheduledTasks}
         codeFolders={codeFolders}
@@ -1191,6 +1252,47 @@ export default function App() {
           navigate({ mode, view: "plugins" });
         }}
       />
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        role="alertdialog"
+        ariaLabel="Delete conversation"
+        maxWidth={400}
+      >
+        <div className="cds-dialog-header">
+          <h3 className="cds-dialog-title">Delete conversation?</h3>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Close"
+            onClick={() => setDeleteTarget(null)}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <div className="cds-dialog-body">
+          <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
+            This removes <strong className="text-ink-primary">{deleteTarget?.title}</strong> from
+            this local prototype session.
+          </p>
+        </div>
+        <div className="cds-dialog-footer">
+          <button type="button" className="cds-btn cds-btn--secondary" onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="cds-btn cds-btn--danger"
+            onClick={() => {
+              if (deleteTarget) handleDeleteSession(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      </Dialog>
 
       {/* Toast feedback */}
       <div

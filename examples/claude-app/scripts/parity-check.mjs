@@ -213,6 +213,75 @@ check("Code composer has no status strip above it", async (page) => {
   expect(!/Cost\s*\$/.test(text), "Cost readout is still rendered");
 });
 
+// Menu contents below were read from the local app by opening each popup.
+const rootItems = (page) =>
+  page.locator("[data-menu-root] > .cds-menu-scroll > .cds-menu-row > [role^=menuitem]").evaluateAll((els) =>
+    els.map((el) => el.querySelector(".truncate")?.textContent ?? "")
+  );
+const subItems = (page, label) =>
+  page.getByRole("menu", { name: label, exact: true }).locator("> .cds-menu-scroll > .cds-menu-row > [role^=menuitem]").evaluateAll((els) =>
+    els.map((el) => el.querySelector(".truncate")?.textContent ?? "")
+  );
+const expectList = (got, wanted, what) =>
+  expect(JSON.stringify(got) === JSON.stringify(wanted), `${what}: ${JSON.stringify(got)}`);
+const openRowMenu = async (page, scope, title) => {
+  await scope.locator(".cds-session-row, tr", { hasText: title }).first().hover();
+  await scope.getByRole("button", { name: `More options for ${title}` }).click();
+};
+const rootItem = (page, name) => page.locator("[data-menu-root]").getByRole("menuitem", { name, exact: true });
+
+check("Menus: Code session menu hierarchy", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const title = "Window focus & traffic light spacer";
+  await openRowMenu(page, page.locator("aside"), title);
+  expectList(await rootItems(page), ["Open in", "Pin", "Mark as unread", "Rename", "Move to section", "Fork", "More", "Archive", "Delete"], "session menu");
+  await rootItem(page, /^Open in/).hover();
+  expectList((await subItems(page, "Open in")).slice(0, 2), ["Split view", "New window"], "Open in");
+  await rootItem(page, /^Move to section/).hover();
+  expect((await subItems(page, "Move to section")).at(-1) === "New section", "Move to section lacks New section");
+  await rootItem(page, /^More/).hover();
+  expectList(await subItems(page, "More"), ["Copy session ID", "Nest under", "Keep awake for this session"], "More");
+  await page.getByRole("menuitem", { name: /^Nest under/ }).hover();
+  await page.getByRole("textbox", { name: "Search sessions" }).fill("quick");
+  await page.getByRole("menu", { name: "Nest under" }).getByRole("menuitem", { name: /Quick workspace check/ }).click();
+  const nested = page.locator('aside [data-nested="true"]', { hasText: title });
+  await nested.waitFor({ timeout: 2000 });
+
+  await openRowMenu(page, page.locator("aside"), title);
+  await page.keyboard.press("f");
+  await page.locator("aside", { hasText: `${title} (fork)` }).waitFor({ timeout: 2000 });
+});
+
+check("Menus: Claude session, title and Recents row menus", async (page) => {
+  const wanted = ["Mark as unread", "Pin", "Rename", "Add to project", "Move to group", "Archive", "Delete"];
+  await page.locator("aside .cds-session-row", { hasText: "What is this layout mode?" }).click({ button: "right" });
+  expectList(await rootItems(page), wanted, "context menu");
+  await rootItem(page, /^Add to project/).hover();
+  await page.getByRole("textbox", { name: "Search or create a project" }).waitFor();
+  expect((await subItems(page, "Add to project"))[0] === "New project", "Add to project lacks New project");
+  await rootItem(page, /^Move to group/).hover();
+  expectList(await subItems(page, "Move to group"), ["New group…"], "Move to group");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("main").getByRole("button", { name: /^More options for/ }).click();
+  expectList(await rootItems(page), wanted, "title menu");
+  await page.keyboard.press("u");
+  await page.locator('aside [data-unread="true"]').first().waitFor({ timeout: 2000 });
+
+  await page.getByRole("button", { name: "View all", exact: true }).click();
+  await openRowMenu(page, page.getByRole("main"), "What is this layout mode?");
+  expectList(await rootItems(page), wanted, "Recents row menu");
+  await page.keyboard.press("a");
+  await page.getByRole("tab", { name: "Archived", exact: true }).click();
+  expect((await page.getByRole("main").getByRole("row").count()) === 1, "archived row missing");
+});
+
+check("Menus: pinned project", async (page) => {
+  await openRowMenu(page, page.locator("aside"), "Editorial Design System Notes");
+  expectList(await rootItems(page), ["Unpin", "Edit details", "Archive", "Delete"], "pinned project menu");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
@@ -228,7 +297,7 @@ for (const { name, fn } of checks) {
     console.log(`PASS  ${name}`);
   } catch (e) {
     failed += 1;
-    console.log(`FAIL  ${name}\n      ${String(e.message).split("\n")[0]}`);
+    console.log(`FAIL  ${name}\n      ${String(e.message).split("\n").slice(0, process.env.VERBOSE ? 8 : 1).join("\n      ")}`);
   }
   await page.close();
 }

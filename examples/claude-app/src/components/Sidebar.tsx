@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { DEFAULT_USER } from "../data/mockData";
 import type {
   AppMode,
   ChatSession,
   CodeFolderGroup,
+  NamedGroup,
   NavRoute,
   ProjectItem,
   ResolvedTheme,
 } from "../types";
-import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
+import { NestedMenu, type MenuNode, type MenuPlacement } from "./NestedMenu";
 import { PopoverMenu } from "./PopoverMenu";
 
 interface SidebarProps {
@@ -37,22 +37,20 @@ interface SidebarProps {
   onCreateProject: () => void;
   onCreateScheduledTask: () => void;
   onToggleFolderCollapse: (folderId: string) => void;
-  onTogglePinSession: (id: string) => void;
-  onTogglePinProject: (id: string) => void;
+  sections: NamedGroup[];
+  sessionMenu: (session: ChatSession) => MenuNode[];
+  projectMenu: (project: ProjectItem) => MenuNode[];
+  renameRequest: { id: string; nonce: number } | null;
   onRenameSession: (id: string, nextTitle: string) => void;
-  onDeleteSession: (id: string) => void;
   onToggleThemeQuick: () => void;
 }
 
 interface FloatingMenuState {
   kind: "session" | "project";
   id: string;
-  x: number;
-  y: number;
+  anchor: { left: number; top: number; right: number; bottom: number };
+  placement: MenuPlacement;
 }
-
-const MENU_WIDTH = 168;
-const MENU_HEIGHT = 120;
 
 export function Sidebar({
   mode,
@@ -78,10 +76,11 @@ export function Sidebar({
   onCreateProject,
   onCreateScheduledTask,
   onToggleFolderCollapse,
-  onTogglePinSession,
-  onTogglePinProject,
+  sections,
+  sessionMenu,
+  projectMenu,
+  renameRequest,
   onRenameSession,
-  onDeleteSession,
   onToggleThemeQuick,
 }: SidebarProps) {
   const [pinnedOpen, setPinnedOpen] = useState(true);
@@ -90,10 +89,7 @@ export function Sidebar({
   const [menuState, setMenuState] = useState<FloatingMenuState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
-  const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
 
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const menuItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
 
   const claudeSessions = useMemo(() => {
@@ -123,7 +119,7 @@ export function Sidebar({
     const map = new Map<string, ChatSession[]>();
     for (const f of codeFolders) map.set(f.id, []);
     for (const s of sessions) {
-      if (s.mode !== "code") continue;
+      if (s.mode !== "code" || s.archived || s.sectionId) continue;
       const key = s.folderId || codeFolders[0]?.id;
       if (!key) continue;
       if (!map.has(key)) map.set(key, []);
@@ -131,29 +127,6 @@ export function Sidebar({
     }
     return map;
   }, [sessions, codeFolders]);
-
-  useEffect(() => {
-    if (!menuState) return;
-    const raf = requestAnimationFrame(() => menuItemRefs.current[0]?.focus());
-    const onPointerDown = (e: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuState(null);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setMenuState(null);
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      cancelAnimationFrame(raf);
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuState]);
 
   useEffect(() => {
     if (renamingId) {
@@ -164,27 +137,11 @@ export function Sidebar({
     }
   }, [renamingId]);
 
-  const openFloatingMenu = (
-    kind: "session" | "project",
-    id: string,
-    x: number,
-    y: number
-  ) => {
-    const clampedX = Math.max(8, Math.min(x, window.innerWidth - MENU_WIDTH - 8));
-    const clampedY =
-      y + MENU_HEIGHT > window.innerHeight - 12 ? Math.max(8, y - MENU_HEIGHT - 8) : y;
-    setMenuState({ kind, id, x: clampedX, y: clampedY });
-  };
+  const openFloatingMenu = (kind: "session" | "project", id: string, x: number, y: number) =>
+    setMenuState({ kind, id, anchor: { left: x, top: y, right: x, bottom: y }, placement: "point" });
 
-  const openMenuFromRow = (
-    kind: "session" | "project",
-    id: string,
-    targetEl: HTMLElement
-  ) => {
-    const row = targetEl.closest(".cds-session-row") ?? targetEl;
-    const rect = row.getBoundingClientRect();
-    openFloatingMenu(kind, id, rect.right - MENU_WIDTH, rect.bottom + 4);
-  };
+  const openMenuFromRow = (kind: "session" | "project", id: string, targetEl: HTMLElement) =>
+    setMenuState({ kind, id, anchor: targetEl.getBoundingClientRect(), placement: "bottom-end" });
 
   const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (collapsed) return;
@@ -209,6 +166,12 @@ export function Sidebar({
     setRenameDraft(s.title);
   };
 
+  useEffect(() => {
+    const target = renameRequest && sessions.find((x) => x.id === renameRequest.id);
+    if (target) startRename(target);
+    // Only a new request should start a rename, not later session updates.
+  }, [renameRequest]);
+
   const commitRename = () => {
     if (!renamingId) return;
     const trimmed = renameDraft.trim();
@@ -224,6 +187,99 @@ export function Sidebar({
     menuState?.kind === "project"
       ? projects.find((p) => p.id === menuState.id) ?? null
       : null;
+
+  // Children follow their parent so nested (forked or "Nest under") sessions stay together.
+  const orderNested = (list: ChatSession[]) => {
+    const ids = new Set(list.map((x) => x.id));
+    const walk = (parent: ChatSession, depth: number): { session: ChatSession; depth: number }[] => [
+      { session: parent, depth },
+      ...list.filter((x) => x.parentSessionId === parent.id).flatMap((x) => walk(x, depth + 1)),
+    ];
+    return list
+      .filter((x) => !x.parentSessionId || !ids.has(x.parentSessionId))
+      .flatMap((top) => walk(top, 0));
+  };
+
+  const renderCodeSession = ({ session: s, depth }: { session: ChatSession; depth: number }) => {
+    const isActive = route.mode === "code" && route.view === "session" && route.sessionId === s.id;
+    const isMenuOpen = menuState?.kind === "session" && menuState.id === s.id;
+    const isRenaming = renamingId === s.id;
+    const nested = depth > 0;
+    const hasNested = sessions.some((x) => x.parentSessionId === s.id && !x.archived);
+    return (
+      <div
+        key={s.id}
+        className="cds-session-row items-start py-2"
+        style={{ height: "auto", marginLeft: depth * 20 || undefined }}
+        data-nested={nested ? "true" : undefined}
+        data-active={isActive ? "true" : undefined}
+        data-menu-open={isMenuOpen ? "true" : undefined}
+        onClick={() => {
+          if (!isRenaming) onNavigate({ mode: "code", view: "session", sessionId: s.id });
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          openFloatingMenu("session", s.id, e.clientX, e.clientY);
+        }}
+      >
+        <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {isRenaming ? (
+              <input
+                ref={renameInputRef}
+                type="text"
+                className="cds-session-rename"
+                value={renameDraft}
+                aria-label="Rename session"
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => setRenameDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commitRename();
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setRenamingId(null);
+                  }
+                }}
+                onBlur={commitRename}
+              />
+            ) : (
+              <span
+                className="truncate text-[13px] text-ink-primary font-medium"
+                data-unread={s.unread ? "true" : undefined}
+              >
+                {s.title}
+              </span>
+            )}
+            {hasNested && <Icon name="caret-right" size={11} className="shrink-0 text-ink-muted" />}
+            {s.prBadge && (
+              <span
+                className={`cds-badge shrink-0 ${s.prBadge.merged ? "cds-badge--success" : ""}`}
+                style={{ height: 18, fontSize: 10.5, padding: "0 6px" }}
+              >
+                {s.prBadge.label}
+              </span>
+            )}
+          </div>
+          <span className="truncate text-[12px] text-ink-muted">{s.summary}</span>
+        </div>
+        <button
+          type="button"
+          className="cds-session-more mt-0.5"
+          aria-label={`More options for ${s.title}`}
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+          onClick={(e) => {
+            e.stopPropagation();
+            openMenuFromRow("session", s.id, e.currentTarget);
+          }}
+        >
+          <Icon name="dots-three" size={14} />
+        </button>
+      </div>
+    );
+  };
 
   return (
     <>
@@ -617,7 +673,9 @@ export function Sidebar({
                               />
                             ) : (
                               <>
-                                <span className="cds-session-title">{s.title}</span>
+                                <span className="cds-session-title" data-unread={s.unread ? "true" : undefined}>
+                                  {s.title}
+                                </span>
                                 <button
                                   type="button"
                                   className="cds-session-more"
@@ -726,6 +784,18 @@ export function Sidebar({
 
                 {/* Folder-grouped Code sessions */}
                 <div className="mt-3 flex flex-col gap-2.5">
+                  {sections.map((section) => (
+                    <div key={section.id} className="flex flex-col gap-0.5">
+                      <div className="cds-session-row" style={{ height: 28 }}>
+                        <span className="truncate text-[11.5px] font-medium text-ink-muted">
+                          {section.name}
+                        </span>
+                      </div>
+                      {orderNested(
+                        sessions.filter((x) => x.mode === "code" && !x.archived && x.sectionId === section.id)
+                      ).map(renderCodeSession)}
+                    </div>
+                  ))}
                   {codeFolders.map((folder) => {
                     const list = codeSessionsByFolder.get(folder.id) ?? [];
                     const isCollapsed = Boolean(folder.collapsed);
@@ -759,69 +829,7 @@ export function Sidebar({
                           </button>
                         </div>
 
-                        {!isCollapsed &&
-                          list.map((s) => {
-                            const isActive =
-                              route.mode === "code" &&
-                              route.view === "session" &&
-                              route.sessionId === s.id;
-                            const isMenuOpen =
-                              menuState?.kind === "session" && menuState.id === s.id;
-                            return (
-                              <div
-                                key={s.id}
-                                className="cds-session-row items-start py-2"
-                                style={{ height: "auto" }}
-                                data-active={isActive ? "true" : undefined}
-                                data-menu-open={isMenuOpen ? "true" : undefined}
-                                onClick={() =>
-                                  onNavigate({
-                                    mode: "code",
-                                    view: "session",
-                                    sessionId: s.id,
-                                  })
-                                }
-                                onContextMenu={(e) => {
-                                  e.preventDefault();
-                                  openFloatingMenu("session", s.id, e.clientX, e.clientY);
-                                }}
-                              >
-                                <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="truncate text-[13px] text-ink-primary font-medium">
-                                      {s.title}
-                                    </span>
-                                    {s.prBadge && (
-                                      <span
-                                        className={`cds-badge shrink-0 ${
-                                          s.prBadge.merged ? "cds-badge--success" : ""
-                                        }`}
-                                        style={{ height: 18, fontSize: 10.5, padding: "0 6px" }}
-                                      >
-                                        {s.prBadge.label}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className="truncate text-[12px] text-ink-muted">
-                                    {s.summary}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  className="cds-session-more mt-0.5"
-                                  aria-label={`More options for ${s.title}`}
-                                  aria-haspopup="menu"
-                                  aria-expanded={isMenuOpen}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openMenuFromRow("session", s.id, e.currentTarget);
-                                  }}
-                                >
-                                  <Icon name="dots-three" size={14} />
-                                </button>
-                              </div>
-                            );
-                          })}
+                        {!isCollapsed && orderNested(list).map(renderCodeSession)}
                       </div>
                     );
                   })}
@@ -910,142 +918,16 @@ export function Sidebar({
         )}
       </aside>
 
-      {/* Floating context menu for session or pinned project */}
-      {menuState &&
-        (activeMenuSession || activeMenuProject) &&
-        createPortal(
-          <div
-            ref={menuRef}
-            className="cds-popover-menu"
-            role="menu"
-            data-floating="true"
-            style={{
-              left: `${menuState.x}px`,
-              top: `${menuState.y}px`,
-              minWidth: `${MENU_WIDTH}px`,
-            }}
-          >
-            {activeMenuProject ? (
-              <button
-                ref={(el) => {
-                  menuItemRefs.current[0] = el;
-                }}
-                type="button"
-                role="menuitem"
-                className="cds-popover-item"
-                onClick={() => {
-                  onTogglePinProject(activeMenuProject.id);
-                  setMenuState(null);
-                }}
-              >
-                <span className="cds-popover-item-label">
-                  <Icon name={activeMenuProject.pinned ? "push-pin-fill" : "push-pin"} size={14} />
-                  <span>{activeMenuProject.pinned ? "Unpin" : "Pin"}</span>
-                </span>
-              </button>
-            ) : activeMenuSession ? (
-              <>
-                <button
-                  ref={(el) => {
-                    menuItemRefs.current[0] = el;
-                  }}
-                  type="button"
-                  role="menuitem"
-                  className="cds-popover-item"
-                  onClick={() => {
-                    onTogglePinSession(activeMenuSession.id);
-                    setMenuState(null);
-                  }}
-                >
-                  <span className="cds-popover-item-label">
-                    <Icon name={activeMenuSession.pinned ? "push-pin-fill" : "push-pin"} size={14} />
-                    <span>{activeMenuSession.pinned ? "Unpin" : "Pin"}</span>
-                  </span>
-                </button>
-                <button
-                  ref={(el) => {
-                    menuItemRefs.current[1] = el;
-                  }}
-                  type="button"
-                  role="menuitem"
-                  className="cds-popover-item"
-                  onClick={() => startRename(activeMenuSession)}
-                >
-                  <span className="cds-popover-item-label">
-                    <Icon name="pencil-simple" size={14} />
-                    <span>Rename</span>
-                  </span>
-                </button>
-                <div className="cds-popover-separator" role="separator" />
-                <button
-                  ref={(el) => {
-                    menuItemRefs.current[2] = el;
-                  }}
-                  type="button"
-                  role="menuitem"
-                  className="cds-popover-item"
-                  data-danger="true"
-                  onClick={() => {
-                    setDeleteTarget(activeMenuSession);
-                    setMenuState(null);
-                  }}
-                >
-                  <span className="cds-popover-item-label">
-                    <Icon name="trash" size={14} />
-                    <span>Delete</span>
-                  </span>
-                </button>
-              </>
-            ) : null}
-          </div>,
-          document.body
-        )}
-
-      {/* Delete confirmation dialog */}
-      <Dialog
-        open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        role="alertdialog"
-        ariaLabel="Delete conversation"
-        maxWidth={400}
-      >
-        <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Delete conversation?</h3>
-          <button
-            type="button"
-            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
-            onClick={() => setDeleteTarget(null)}
-          >
-            <Icon name="x" size={15} />
-          </button>
-        </div>
-        <div className="cds-dialog-body">
-          <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
-            This removes <strong className="text-ink-primary">{deleteTarget?.title}</strong> from
-            this local prototype session.
-          </p>
-        </div>
-        <div className="cds-dialog-footer">
-          <button
-            type="button"
-            className="cds-btn cds-btn--secondary"
-            onClick={() => setDeleteTarget(null)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="cds-btn cds-btn--danger"
-            onClick={() => {
-              if (deleteTarget) onDeleteSession(deleteTarget.id);
-              setDeleteTarget(null);
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      </Dialog>
+      {/* Floating menu for a session or pinned project */}
+      {menuState && (activeMenuSession || activeMenuProject) && (
+        <NestedMenu
+          label={`More options for ${activeMenuSession?.title ?? activeMenuProject?.name}`}
+          items={activeMenuSession ? sessionMenu(activeMenuSession) : projectMenu(activeMenuProject!)}
+          anchor={menuState.anchor}
+          placement={menuState.placement}
+          onClose={() => setMenuState(null)}
+        />
+      )}
     </>
   );
 }

@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import type { ChatSession } from "../types";
 import { Icon } from "./Icons";
+import { MenuTrigger, type MenuNode } from "./NestedMenu";
 
 interface RecentsViewProps {
   sessions: ChatSession[];
   onOpenSession: (id: string) => void;
   onNewSession: () => void;
   onSetArchived: (ids: string[], archived: boolean) => void;
+  sessionMenu: (session: ChatSession) => MenuNode[];
 }
 
 const TABS = [
@@ -19,6 +21,7 @@ export function RecentsView({
   onOpenSession,
   onNewSession,
   onSetArchived,
+  sessionMenu,
 }: RecentsViewProps) {
   const [tab, setTab] = useState<"active" | "archived">("active");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -138,7 +141,7 @@ export function RecentsView({
               {rows.map((s) => (
                 <tr
                   key={s.id}
-                  className="border-b border-border-token last:border-b-0 cursor-pointer text-ink-primary hover:bg-surface-0 transition-colors"
+                  className="group border-b border-border-token last:border-b-0 cursor-pointer text-ink-primary hover:bg-surface-0 transition-colors"
                   onClick={() =>
                     selecting
                       ? setSelected((prev) =>
@@ -158,9 +161,32 @@ export function RecentsView({
                       />
                     </td>
                   )}
-                  <td className="py-3 text-[14px] truncate">{s.title}</td>
+                  <td className="py-3 text-[14px] truncate">
+                    <span data-unread={s.unread ? "true" : undefined}>{s.title}</span>
+                  </td>
                   <td className="py-3 text-[13px] text-ink-secondary text-right tabular-nums whitespace-nowrap">
                     {s.updatedAt.split(",")[0]}
+                  </td>
+                  <td className="w-8 py-3 pl-2 text-right" onClick={(e) => e.stopPropagation()}>
+                    <MenuTrigger
+                      label={`More options for ${s.title}`}
+                      items={() => sessionMenu(s)}
+                      placement="bottom-end"
+                      renderTrigger={({ toggle, triggerRef, ariaProps, open }) => (
+                        <button
+                          ref={triggerRef}
+                          type="button"
+                          className={`cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon ${
+                            open ? "" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                          }`}
+                          aria-label={`More options for ${s.title}`}
+                          onClick={toggle}
+                          {...ariaProps}
+                        >
+                          <Icon name="dots-three" size={15} />
+                        </button>
+                      )}
+                    />
                   </td>
                 </tr>
               ))}

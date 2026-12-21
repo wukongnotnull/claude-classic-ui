@@ -77,6 +77,11 @@ export interface ChatSession {
   summary: string;
   pinned?: boolean;
   archived?: boolean;
+  unread?: boolean;
+  keepAwake?: boolean;
+  parentSessionId?: string;
+  sectionId?: string;
+  groupId?: string;
   projectId?: string;
   folderId?: string;
   branch?: string;
@@ -86,6 +91,11 @@ export interface ChatSession {
   nodes: Record<string, MessageNode>;
   childrenByParent: Record<string, string[]>;
   activeChildByParent: Record<string, string>;
+}
+
+export interface NamedGroup {
+  id: string;
+  name: string;
 }
 
 export interface CodeFolderGroup {
@@ -102,6 +112,7 @@ export interface ProjectItem {
   folderPath: string;
   updatedLabel: string;
   pinned: boolean;
+  archived?: boolean;
   description: string;
   customInstructions: string;
   files: AttachmentItem[];

@@ -44,3 +44,17 @@
     opacity: 1;
   }
 }
+
+@layer components {
+  /* Unread marker for sessions (dot before the title). */
+  [data-unread="true"]::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--cds-text-primary);
+    vertical-align: middle;
+  }
+}
