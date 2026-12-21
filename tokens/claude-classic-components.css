@@ -1,0 +1,443 @@
+/* ==========================================================================
+   Claude Desktop Classic UI (1.x) — Layer 3: Component Primitives & Shell
+   Requires: ./claude-classic.css & ./claude-classic-prose.css
+   Covers all 5 classic modules:
+     1. Dual-Mode Sidebar (Pinned / Hover-Edge Floating) & Desktop Titlebar
+     2. Left-Aligned Full-Width User Block + Avatar & 300px Collapse Mask
+     3. 20px Composer, Thinking Accordion & MCP Decision Card
+     4. Artifacts Split-Pane Resizer (4px deadzone / 50-50 snap / iframe shield)
+     5. Projects Space, Attachment Mid-Truncation, Settings Dialog & Banners
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Buttons (Single-Stroke Border Discipline)
+   -------------------------------------------------------------------------- */
+.cds-btn {
+  border: 0;
+  outline: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--cds-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  height: var(--cds-h-control);
+  padding: 0 12px;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color 150ms var(--cds-ease-swift), color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+}
+.cds-btn:focus-visible { box-shadow: var(--cds-focus-shadow); }
+.cds-btn:disabled { opacity: 0.36; cursor: not-allowed; pointer-events: none; }
+
+.cds-btn--xxs { height: var(--cds-h-control--xxs); padding: 0 6px; font-size: 11px; border-radius: var(--radius-sm); }
+.cds-btn--xs  { height: var(--cds-h-control--xs); padding: 0 8px; font-size: 11.5px; border-radius: var(--radius-md); }
+.cds-btn--sm  { height: var(--cds-h-control--sm); padding: 0 10px; font-size: 12px; }
+.cds-btn--lg  { height: var(--cds-h-control--lg); padding: 0 18px; font-size: 14px; border-radius: var(--radius-xl); }
+.cds-btn--icon { width: var(--cds-h-control); padding: 0; }
+.cds-btn--icon-sm { width: var(--cds-h-control--sm); height: var(--cds-h-control--sm); padding: 0; }
+
+.cds-btn--primary   { background: var(--cds-fill-brand); color: var(--cds-text-on-brand); }
+.cds-btn--primary:hover { background: var(--cds-fill-brand-hover); }
+.cds-btn--secondary { background: var(--cds-fill-secondary); color: var(--cds-text-primary); }
+.cds-btn--secondary:hover { background: var(--cds-fill-secondary-hover); }
+.cds-btn--ghost     { background: transparent; color: var(--cds-text-secondary); }
+.cds-btn--ghost:hover { background: var(--cds-fill-ghost-hover); color: var(--cds-text-primary); }
+.cds-btn--danger    { background: var(--cds-fill-danger); color: #ffffff; }
+
+/* Segmented Control (9999px track, 1px-2px inset) */
+.cds-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--cds-radius-pill);
+  background: var(--cds-segmented-track);
+  user-select: none;
+}
+.cds-segmented__btn {
+  border: 0;
+  background: transparent;
+  color: var(--cds-text-secondary);
+  font-family: var(--cds-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--cds-radius-pill);
+  cursor: pointer;
+  transition: background-color 140ms var(--cds-ease-snap), color 140ms ease, box-shadow 140ms ease;
+}
+.cds-segmented__btn:hover { color: var(--cds-text-primary); }
+.cds-segmented__btn[aria-selected="true"],
+.cds-segmented__btn.active {
+  background: var(--cds-segmented-thumb);
+  color: var(--cds-text-primary);
+  box-shadow: inset 0 0 0 0.5px var(--cds-border), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   2. Dual-Platform Titlebar & Dual-Mode Sidebar (Pinned / Floating Hover)
+   -------------------------------------------------------------------------- */
+.cds-desktop-drag-strip {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.cds-no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.cds-traffic-light-slot {
+  width: var(--cds-traffic-light-spacer);
+  flex-shrink: 0;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+[data-platform="macos-desktop"] .cds-traffic-light-slot {
+  display: inline-flex;
+}
+
+.cds-sidebar {
+  width: var(--cds-sidebar-width);
+  flex-shrink: 0;
+  background: var(--cds-surface-0);
+  border-right: var(--cds-ring-hairline) solid var(--cds-border);
+  display: flex;
+  flex-direction: column;
+  transition: transform 260ms var(--cds-ease-swift), box-shadow 260ms ease, width 240ms var(--cds-ease-swift), opacity 200ms ease;
+}
+
+/* Collapsed -> Edge Hover Floating Drawer */
+.cds-sidebar[data-collapsed="true"] {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 40;
+  border-radius: var(--radius-2xl);
+  border-right: 0;
+  box-shadow: var(--cds-shadow-floating-sidebar);
+  transform: translateX(calc(-100% - 20px));
+  opacity: 0;
+  pointer-events: none;
+}
+.cds-sidebar[data-collapsed="true"][data-hover-open="true"] {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cds-sidebar-edge-trigger {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  z-index: 35;
+}
+
+.cds-session-row {
+  height: var(--cds-sidebar-row-height);
+  padding: 0 10px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--cds-text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms var(--cds-ease-swift), color 140ms ease;
+}
+.cds-session-row:hover {
+  background: var(--cds-fill-ghost-hover);
+  color: var(--cds-text-primary);
+}
+.cds-session-row[data-active="true"] {
+  background: var(--cds-fill-ghost-selected);
+  color: var(--cds-text-primary);
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   3. Left-Aligned Full-Width User Block + Avatar & 300px Fade Collapse
+   -------------------------------------------------------------------------- */
+.cds-user-block-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: cds-message-fade-up 340ms var(--cds-ease-overshoot);
+}
+
+.cds-user-block {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: var(--cds-message-bubble-pad-y) var(--cds-message-bubble-pad-x);
+  border-radius: var(--cds-message-bubble-radius);
+  background: var(--cds-bg-user-message);
+  color: var(--cds-text-primary);
+  font-family: var(--cds-font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.cds-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--cds-avatar-bg);
+  color: var(--cds-avatar-text);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  margin-top: 1px;
+}
+
+.cds-user-block-content {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: break-word;
+}
+.cds-user-block-content[data-collapsed="true"] {
+  max-height: 300px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+}
+
+.cds-message-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.cds-user-block-wrap:hover .cds-message-actions,
+.cds-assistant-block:hover .cds-message-actions,
+.cds-message-actions[data-visible="true"],
+.cds-message-actions:focus-within {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   4. Classic 20px Composer, Thinking Accordion & MCP Decision Card
+   -------------------------------------------------------------------------- */
+.cds-composer {
+  border-radius: var(--cds-radius-composer);
+  background: var(--cds-surface-3);
+  box-shadow: var(--cds-shadow-composer);
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: box-shadow 220ms var(--cds-ease-swift), background-color 200ms ease;
+}
+.cds-composer:hover { box-shadow: var(--cds-shadow-composer-hover); }
+.cds-composer:focus-within { box-shadow: var(--cds-shadow-composer-focus); }
+.cds-composer[data-drop-active="true"] { box-shadow: var(--cds-shadow-drop-glow); }
+
+.cds-thinking {
+  border-radius: var(--radius-xl);
+  border: var(--cds-ring-hairline) solid var(--cds-border);
+  background: var(--cds-surface-0);
+  overflow: hidden;
+}
+.cds-thinking__grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms var(--cds-ease-expand);
+}
+.cds-thinking[data-open="true"] .cds-thinking__grid {
+  grid-template-rows: 1fr;
+}
+.cds-thinking__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* MCP Tool Authorization Decision Card */
+.cds-mcp-card {
+  border-radius: var(--radius-xl);
+  background: var(--cds-surface-2);
+  box-shadow: var(--cds-panel-shadow);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cds-mcp-card[data-state="pending_approval"] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-clay) 45%, transparent), var(--cds-shadow-sm);
+}
+
+/* --------------------------------------------------------------------------
+   5. Artifacts Split-Pane Resizer & Iframe Pointer Shield
+   -------------------------------------------------------------------------- */
+.cds-split-resizer {
+  width: 9px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  user-select: none;
+}
+.cds-split-resizer::before {
+  content: "";
+  width: 2px;
+  height: 36px;
+  border-radius: var(--cds-radius-pill);
+  background: var(--cds-border);
+  transition: background-color 150ms ease, height 180ms var(--cds-ease-swift), width 150ms ease;
+}
+.cds-split-resizer:hover::before,
+[data-pane-dragging="true"] .cds-split-resizer::before {
+  background: var(--cds-clay);
+  height: 56px;
+  width: 3px;
+}
+[data-pane-dragging="true"] iframe {
+  pointer-events: none !important;
+}
+
+.cds-artifact-pane {
+  min-width: var(--cds-artifact-min-width);
+  background: var(--cds-surface-2);
+  border-left: var(--cds-ring-hairline) solid var(--cds-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   6. Attachments (Bidirectional Mid-Truncation), Projects & Dialogs
+   -------------------------------------------------------------------------- */
+.cds-attachment-tile {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  flex-shrink: 0;
+  border-radius: var(--radius-card);
+  background: var(--cds-surface-2);
+  box-shadow: var(--cds-panel-shadow);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 160ms var(--cds-ease-swift), box-shadow 160ms ease;
+}
+.cds-attachment-tile:hover {
+  transform: translateY(-1.5px);
+  box-shadow: var(--cds-panel-shadow-hover);
+}
+.cds-attachment-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--cds-surface-3);
+  color: var(--cds-text-secondary);
+  box-shadow: 0 0 0 1px var(--cds-border), var(--cds-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cds-attachment-remove:hover { color: var(--cds-danger); }
+
+.cds-mid-truncate {
+  display: flex;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--cds-text-primary);
+}
+.cds-mid-truncate__stem {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.cds-mid-truncate__ext {
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+/* Project Knowledge Quota Bar */
+.cds-quota-track {
+  height: 6px;
+  border-radius: var(--cds-radius-pill);
+  background: var(--cds-alpha-1);
+  overflow: hidden;
+}
+.cds-quota-fill {
+  height: 100%;
+  border-radius: var(--cds-radius-pill);
+  background: var(--cds-clay);
+  transition: width 300ms var(--cds-ease-swift);
+}
+
+/* Modal Dialog (16px radius, dual-ring popover shadow, nested blur) */
+.cds-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--cds-backdrop);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.cds-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 48px);
+  border-radius: var(--radius-2xl);
+  background: var(--cds-surface-popover);
+  box-shadow: var(--cds-shadow-popover);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: cds-message-fade-up 240ms var(--cds-ease-swift);
+}
+.cds-dialog[data-nested-dialog-open="true"] {
+  filter: blur(2px);
+}
+
+/* Rate-Limit / Error Resilience Banner */
+.cds-banner {
+  border-radius: var(--radius-xl);
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.cds-banner--warning {
+  background: var(--cds-warning-bg);
+  color: var(--cds-warning);
+  border: var(--cds-ring-hairline) solid color-mix(in srgb, var(--cds-warning) 28%, transparent);
+}
+.cds-banner--danger {
+  background: var(--cds-danger-bg);
+  color: var(--cds-danger);
+  border: var(--cds-ring-hairline) solid color-mix(in srgb, var(--cds-danger) 28%, transparent);
+}

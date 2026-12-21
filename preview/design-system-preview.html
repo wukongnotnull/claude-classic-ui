@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="light" data-font="default" data-platform="web" data-window-active="true">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Desktop 经典版 (1.x) 设计系统 · 全场景交互样板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../tokens/claude-classic.css" />
+  <link rel="stylesheet" href="../tokens/claude-classic-prose.css" />
+  <link rel="stylesheet" href="../tokens/claude-classic-components.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--cds-font-sans);
+      background: var(--cds-surface-1);
+      color: var(--cds-text-primary);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    /* Preview Utility Bar */
+    .preview-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--cds-surface-0);
+      border-bottom: var(--cds-ring-hairline) solid var(--cds-border);
+      user-select: none;
+    }
+    .preview-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .preview-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Desktop Shell Layout */
+    .shell-frame {
+      position: relative;
+      display: flex;
+      height: calc(100vh - 46px);
+      overflow: hidden;
+      background: var(--cds-surface-1);
+    }
+
+    .sidebar-inner {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 10px;
+      gap: 8px;
+    }
+    .sidebar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+      padding: 0 4px;
+    }
+    .tl { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .tl-r { background: #ff5f57; }
+    .tl-y { background: #febc2e; }
+    .tl-g { background: #28c840; }
+
+    .new-chat-row {
+      width: 100%;
+      height: 36px;
+      border-radius: var(--radius-lg);
+      border: 0;
+      background: transparent;
+      color: var(--cds-clay-emphasized);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 10px;
+      cursor: pointer;
+      transition: background-color 140ms var(--cds-ease-swift);
+    }
+    .new-chat-row:hover { background: var(--cds-fill-ghost-hover); }
+    .new-chat-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cds-fill-brand);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .sidebar-section {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--cds-text-muted);
+      padding: 8px 10px 3px;
+    }
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .session-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+    .sidebar-footer {
+      border-top: var(--cds-ring-hairline) solid var(--cds-border);
+      padding: 10px 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Main Workspace + Artifacts Split Container */
+    .workspace-split {
+      flex: 1;
+      display: flex;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+    .main-column {
+      flex: 1;
+      min-width: 380px;
+      display: flex;
+      flex-direction: column;
+      background: var(--cds-surface-1);
+      position: relative;
+    }
+    .chat-header {
+      height: var(--cds-titlebar-height);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .chat-header-title {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--cds-text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 24px 36px;
+      --cds-scroll-fade-top: 22px;
+      --cds-scroll-fade-bottom: 28px;
+    }
+    .chat-inner {
+      max-width: var(--cds-chat-max-width);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Empty Welcome State */
+    .welcome-wrap {
+      max-width: 680px;
+      margin: 11vh auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      text-align: center;
+    }
+    .welcome-greeting {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      font-family: var(--cds-font-serif);
+      font-size: 36px;
+      font-weight: 400;
+      line-height: 1.2;
+      margin: 0;
+      text-wrap: balance;
+    }
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .prompt-chip {
+      border: var(--cds-ring-hairline) solid var(--cds-border);
+      background: var(--cds-surface-2);
+      color: var(--cds-text-secondary);
+      border-radius: var(--cds-radius-pill);
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 160ms var(--cds-ease-swift), border-color 160ms ease, color 160ms ease;
+    }
+    .prompt-chip:hover {
+      transform: translateY(-1px);
+      border-color: var(--cds-border-strong);
+      color: var(--cds-text-primary);
+    }
+
+    /* Assistant Message Block */
+    .cds-assistant-block {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-left: var(--cds-assistant-message-text-inset);
+      animation: cds-message-fade-up 400ms var(--cds-ease-overshoot);
+    }
+    .assistant-zero-inset {
+      margin-left: calc(var(--cds-assistant-message-text-inset) * -1);
+    }
+    .thinking-head {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--cds-text-secondary);
+      cursor: pointer;
+    }
+    .thinking-content {
+      border-top: var(--cds-ring-hairline) solid var(--cds-border);
+      padding: 11px 14px;
+      font-family: var(--cds-font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--cds-text-secondary);
+    }
+
+    /* Artifact Inline Card */
+    .artifact-inline-card {
+      border-radius: var(--radius-xl);
+      background: var(--cds-surface-2);
+      box-shadow: var(--cds-panel-shadow);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 180ms var(--cds-ease-swift), box-shadow 180ms ease;
+    }
+    .artifact-inline-card:hover {
+      transform: translateY(-1.5px);
+      box-shadow: var(--cds-panel-shadow-hover);
+    }
+    .artifact-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-lg);
+      background: var(--cds-clay-light);
+      color: var(--cds-clay);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--cds-font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* Composer Dock */
+    .composer-dock {
+      padding: 6px 24px 18px;
+      background: linear-gradient(to top, var(--cds-surface-1) 76%, transparent);
+    }
+    .composer-wrap {
+      max-width: var(--cds-chat-max-width);
+      margin: 0 auto;
+    }
+    .composer-attachments {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 8px 4px 2px;
+    }
+    .composer-textarea {
+      width: 100%;
+      min-height: 44px;
+      max-height: 220px;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--cds-text-primary);
+      font-family: var(--cds-font-sans);
+      font-size: 15px;
+      line-height: 1.45;
+      padding: 0 4px;
+    }
+    .composer-textarea::placeholder { color: var(--cds-text-muted); }
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .composer-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .thinking-pill {
+      border: 0;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-lg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      color: var(--cds-text-secondary);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .thinking-pill:hover { background: var(--cds-fill-ghost-hover); }
+    .thinking-pill.active {
+      background: var(--cds-clay-light);
+      color: var(--cds-clay-emphasized);
+    }
+    [data-mode="dark"] .thinking-pill.active { color: var(--cds-clay); }
+
+    .send-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 0;
+      background: var(--cds-fill-brand);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 150ms ease, opacity 150ms ease, transform 450ms var(--cds-btn-spring);
+    }
+    .send-btn:hover:not(:disabled) { background: var(--cds-fill-brand-hover); }
+    .send-btn:disabled { opacity: 0.34; cursor: default; }
+
+    /* Popover Dropdown */
+    .popover-wrap { position: relative; }
+    .popover-menu {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      min-width: 196px;
+      border-radius: var(--radius-xl);
+      background: var(--cds-surface-popover);
+      box-shadow: var(--cds-shadow-popover);
+      padding: 5px;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .popover-menu.align-right { left: auto; right: 0; }
+    .popover-item {
+      border: 0;
+      background: transparent;
+      color: var(--cds-text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 9px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .popover-item:hover { background: var(--cds-fill-ghost-hover); }
+    .popover-item[data-selected="true"] {
+      background: var(--cds-clay-light);
+      color: var(--cds-clay-emphasized);
+      font-weight: 500;
+    }
+    [data-mode="dark"] .popover-item[data-selected="true"] { color: var(--cds-clay); }
+
+    /* Artifacts Right Pane */
+    .artifact-header {
+      height: 48px;
+      padding: 0 14px;
+      border-bottom: var(--cds-ring-hairline) solid var(--cds-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .artifact-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      background: var(--cds-surface-1);
+    }
+    .artifact-preview-stage {
+      border-radius: var(--radius-xl);
+      background: var(--cds-surface-2);
+      box-shadow: var(--cds-panel-shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Projects View */
+    .projects-grid {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.9fr);
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .projects-grid { grid-template-columns: 1fr; }
+    }
+    .project-card {
+      border-radius: var(--radius-xl);
+      background: var(--cds-surface-2);
+      box-shadow: var(--cds-panel-shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Tokens & Atoms Spec View */
+    .spec-page {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+    .spec-section h2 {
+      font-family: var(--cds-font-serif);
+      font-size: 24px;
+      font-weight: 400;
+      margin: 0 0 6px;
+    }
+    .spec-desc {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--cds-text-secondary);
+    }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+    .swatch-card {
+      border-radius: var(--radius-xl);
+      background: var(--cds-surface-2);
+      box-shadow: var(--cds-panel-shadow);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 160ms var(--cds-ease-swift);
+    }
+    .swatch-card:hover { transform: translateY(-2px); }
+    .swatch-color { height: 60px; border-bottom: var(--cds-ring-hairline) solid var(--cds-border); }
+    .swatch-meta { padding: 9px 11px; }
+    .swatch-name { font-size: 12px; font-weight: 600; }
+    .swatch-hex { font-family: var(--cds-font-mono); font-size: 11px; color: var(--cds-text-muted); margin-top: 2px; }
+
+    .radius-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+    .radius-box {
+      width: 108px;
+      height: 78px;
+      background: var(--cds-surface-2);
+      box-shadow: var(--cds-panel-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 12px;
+    }
+    .radius-box code { font-family: var(--cds-font-mono); font-size: 11px; color: var(--cds-clay); }
+
+    /* Settings Dialog Rows */
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: var(--cds-ring-hairline) solid var(--cds-border);
+    }
+    .settings-row:last-child { border-bottom: 0; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 8px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--cds-surface-popover);
+      box-shadow: var(--cds-shadow-popover);
+      font-size: 12px;
+      color: var(--cds-text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 180ms ease, transform 180ms var(--cds-ease-swift);
+      z-index: 120;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Reusable Original 12-Petal Radial Terracotta Spark Symbol -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <symbol id="claude-classic-spark" viewBox="0 0 32 32">
+        <g fill="currentColor">
+          <rect x="14.9" y="2.2" width="2.2" height="10.2" rx="1.1" />
+          <rect x="14.9" y="19.6" width="2.2" height="10.2" rx="1.1" />
+          <rect x="2.2" y="14.9" width="10.2" height="2.2" rx="1.1" />
+          <rect x="19.6" y="14.9" width="10.2" height="2.2" rx="1.1" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(30 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(30 16 16)" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(60 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(60 16 16)" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(120 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(120 16 16)" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(150 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(150 16 16)" />
+          <circle cx="16" cy="16" r="2.8" />
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Top Preview Control Bar -->
+  <header class="preview-bar">
+    <div class="preview-brand">
+      <svg class="cds-spark-icon" width="18" height="18"><use href="#claude-classic-spark" /></svg>
+      <span>Claude Desktop 经典版 (1.x) 设计系统</span>
+    </div>
+    <div class="preview-controls">
+      <div class="cds-segmented" id="viewTabs" role="tablist">
+        <button class="cds-segmented__btn active" data-view="desktop">桌面样板</button>
+        <button class="cds-segmented__btn" data-view="spec">令牌与原子</button>
+      </div>
+      <div class="cds-segmented" id="modeTabs" role="tablist">
+        <button class="cds-segmented__btn active" data-mode="light">浅色 · 羊皮纸</button>
+        <button class="cds-segmented__btn" data-mode="dark">深色 · 暖炭灰</button>
+      </div>
+      <div class="cds-segmented" id="platformTabs" role="tablist">
+        <button class="cds-segmented__btn active" data-platform="web">Web</button>
+        <button class="cds-segmented__btn" data-platform="macos-desktop">macOS 壳</button>
+      </div>
+      <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" id="inactiveToggle">窗口：激活</button>
+      <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" id="openSettingsBtn">⚙ 设置</button>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       VIEW 1: Full Classic Desktop Interactive Shell (All 5 Modules)
+       ====================================================================== -->
+  <div class="shell-frame" id="desktopView">
+    <!-- Left 14px Hover Trigger Strip when Sidebar is Collapsed -->
+    <div class="cds-sidebar-edge-trigger hidden" id="sidebarEdgeTrigger" title="移近边缘滑出侧边栏"></div>
+
+    <!-- Module 1: Dual-Mode Sidebar (Pinned / Floating Hover Drawer) -->
+    <aside class="cds-sidebar" id="sidebar" data-collapsed="false" data-hover-open="false">
+      <div class="sidebar-inner">
+        <div class="sidebar-top cds-desktop-drag-strip">
+          <div class="cds-traffic-light-slot cds-no-drag" aria-label="macOS traffic lights">
+            <span class="tl tl-r"></span>
+            <span class="tl tl-y"></span>
+            <span class="tl tl-g"></span>
+          </div>
+          <span style="font-family:var(--cds-font-serif); font-size:16px; font-weight:500; letter-spacing:-0.01em;">Claude</span>
+          <button class="cds-btn cds-btn--icon-sm cds-btn--ghost cds-no-drag" id="collapseSidebarBtn" title="收起侧栏（悬停左边缘滑出）">◧</button>
+        </div>
+
+        <button class="new-chat-row cds-btn-squish" id="newChatBtn">
+          <span class="new-chat-badge">+</span>
+          <span>New chat</span>
+        </button>
+
+        <div class="cds-session-row" data-scene="projects">
+          <span style="font-size:13px;">◫</span>
+          <span class="session-title">Projects</span>
+          <span class="cds-tabular-nums" style="font-size:11px; color:var(--cds-text-muted);">3</span>
+        </div>
+
+        <div class="sidebar-scroll">
+          <div class="sidebar-section">Starred</div>
+          <div class="cds-session-row" data-scene="chat" data-active="true">
+            <span class="session-title">老版 Claude 暖羊皮纸设计系统</span>
+            <span style="color:var(--cds-clay); font-size:11px;">★</span>
+          </div>
+          <div class="cds-session-row" data-scene="welcome">
+            <span class="session-title">空态首屏 · Serif 问候语</span>
+          </div>
+
+          <div class="sidebar-section">Today</div>
+          <div class="cds-session-row" data-scene="chat">
+            <span class="session-title">Artifacts 弹性分屏与 50/50 吸附</span>
+          </div>
+          <div class="cds-session-row" data-scene="chat">
+            <span class="session-title">Markdown 排版与暖调语法高亮</span>
+          </div>
+
+          <div class="sidebar-section">Previous 7 Days</div>
+          <div class="cds-session-row" data-scene="chat">
+            <span class="session-title">CJK 输入法 500ms 合成守卫方案</span>
+          </div>
+          <div class="cds-session-row" data-scene="chat">
+            <span class="session-title">7 档非线性透明度滚动渐隐曲线</span>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+            <span class="cds-user-avatar" style="width:26px; height:26px; font-size:11px;">W</span>
+            <div style="min-width:0;">
+              <div style="font-size:12.5px; font-weight:500;">Wukong</div>
+              <div style="font-size:11px; color:var(--cds-text-muted);">Pro Plan</div>
+            </div>
+          </div>
+          <button class="cds-btn cds-btn--xs cds-btn--ghost" id="sidebarSettingsBtn">设置</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main + Artifacts Split Container -->
+    <div class="workspace-split" id="workspaceSplit">
+      <section class="main-column" id="mainColumn">
+        <!-- Classic Header -->
+        <header class="chat-header cds-desktop-drag-strip">
+          <div class="chat-header-left">
+            <div class="cds-traffic-light-slot cds-no-drag" id="headerTrafficLights" style="display:none;">
+              <span class="tl tl-r"></span>
+              <span class="tl tl-y"></span>
+              <span class="tl tl-g"></span>
+            </div>
+            <button class="cds-btn cds-btn--icon-sm cds-btn--ghost cds-no-drag hidden" id="expandSidebarBtn" title="固定展开侧边栏">◧</button>
+            <span class="chat-header-title" id="headerTitle">老版 Claude 暖羊皮纸设计系统</span>
+          </div>
+          <div class="cds-no-drag" style="display:flex; align-items:center; gap:6px;">
+            <button class="cds-btn cds-btn--xs cds-btn--ghost" id="simulateStreamBtn">✦ 模拟流式</button>
+            <button class="cds-btn cds-btn--xs cds-btn--ghost" id="toggleRateLimitBtn">429 横幅</button>
+            <button class="cds-btn cds-btn--xs cds-btn--secondary cds-btn-squish" id="toggleArtifactBtn">Artifacts 分屏</button>
+          </div>
+        </header>
+
+        <!-- Scrollable Content Stream -->
+        <div class="chat-stream cds-scroll-fade-y" id="chatStream">
+          <!-- Optional 429 Rate Limit Resilience Banner -->
+          <div class="chat-inner hidden" id="rateLimitWrap" style="margin-bottom:18px;">
+            <div class="cds-banner cds-banner--warning">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="status-dot" data-kind="running"></span>
+                <span>请求频率触发限流（HTTP 429），将在 <strong class="cds-tabular-nums" id="retryCountdown">5s</strong> 后自动退避重试（第 1/3 次）</span>
+              </div>
+              <button class="cds-btn cds-btn--xs cds-btn--secondary" id="dismissRateLimit">关闭</button>
+            </div>
+          </div>
+
+          <!-- SCENE A: Empty Welcome Screen -->
+          <div class="welcome-wrap hidden" id="welcomeScene">
+            <h1 class="welcome-greeting">
+              <svg class="cds-spark-icon" width="34" height="34"><use href="#claude-classic-spark" /></svg>
+              <span>Good afternoon, Wukong</span>
+            </h1>
+            <div class="chips-row">
+              <button class="prompt-chip">拆解暖羊皮纸 21 阶色板</button>
+              <button class="prompt-chip">打开 Artifacts 分屏预览</button>
+              <button class="prompt-chip">演示左对齐用户消息块与折叠</button>
+              <button class="prompt-chip">测试 MCP 工具授权卡片</button>
+            </div>
+          </div>
+
+          <!-- SCENE B: Projects Workspace (Module 4) -->
+          <div class="projects-grid hidden" id="projectsScene">
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div>
+                <div style="font-size:12px; color:var(--cds-text-muted); margin-bottom:4px;">Project · Classic UI</div>
+                <h1 style="font-family:var(--cds-font-serif); font-size:28px; font-weight:400; margin:0 0 8px;">Claude Desktop 经典版复刻</h1>
+                <p style="margin:0; font-size:14px; color:var(--cds-text-secondary); line-height:1.55;">
+                  锁定老版暖羊皮纸（#FAF9F5）与暖炭灰（#262624）体系，沉淀 5 大核心模块规范与跨平台桌面原语。
+                </p>
+              </div>
+
+              <div class="project-card">
+                <div style="font-size:13px; font-weight:600;">项目内对话</div>
+                <div class="cds-session-row" data-scene="chat" style="background:var(--cds-alpha-1);">
+                  <span class="session-title">老版 Claude 暖羊皮纸设计系统</span>
+                  <span style="font-size:11px; color:var(--cds-text-muted);" class="cds-tabular-nums">2m ago</span>
+                </div>
+                <div class="cds-session-row" data-scene="chat">
+                  <span class="session-title">Artifacts 分屏拖拽物理与双击 50/50 吸附</span>
+                  <span style="font-size:11px; color:var(--cds-text-muted);" class="cds-tabular-nums">1h ago</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="project-card">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <span style="font-size:13px; font-weight:600;">Custom instructions</span>
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost">Edit</button>
+                </div>
+                <p style="margin:0; font-size:12.5px; color:var(--cds-text-secondary); line-height:1.5;">
+                  严格遵循单闭合边框原则，浅色一律暖羊皮纸、深色一律暖炭灰，陶土色仅用于 Claude 动作。
+                </p>
+              </div>
+
+              <div class="project-card">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <span style="font-size:13px; font-weight:600;">Project knowledge</span>
+                  <span class="cds-tabular-nums" style="font-size:11.5px; color:var(--cds-text-muted);">64% of context</span>
+                </div>
+                <div class="cds-quota-track">
+                  <div class="cds-quota-fill" style="width:64%;"></div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:4px;">
+                  <div class="cds-attachment-tile">
+                    <span style="font-family:var(--cds-font-mono); font-size:10px; font-weight:600; color:var(--cds-clay);">MD</span>
+                    <div>
+                      <div class="cds-mid-truncate"><span class="cds-mid-truncate__stem">claude_classic_design_system_v2</span><span class="cds-mid-truncate__ext">.md</span></div>
+                      <div class="cds-tabular-nums" style="font-size:10.5px; color:var(--cds-text-muted); margin-top:2px;">18.4 KB</div>
+                    </div>
+                  </div>
+                  <div class="cds-attachment-tile" id="openLightboxTile" style="cursor:pointer;" title="点击打开图片灯箱预览">
+                    <div style="height:56px; border-radius:7px; background:linear-gradient(135deg, #f5f4ed 0%, #e3dacc 55%, #d97757 100%); display:flex; align-items:center; justify-content:center; color:#141413; font-size:11px; font-weight:600;">
+                      IMG · 预览
+                    </div>
+                    <div>
+                      <div class="cds-mid-truncate"><span class="cds-mid-truncate__stem">warm_parchment_palette_reference</span><span class="cds-mid-truncate__ext">.png</span></div>
+                      <div class="cds-tabular-nums" style="font-size:10.5px; color:var(--cds-text-muted); margin-top:2px;">点击灯箱</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCENE C: Main Classic Conversation Stream (Module 2) -->
+          <div class="chat-inner" id="chatScene">
+            <!-- Left-Aligned Full-Width Warm User Block + 28px Avatar -->
+            <div class="cds-user-block-wrap">
+              <div class="cds-user-block">
+                <span class="cds-user-avatar" aria-hidden="true">W</span>
+                <div class="cds-user-block-content">
+                  请按老版经典 Claude Desktop 的纯正风格，展示完整 Markdown 排版、浅色暖纸代码块、Thinking 思考链、MCP 授权卡片和右侧 Artifacts 分屏效果。
+                </div>
+              </div>
+              <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
+                <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
+                <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+              </div>
+            </div>
+
+            <!-- Zero-Border Editorial Assistant Message -->
+            <div class="cds-assistant-block">
+              <!-- Thinking Accordion -->
+              <div class="cds-thinking assistant-zero-inset" id="thinkingCard" data-open="true">
+                <button class="thinking-head" id="thinkingToggleBtn">
+                  <span style="display:inline-flex; align-items:center; gap:8px;">
+                    <span class="timeline-quiet-dots"><span></span><span></span><span></span></span>
+                    <span>Thought for <span class="cds-tabular-nums">2.8s</span></span>
+                  </span>
+                  <span id="thinkingChevron" style="transition:transform 180ms ease;">▾</span>
+                </button>
+                <div class="cds-thinking__grid">
+                  <div class="cds-thinking__inner">
+                    <div class="thinking-content">
+                      &gt; 加载纯正暖羊皮纸 (#FAF9F5) 与暖炭灰 (#262624) 21 阶语义色板<br/>
+                      &gt; 应用左对齐全宽用户块 + 28px 首字母头像、浅色暖纸代码块 (#F5F4ED)<br/>
+                      &gt; 准备 Artifacts 分屏预览与 MCP 工具三态授权卡片
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Full Markdown Editorial Prose (.cds-prose) -->
+              <div class="cds-prose" id="assistantProse">
+                <h2>老版经典 Claude 的书卷阅读质感</h2>
+                <p>真正让早期 <code>claude.ai</code> 与 Claude Desktop 1.x 与众不同的，是<strong>克制的暖灰阶梯</strong>与<strong>零边框纸面排版</strong>。你可以在右上角「⚙ 设置」中切换三档 <code>Chat font</code>（默认衬线 / 系统无衬线 / 易读字体），直观感受 <em>Serif is Claude's Voice</em>。</p>
+                <blockquote>陶土色（<code>#D97757</code>）只保留给 Claude 的核心动作；其余结构一律退回 21 阶暖灰，界面才会像摊开的一页精装纸一样安静耐看。</blockquote>
+                <ul>
+                  <li><strong>左对齐用户块</strong>：全宽对齐阅读版心，内置左侧 <code>28px</code> 首字母圆头像，超 <code>300px</code> 自动渐隐折叠；</li>
+                  <li><strong>暖纸代码块</strong>：浅色下使用 <code>#F5F4ED</code> 柔和融入纸面，深色下切为 <code>#141413</code> 深炭黑。</li>
+                </ul>
+
+                <table>
+                  <thead>
+                    <tr><th>表面层级</th><th>浅色 · 暖羊皮纸</th><th>深色 · 暖炭灰</th><th>典型承载</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Surface 0</td><td><code>#F5F4ED</code></td><td><code>#1F1E1D</code></td><td>侧边栏、思考卡</td></tr>
+                    <tr><td>Surface 1</td><td><code>#FAF9F5</code></td><td><code>#262624</code></td><td>主聊天画布</td></tr>
+                    <tr><td>User Block</td><td><code>#F0EEE6</code></td><td><code>#141413</code></td><td>左对齐用户提问块</td></tr>
+                  </tbody>
+                </table>
+
+                <!-- Warm Editorial Code Block -->
+                <div class="cds-code-block assistant-zero-inset">
+                  <div class="cds-code-header">
+                    <span class="cds-code-lang">typescript · classic-theme.ts</span>
+                    <button class="cds-code-copy" id="copyCodeBtn">Copy code</button>
+                  </div>
+                  <pre class="cds-code-pre"><span class="tok-comment">// Pure classic warm parchment &amp; charcoal surface map</span>
+<span class="tok-keyword">export const</span> <span class="tok-plain">CLASSIC_SURFACES</span> <span class="tok-punct">=</span> <span class="tok-punct">{</span>
+  <span class="tok-attr">light</span><span class="tok-punct">:</span> <span class="tok-punct">{</span> <span class="tok-attr">canvas</span><span class="tok-punct">:</span> <span class="tok-string">"#faf9f5"</span><span class="tok-punct">,</span> <span class="tok-attr">sidebar</span><span class="tok-punct">:</span> <span class="tok-string">"#f5f4ed"</span><span class="tok-punct">,</span> <span class="tok-attr">userBlock</span><span class="tok-punct">:</span> <span class="tok-string">"#f0eee6"</span> <span class="tok-punct">}</span><span class="tok-punct">,</span>
+  <span class="tok-attr">dark</span><span class="tok-punct">:</span>  <span class="tok-punct">{</span> <span class="tok-attr">canvas</span><span class="tok-punct">:</span> <span class="tok-string">"#262624"</span><span class="tok-punct">,</span> <span class="tok-attr">sidebar</span><span class="tok-punct">:</span> <span class="tok-string">"#1f1e1d"</span><span class="tok-punct">,</span> <span class="tok-attr">userBlock</span><span class="tok-punct">:</span> <span class="tok-string">"#141413"</span> <span class="tok-punct">}</span><span class="tok-punct">,</span>
+  <span class="tok-attr">composerRadiusPx</span><span class="tok-punct">:</span> <span class="tok-number">20</span><span class="tok-punct">,</span>
+<span class="tok-punct">}</span> <span class="tok-keyword">as const</span><span class="tok-punct">;</span>
+
+<span class="tok-keyword">export function</span> <span class="tok-func">setMode</span><span class="tok-punct">(</span><span class="tok-plain">mode</span><span class="tok-punct">:</span> <span class="tok-type">"light" | "dark"</span><span class="tok-punct">)</span> <span class="tok-punct">{</span>
+  <span class="tok-plain">document</span><span class="tok-punct">.</span><span class="tok-plain">documentElement</span><span class="tok-punct">.</span><span class="tok-attr">dataset</span><span class="tok-punct">.</span><span class="tok-attr">mode</span> <span class="tok-punct">=</span> <span class="tok-plain">mode</span><span class="tok-punct">;</span>
+<span class="tok-punct">}</span></pre>
+                </div>
+              </div>
+
+              <!-- MCP Tool Decision Card -->
+              <div class="cds-mcp-card assistant-zero-inset" id="mcpCard" data-state="pending_approval">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="status-dot" id="mcpDot" data-kind="clay"></span>
+                    <span style="font-size:13px; font-weight:600;">MCP · filesystem.write_file</span>
+                    <span id="mcpBadge" style="font-family:var(--cds-font-mono); font-size:11px; color:var(--cds-text-muted);">pending_approval</span>
+                  </div>
+                  <span style="font-family:var(--cds-font-mono); font-size:11px; color:var(--cds-text-muted);">tokens/claude-classic.css</span>
+                </div>
+                <div style="font-family:var(--cds-font-mono); font-size:11.5px; color:var(--cds-text-secondary); background:var(--cds-alpha-1); padding:8px 10px; border-radius:8px;">
+                  { "path": "tokens/claude-classic.css", "mode": "classic-warm" }
+                </div>
+                <div id="mcpActions" style="display:flex; align-items:center; gap:6px;">
+                  <button class="cds-btn cds-btn--sm cds-btn--primary cds-btn-squish" data-mcp="once">Allow Once</button>
+                  <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" data-mcp="always">Always Allow</button>
+                  <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish" data-mcp="deny" style="color:var(--cds-danger);">Deny</button>
+                </div>
+              </div>
+
+              <!-- Artifact Inline Card -->
+              <div class="artifact-inline-card assistant-zero-inset" id="artifactInlineCard">
+                <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                  <div class="artifact-badge">&lt;/&gt;</div>
+                  <div style="min-width:0;">
+                    <div style="font-size:13.5px; font-weight:600;">Classic Claude Color Swatch Card</div>
+                    <div style="font-size:11.5px; color:var(--cds-text-muted); font-family:var(--cds-font-mono);">Interactive HTML Artifact · v2 · Click to open split pane</div>
+                  </div>
+                </div>
+                <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish">Open</button>
+              </div>
+
+              <!-- Assistant Bottom Spark + Actions -->
+              <div style="display:flex; align-items:center; justify-content:space-between; padding-top:2px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <svg class="cds-spark-icon" id="assistantSpark" width="18" height="18" data-state="idle"><use href="#claude-classic-spark" /></svg>
+                  <span id="streamStatusLabel" style="font-size:11.5px; color:var(--cds-text-muted);">Claude 3.7 Sonnet</span>
+                </div>
+                <div class="cds-message-actions" data-visible="true">
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost">Copy</button>
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost">Retry</button>
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost">👍</button>
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost">👎</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Classic 20px Composer Dock -->
+        <div class="composer-dock">
+          <div class="composer-wrap">
+            <div class="cds-composer" id="composerShell">
+              <div class="composer-attachments hidden" id="composerAttachments"></div>
+              <textarea
+                id="composerInput"
+                class="composer-textarea"
+                rows="1"
+                placeholder="How can Claude help you today?（Enter 发送，Shift+Enter 换行，内置 500ms CJK 输入法守卫）"
+              ></textarea>
+              <div class="composer-toolbar">
+                <div class="composer-group">
+                  <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish" id="addAttachmentBtn" title="添加示例附件磁贴">+ Attach</button>
+                  <button class="thinking-pill active cds-btn-squish" id="thinkingModeBtn">
+                    <span class="status-dot" data-kind="clay"></span>
+                    <span>Extended thinking</span>
+                  </button>
+                  <div class="popover-wrap">
+                    <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish" id="styleBtn">Style: Normal ▾</button>
+                    <div class="popover-menu hidden" id="styleMenu">
+                      <button class="popover-item" data-style="Normal" data-selected="true"><span>Normal</span><span>✓</span></button>
+                      <button class="popover-item" data-style="Concise"><span>Concise</span><span></span></button>
+                      <button class="popover-item" data-style="Explanatory"><span>Explanatory</span><span></span></button>
+                      <button class="popover-item" data-style="Formal"><span>Formal</span><span></span></button>
+                    </div>
+                  </div>
+                </div>
+                <div class="composer-group">
+                  <div class="popover-wrap">
+                    <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish" id="modelBtn" style="font-size:12px;">Claude 3.7 Sonnet ▾</button>
+                    <div class="popover-menu align-right hidden" id="modelMenu">
+                      <button class="popover-item" data-model="Claude 3.7 Sonnet" data-selected="true"><span>Claude 3.7 Sonnet</span><span>✓</span></button>
+                      <button class="popover-item" data-model="Claude 3.5 Sonnet"><span>Claude 3.5 Sonnet</span><span></span></button>
+                      <button class="popover-item" data-model="Claude 3.5 Haiku"><span>Claude 3.5 Haiku</span><span></span></button>
+                    </div>
+                  </div>
+                  <button class="send-btn cds-btn-squish" id="sendBtn" disabled aria-label="Send message">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 19V5" />
+                      <path d="M5 12l7-7 7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Module 3: Artifacts Resizer & Right Split Pane -->
+      <div class="cds-split-resizer hidden" id="splitResizer" title="拖拽调整分屏（4px 死区），双击复位 50/50"></div>
+      <aside class="cds-artifact-pane hidden" id="artifactPane" style="width:48%;">
+        <div class="artifact-header">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span style="font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Classic Swatch Card</span>
+            <select id="artifactVersion" style="border:0; background:var(--cds-fill-secondary); color:var(--cds-text-secondary); border-radius:6px; padding:3px 7px; font-size:11.5px; font-family:var(--cds-font-mono); cursor:pointer;">
+              <option value="v2">v2 (Latest)</option>
+              <option value="v1">v1</option>
+            </select>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div class="cds-segmented" id="artifactModeTabs">
+              <button class="cds-segmented__btn active" data-artmode="preview">Preview</button>
+              <button class="cds-segmented__btn" data-artmode="code">Code</button>
+            </div>
+            <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" id="closeArtifactBtn" title="关闭 Artifacts 分屏">✕</button>
+          </div>
+        </div>
+        <div class="artifact-body">
+          <div id="artifactPreviewView" class="artifact-preview-stage">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <svg class="cds-spark-icon" width="24" height="24"><use href="#claude-classic-spark" /></svg>
+              <div>
+                <div style="font-family:var(--cds-font-serif); font-size:20px;">Editorial Warmth Artifact</div>
+                <div style="font-size:12px; color:var(--cds-text-muted);" id="artifactVerNote">Version 2 · 双击左侧中缝可弹簧复位至 50/50</div>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+              <div style="border-radius:10px; padding:12px; background:#faf9f5; color:#141413; border:1px solid rgba(31,30,29,0.12);">
+                <div style="font-size:11px; opacity:0.7;">Ivory</div>
+                <div style="font-family:var(--cds-font-mono); font-size:12px; font-weight:600;">#FAF9F5</div>
+              </div>
+              <div style="border-radius:10px; padding:12px; background:#262624; color:#f0efec; border:1px solid rgba(255,255,255,0.12);">
+                <div style="font-size:11px; opacity:0.7;">Charcoal</div>
+                <div style="font-family:var(--cds-font-mono); font-size:12px; font-weight:600;">#262624</div>
+              </div>
+              <div style="border-radius:10px; padding:12px; background:#d97757; color:#ffffff;">
+                <div style="font-size:11px; opacity:0.85;">Clay</div>
+                <div style="font-family:var(--cds-font-mono); font-size:12px; font-weight:600;">#D97757</div>
+              </div>
+            </div>
+            <p style="margin:0; font-size:13px; color:var(--cds-text-secondary); line-height:1.55;">
+              拖拽分割条时会自动注入 <code>data-pane-dragging="true"</code> 护盾，防止下方沙箱 <code>iframe</code> 吞噬鼠标事件。
+            </p>
+          </div>
+          <div id="artifactCodeView" class="hidden">
+            <div class="cds-code-block" style="margin:0;">
+              <div class="cds-code-header"><span class="cds-code-lang">html · artifact.html</span></div>
+              <pre class="cds-code-pre">&lt;section class="artifact-card"&gt;
+  &lt;h2&gt;Editorial Warmth Artifact&lt;/h2&gt;
+  &lt;p&gt;Light: #FAF9F5 / Dark: #262624 / Clay: #D97757&lt;/p&gt;
+&lt;/section&gt;</pre>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       VIEW 2: Tokens & Atomic Spec Sheet
+       ====================================================================== -->
+  <main class="spec-page hidden" id="specView">
+    <section class="spec-section">
+      <h2>纯正经典暖羊皮纸 &amp; 暖炭灰核心色板</h2>
+      <p class="spec-desc">点击任意色卡可复制色值；切换顶栏「浅色 · 羊皮纸 / 深色 · 暖炭灰」与「窗口：失焦」验证所有语义联动。</p>
+      <div class="swatch-grid" id="swatchGrid"></div>
+    </section>
+
+    <section class="spec-section">
+      <h2>经典圆角阶梯（2px → 18px 用户块 → 20px 输入框）</h2>
+      <p class="spec-desc">坚持 1.x 舒适圆角拓扑，区别于 2.0 后的 12px 紧凑扁平化。</p>
+      <div class="radius-grid">
+        <div class="radius-box" style="border-radius:4px;"><span>Keycap</span><code>4px</code></div>
+        <div class="radius-box" style="border-radius:8px;"><span>Button MD</span><code>8px</code></div>
+        <div class="radius-box" style="border-radius:10px;"><span>Panel</span><code>10px</code></div>
+        <div class="radius-box" style="border-radius:12px;"><span>Code / Card</span><code>12px</code></div>
+        <div class="radius-box" style="border-radius:16px;"><span>Dialog</span><code>16px</code></div>
+        <div class="radius-box" style="border-radius:18px;"><span>User Block</span><code>18px</code></div>
+        <div class="radius-box" style="border-radius:20px; box-shadow:var(--cds-shadow-composer);"><span>Composer</span><code>20px</code></div>
+        <div class="radius-box" style="border-radius:9999px;"><span>Pill</span><code>9999px</code></div>
+      </div>
+    </section>
+
+    <section class="spec-section">
+      <h2>原创 12 瓣星芒、按钮弹簧与 105° 级联骨架屏</h2>
+      <p class="spec-desc">单闭合边框原则：Secondary / Ghost 均无硬边框，按压触发 15 阶 CSS linear() 物理回弹。</p>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:18px;">
+        <span style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:10px; background:var(--cds-surface-2); box-shadow:var(--cds-panel-shadow); font-size:12px;">
+          <svg class="cds-spark-icon" width="20" height="20"><use href="#claude-classic-spark" /></svg>
+          静息态
+        </span>
+        <span style="display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:10px; background:var(--cds-surface-2); box-shadow:var(--cds-panel-shadow); font-size:12px;">
+          <svg class="cds-spark-icon" width="20" height="20" data-state="generating"><use href="#claude-classic-spark" /></svg>
+          生成中旋动
+        </span>
+        <button class="cds-btn cds-btn--primary cds-btn-squish">Primary Brand</button>
+        <button class="cds-btn cds-btn--secondary cds-btn-squish">Secondary</button>
+        <button class="cds-btn cds-btn--ghost cds-btn-squish">Ghost</button>
+        <button class="cds-btn cds-btn--danger cds-btn-squish">Danger</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px; max-width:460px;">
+        <div class="cds-skeleton" style="height:12px; border-radius:6px; --cds-skel-i:0;"></div>
+        <div class="cds-skeleton" style="height:12px; width:82%; border-radius:6px; --cds-skel-i:1;"></div>
+        <div class="cds-skeleton" style="height:12px; width:64%; border-radius:6px; --cds-skel-i:2;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Module 5: Classic Settings Modal -->
+  <div class="cds-modal-backdrop hidden" id="settingsModal">
+    <div class="cds-dialog" role="dialog" aria-modal="true" aria-label="Settings">
+      <div style="padding:16px 20px; border-bottom:var(--cds-ring-hairline) solid var(--cds-border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:15px; font-weight:600;">Settings</span>
+        <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" id="closeSettingsBtn">✕</button>
+      </div>
+      <div style="padding:4px 20px 18px; overflow-y:auto;">
+        <div class="settings-row">
+          <div>
+            <div style="font-size:13.5px; font-weight:500;">Appearance</div>
+            <div style="font-size:12px; color:var(--cds-text-muted);">浅色暖羊皮纸 / 深色暖炭灰</div>
+          </div>
+          <div class="cds-segmented" id="modalModeTabs">
+            <button class="cds-segmented__btn active" data-mode="light">Light</button>
+            <button class="cds-segmented__btn" data-mode="dark">Dark</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-size:13.5px; font-weight:500;">Chat font</div>
+            <div style="font-size:12px; color:var(--cds-text-muted);">原版三档 AI 正文字体偏好</div>
+          </div>
+          <div class="cds-segmented" id="fontTabs">
+            <button class="cds-segmented__btn active" data-font="default">Default (衬线)</button>
+            <button class="cds-segmented__btn" data-font="system">Match system</button>
+            <button class="cds-segmented__btn" data-font="dyslexic">Dyslexic</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-size:13.5px; font-weight:500;">Subtle sound effects (Web Audio)</div>
+            <div style="font-size:12px; color:var(--cds-text-muted);">纯代码振荡器轻提示音（30% 柔和音量）</div>
+          </div>
+          <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" id="soundToggleBtn">已关闭 · 点击试听开启</button>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div style="font-size:13.5px; font-weight:500;">Local MCP Servers</div>
+            <div style="font-size:12px; color:var(--cds-text-muted);">filesystem · git · memory</div>
+          </div>
+          <span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--cds-success);">
+            <span class="status-dot" data-kind="ready"></span> 3 Connected
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Lightbox (Module 4) -->
+  <div class="cds-modal-backdrop hidden" id="lightboxModal">
+    <div class="cds-dialog" style="max-width:720px; padding:18px; gap:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-family:var(--cds-font-mono); font-size:12.5px;">warm_parchment_palette_reference.png</span>
+        <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" id="closeLightboxBtn">✕</button>
+      </div>
+      <div style="height:300px; border-radius:12px; background:linear-gradient(135deg, #faf9f5 0%, #f0eee6 38%, #e3dacc 68%, #d97757 100%); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; color:#141413;">
+        <svg class="cds-spark-icon" width="44" height="44" style="color:#c6613f;"><use href="#claude-classic-spark" /></svg>
+        <div style="font-family:var(--cds-font-serif); font-size:24px;">Classic Warm Parchment Lightbox</div>
+        <div style="font-size:12px; opacity:0.75;">支持 75vw 视口缩放与光标锚点平移规范</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    const html = document.documentElement;
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+    }
+
+    // Optional Procedural Web Audio SFX (Zero external audio files, 30% gentle volume)
+    let soundEnabled = false;
+    let audioCtx = null;
+    function playTone(freqs) {
+      if (!soundEnabled) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.045);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+          gain.gain.exponentialRampToValueAtTime(0.06, now + idx * 0.045 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.14);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.045);
+          osc.stop(now + idx * 0.045 + 0.15);
+        });
+      } catch (_) {}
+    }
+
+    function bindSegmented(containerId, attr, onSelect) {
+      const wrap = document.getElementById(containerId);
+      wrap.addEventListener('click', (e) => {
+        const btn = e.target.closest('.cds-segmented__btn');
+        if (!btn) return;
+        wrap.querySelectorAll('.cds-segmented__btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        onSelect(btn.dataset[attr]);
+      });
+    }
+
+    function setMode(mode) {
+      html.setAttribute('data-mode', mode);
+      html.classList.toggle('dark', mode === 'dark');
+      ['modeTabs', 'modalModeTabs'].forEach(id => {
+        document.querySelectorAll(`#${id} .cds-segmented__btn`).forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === mode);
+        });
+      });
+    }
+
+    bindSegmented('viewTabs', 'view', (view) => {
+      document.getElementById('desktopView').classList.toggle('hidden', view !== 'desktop');
+      document.getElementById('specView').classList.toggle('hidden', view !== 'spec');
+    });
+    bindSegmented('modeTabs', 'mode', setMode);
+    bindSegmented('modalModeTabs', 'mode', setMode);
+    bindSegmented('fontTabs', 'font', (font) => {
+      html.setAttribute('data-font', font);
+      showToast(`已切换正文字体：${font}`);
+    });
+    bindSegmented('platformTabs', 'platform', (platform) => {
+      html.setAttribute('data-platform', platform);
+      syncHeaderTrafficLights();
+    });
+
+    // Window Inactive Toggle
+    const inactiveToggle = document.getElementById('inactiveToggle');
+    inactiveToggle.addEventListener('click', () => {
+      const next = html.getAttribute('data-window-active') === 'true' ? 'false' : 'true';
+      html.setAttribute('data-window-active', next);
+      inactiveToggle.textContent = next === 'true' ? '窗口：激活' : '窗口：失焦';
+    });
+
+    // Dual-Mode Sidebar (Pinned / Collapsed + Hover-Edge Floating Drawer)
+    const sidebar = document.getElementById('sidebar');
+    const edgeTrigger = document.getElementById('sidebarEdgeTrigger');
+    const expandSidebarBtn = document.getElementById('expandSidebarBtn');
+    const headerTrafficLights = document.getElementById('headerTrafficLights');
+
+    function syncHeaderTrafficLights() {
+      const isMac = html.getAttribute('data-platform') === 'macos-desktop';
+      const isCollapsed = sidebar.getAttribute('data-collapsed') === 'true';
+      headerTrafficLights.style.display = isMac && isCollapsed ? 'inline-flex' : 'none';
+    }
+    function setSidebarCollapsed(collapsed) {
+      sidebar.setAttribute('data-collapsed', String(collapsed));
+      sidebar.setAttribute('data-hover-open', 'false');
+      edgeTrigger.classList.toggle('hidden', !collapsed);
+      expandSidebarBtn.classList.toggle('hidden', !collapsed);
+      syncHeaderTrafficLights();
+      if (collapsed) showToast('侧栏已收起，鼠标贴近左边缘可悬浮滑出');
+    }
+    document.getElementById('collapseSidebarBtn').addEventListener('click', () => setSidebarCollapsed(true));
+    expandSidebarBtn.addEventListener('click', () => setSidebarCollapsed(false));
+    edgeTrigger.addEventListener('mouseenter', () => {
+      if (sidebar.getAttribute('data-collapsed') === 'true') sidebar.setAttribute('data-hover-open', 'true');
+    });
+    sidebar.addEventListener('mouseleave', () => {
+      if (sidebar.getAttribute('data-collapsed') === 'true') sidebar.setAttribute('data-hover-open', 'false');
+    });
+
+    // Scene Navigation (Chat / Welcome / Projects)
+    const scenes = {
+      chat: document.getElementById('chatScene'),
+      welcome: document.getElementById('welcomeScene'),
+      projects: document.getElementById('projectsScene'),
+    };
+    const headerTitle = document.getElementById('headerTitle');
+    function switchScene(name) {
+      Object.entries(scenes).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+      headerTitle.textContent =
+        name === 'projects' ? 'Projects · Claude Desktop 经典版复刻'
+        : name === 'welcome' ? 'New chat'
+        : '老版 Claude 暖羊皮纸设计系统';
+    }
+    document.querySelectorAll('.cds-session-row[data-scene]').forEach(row => {
+      row.addEventListener('click', () => {
+        document.querySelectorAll('.cds-session-row').forEach(r => r.removeAttribute('data-active'));
+        row.setAttribute('data-active', 'true');
+        switchScene(row.dataset.scene);
+      });
+    });
+    document.getElementById('newChatBtn').addEventListener('click', () => switchScene('welcome'));
+
+    // Thinking Accordion
+    const thinkingCard = document.getElementById('thinkingCard');
+    document.getElementById('thinkingToggleBtn').addEventListener('click', () => {
+      const open = thinkingCard.getAttribute('data-open') === 'true';
+      thinkingCard.setAttribute('data-open', String(!open));
+      document.getElementById('thinkingChevron').style.transform = open ? 'rotate(-90deg)' : 'rotate(0deg)';
+    });
+
+    // Code Block Copy (2.5s decay)
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    copyCodeBtn.addEventListener('click', () => {
+      const text = copyCodeBtn.closest('.cds-code-block').querySelector('.cds-code-pre').textContent;
+      navigator.clipboard?.writeText(text);
+      copyCodeBtn.textContent = '✓ Copied';
+      copyCodeBtn.setAttribute('data-copied', 'true');
+      setTimeout(() => {
+        copyCodeBtn.textContent = 'Copy code';
+        copyCodeBtn.removeAttribute('data-copied');
+      }, 2500);
+    });
+
+    // MCP Decision Card State Machine
+    const mcpCard = document.getElementById('mcpCard');
+    const mcpBadge = document.getElementById('mcpBadge');
+    const mcpDot = document.getElementById('mcpDot');
+    const mcpActions = document.getElementById('mcpActions');
+    mcpActions.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-mcp]');
+      if (!btn) return;
+      const decision = btn.dataset.mcp;
+      if (decision === 'deny') {
+        mcpCard.setAttribute('data-state', 'error');
+        mcpDot.setAttribute('data-kind', 'error');
+        mcpBadge.textContent = 'user_denied';
+        mcpActions.innerHTML = '<span style="font-size:12px; color:var(--cds-danger);">已拒绝执行（user_denied）</span>';
+        return;
+      }
+      mcpCard.setAttribute('data-state', 'running');
+      mcpDot.setAttribute('data-kind', 'running');
+      mcpBadge.textContent = 'running…';
+      mcpActions.innerHTML = '<span style="font-size:12px; color:var(--cds-text-muted);">正在写入文件…</span>';
+      setTimeout(() => {
+        mcpCard.setAttribute('data-state', 'success');
+        mcpDot.setAttribute('data-kind', 'ready');
+        mcpBadge.textContent = decision === 'always' ? 'allowed (330s cache)' : 'success';
+        mcpActions.innerHTML = '<span style="font-size:12px; color:var(--cds-success);">✓ 已批准并完成写入</span>';
+        playTone([523.25, 659.25]);
+      }, 850);
+    });
+
+    // Module 3: Artifacts Split Pane + 4px Deadzone Drag + Double-Click 50/50 Snap
+    const artifactPane = document.getElementById('artifactPane');
+    const splitResizer = document.getElementById('splitResizer');
+    const workspaceSplit = document.getElementById('workspaceSplit');
+    function setArtifactOpen(open) {
+      artifactPane.classList.toggle('hidden', !open);
+      splitResizer.classList.toggle('hidden', !open);
+    }
+    document.getElementById('toggleArtifactBtn').addEventListener('click', () => {
+      setArtifactOpen(artifactPane.classList.contains('hidden'));
+    });
+    document.getElementById('artifactInlineCard').addEventListener('click', () => setArtifactOpen(true));
+    document.getElementById('closeArtifactBtn').addEventListener('click', () => setArtifactOpen(false));
+
+    bindSegmented('artifactModeTabs', 'artmode', (mode) => {
+      document.getElementById('artifactPreviewView').classList.toggle('hidden', mode !== 'preview');
+      document.getElementById('artifactCodeView').classList.toggle('hidden', mode !== 'code');
+    });
+    document.getElementById('artifactVersion').addEventListener('change', (e) => {
+      document.getElementById('artifactVerNote').textContent =
+        e.target.value === 'v2'
+          ? 'Version 2 · 双击左侧中缝可弹簧复位至 50/50'
+          : 'Version 1 · 初始纯色草稿版本';
+    });
+
+    let dragStartX = null;
+    let draggingPane = false;
+    splitResizer.addEventListener('pointerdown', (e) => {
+      dragStartX = e.clientX;
+      draggingPane = false;
+      splitResizer.setPointerCapture(e.pointerId);
+    });
+    splitResizer.addEventListener('pointermove', (e) => {
+      if (dragStartX === null) return;
+      if (!draggingPane && Math.abs(e.clientX - dragStartX) <= 4) return; // 4px deadzone
+      if (!draggingPane) {
+        draggingPane = true;
+        html.setAttribute('data-pane-dragging', 'true');
+      }
+      const rect = workspaceSplit.getBoundingClientRect();
+      const rightPx = Math.max(360, Math.min(rect.width - 380, rect.right - e.clientX));
+      artifactPane.style.width = `${rightPx}px`;
+    });
+    splitResizer.addEventListener('pointerup', () => {
+      dragStartX = null;
+      draggingPane = false;
+      html.removeAttribute('data-pane-dragging');
+    });
+    splitResizer.addEventListener('dblclick', () => {
+      artifactPane.style.width = '50%';
+      showToast('已复位至 50 / 50 平分');
+    });
+
+    // Simulate Streaming + Generating Spark Animation
+    const assistantSpark = document.getElementById('assistantSpark');
+    const streamStatusLabel = document.getElementById('streamStatusLabel');
+    let streamTimer = null;
+    document.getElementById('simulateStreamBtn').addEventListener('click', () => {
+      switchScene('chat');
+      if (streamTimer) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+        assistantSpark.setAttribute('data-state', 'idle');
+        streamStatusLabel.textContent = 'Claude 3.7 Sonnet';
+        return;
+      }
+      const p = document.createElement('p');
+      p.innerHTML = '<span></span><span class="cds-stream-cursor"></span>';
+      document.getElementById('assistantProse').appendChild(p);
+      const span = p.querySelector('span');
+      const full = '正在演示经典流式输出：左下角 12 瓣暖陶土星芒保持轻柔旋转，正文末尾跟随陶土打字光标，滚动容器遵守 150ms 用户防抢夺冷却锁。';
+      let i = 0;
+      assistantSpark.setAttribute('data-state', 'generating');
+      streamStatusLabel.textContent = 'Generating…';
+      streamTimer = setInterval(() => {
+        span.textContent += full[i++];
+        if (i >= full.length) {
+          clearInterval(streamTimer);
+          streamTimer = null;
+          p.querySelector('.cds-stream-cursor')?.remove();
+          assistantSpark.setAttribute('data-state', 'idle');
+          streamStatusLabel.textContent = 'Claude 3.7 Sonnet';
+          playTone([523.25, 659.25]);
+        }
+      }, 36);
+    });
+
+    // 429 Rate-Limit Banner Toggle
+    const rateLimitWrap = document.getElementById('rateLimitWrap');
+    const retryCountdown = document.getElementById('retryCountdown');
+    let cdTimer = null;
+    document.getElementById('toggleRateLimitBtn').addEventListener('click', () => {
+      const show = rateLimitWrap.classList.toggle('hidden') === false;
+      clearInterval(cdTimer);
+      if (show) {
+        let s = 5;
+        retryCountdown.textContent = `${s}s`;
+        cdTimer = setInterval(() => {
+          s = s > 1 ? s - 1 : 5;
+          retryCountdown.textContent = `${s}s`;
+        }, 1000);
+      }
+    });
+    document.getElementById('dismissRateLimit').addEventListener('click', () => {
+      rateLimitWrap.classList.add('hidden');
+      clearInterval(cdTimer);
+    });
+
+    // Composer Popovers, Attachments (Mid-Truncation) & CJK 500ms IME Guard
+    function setupDropdown(btnId, menuId, attr, formatLabel) {
+      const btn = document.getElementById(btnId);
+      const menu = document.getElementById(menuId);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+      });
+      menu.addEventListener('click', (e) => {
+        const item = e.target.closest('.popover-item');
+        if (!item) return;
+        menu.querySelectorAll('.popover-item').forEach(i => {
+          i.removeAttribute('data-selected');
+          i.lastElementChild.textContent = '';
+        });
+        item.setAttribute('data-selected', 'true');
+        item.lastElementChild.textContent = '✓';
+        btn.textContent = formatLabel(item.dataset[attr]);
+        menu.classList.add('hidden');
+      });
+      document.addEventListener('click', () => menu.classList.add('hidden'));
+    }
+    setupDropdown('styleBtn', 'styleMenu', 'style', v => `Style: ${v} ▾`);
+    setupDropdown('modelBtn', 'modelMenu', 'model', v => `${v} ▾`);
+
+    document.getElementById('thinkingModeBtn').addEventListener('click', (e) => {
+      e.currentTarget.classList.toggle('active');
+    });
+
+    const attachmentsBox = document.getElementById('composerAttachments');
+    const sampleFiles = [
+      { stem: 'claude_classic_tokens_production_spec', ext: '.json', kind: 'JSON', size: '12.4 KB' },
+      { stem: 'editorial_warmth_typography_notes', ext: '.md', kind: 'MD', size: '8.9 KB' },
+    ];
+    let fileIdx = 0;
+    document.getElementById('addAttachmentBtn').addEventListener('click', () => {
+      const f = sampleFiles[fileIdx++ % sampleFiles.length];
+      attachmentsBox.classList.remove('hidden');
+      const tile = document.createElement('div');
+      tile.className = 'cds-attachment-tile';
+      tile.innerHTML = `
+        <button class="cds-attachment-remove" aria-label="Remove">×</button>
+        <span style="font-family:var(--cds-font-mono); font-size:10px; font-weight:600; color:var(--cds-clay);">${f.kind}</span>
+        <div>
+          <div class="cds-mid-truncate"><span class="cds-mid-truncate__stem">${f.stem}</span><span class="cds-mid-truncate__ext">${f.ext}</span></div>
+          <div class="cds-tabular-nums" style="font-size:10.5px; color:var(--cds-text-muted); margin-top:2px;">${f.size}</div>
+        </div>
+      `;
+      tile.querySelector('.cds-attachment-remove').addEventListener('click', () => {
+        tile.remove();
+        if (!attachmentsBox.children.length) attachmentsBox.classList.add('hidden');
+      });
+      attachmentsBox.appendChild(tile);
+      sendBtn.disabled = false;
+    });
+
+    const composerInput = document.getElementById('composerInput');
+    const sendBtn = document.getElementById('sendBtn');
+    let lastCompEnd = -1000;
+    const isWebKit = /Apple Computer/.test(navigator.vendor || '');
+    composerInput.addEventListener('compositionend', (e) => { lastCompEnd = e.timeStamp; });
+    composerInput.addEventListener('input', () => {
+      sendBtn.disabled = !composerInput.value.trim() && !attachmentsBox.children.length;
+      composerInput.style.height = 'auto';
+      composerInput.style.height = Math.min(composerInput.scrollHeight, 220) + 'px';
+    });
+
+    function appendUserBlock(text) {
+      const content = (text ?? composerInput.value).trim();
+      if (!content) return;
+      switchScene('chat');
+      const wrap = document.createElement('div');
+      wrap.className = 'cds-user-block-wrap';
+      wrap.innerHTML = `
+        <div class="cds-user-block">
+          <span class="cds-user-avatar" aria-hidden="true">W</span>
+          <div class="cds-user-block-content"></div>
+        </div>
+        <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
+          <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
+          <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+        </div>
+      `;
+      wrap.querySelector('.cds-user-block-content').textContent = content;
+      document.getElementById('chatScene').appendChild(wrap);
+      composerInput.value = '';
+      composerInput.style.height = 'auto';
+      attachmentsBox.innerHTML = '';
+      attachmentsBox.classList.add('hidden');
+      sendBtn.disabled = true;
+      document.getElementById('chatStream').scrollTop = 999999;
+      playTone([440, 587.33]);
+    }
+    composerInput.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (isWebKit && e.key === 'Enter' && Math.abs(e.timeStamp - lastCompEnd) < 500) {
+        lastCompEnd = -1000;
+        e.preventDefault();
+        return;
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        appendUserBlock();
+      }
+    });
+    sendBtn.addEventListener('click', () => appendUserBlock());
+    document.querySelectorAll('.prompt-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (chip.textContent.includes('Artifacts')) {
+          switchScene('chat');
+          setArtifactOpen(true);
+        } else {
+          appendUserBlock(chip.textContent);
+        }
+      });
+    });
+
+    // Settings Modal & Lightbox Modal
+    const settingsModal = document.getElementById('settingsModal');
+    const openSettings = () => settingsModal.classList.remove('hidden');
+    const closeSettings = () => settingsModal.classList.add('hidden');
+    document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+    document.getElementById('sidebarSettingsBtn').addEventListener('click', openSettings);
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '已开启 · Web Audio' : '已关闭 · 点击试听开启';
+      if (soundEnabled) playTone([523.25, 659.25]);
+    });
+
+    const lightboxModal = document.getElementById('lightboxModal');
+    document.getElementById('openLightboxTile').addEventListener('click', () => lightboxModal.classList.remove('hidden'));
+    document.getElementById('closeLightboxBtn').addEventListener('click', () => lightboxModal.classList.add('hidden'));
+    lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) lightboxModal.classList.add('hidden'); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSettings();
+        lightboxModal.classList.add('hidden');
+      }
+    });
+
+    // Render Swatch Grid
+    const swatches = [
+      { name: 'Surface 0 (侧栏)', css: 'var(--cds-surface-0)', hex: '#F5F4ED / #1F1E1D' },
+      { name: 'Surface 1 (主画布)', css: 'var(--cds-surface-1)', hex: '#FAF9F5 / #262624' },
+      { name: 'Surface 3 (输入框)', css: 'var(--cds-surface-3)', hex: '#FFFFFF / #30302E' },
+      { name: 'User Block (提问块)', css: 'var(--cds-bg-user-message)', hex: '#F0EEE6 / #141413' },
+      { name: 'Code Block (暖代码块)', css: 'var(--cds-code-bg)', hex: '#F5F4ED / #141413' },
+      { name: 'Clay (经典陶土)', css: 'var(--cds-clay)', hex: '#D97757' },
+      { name: 'Brand Primary', css: 'var(--brand)', hex: '#C6613F' },
+      { name: 'Oat (暖燕麦)', css: 'var(--cds-oat)', hex: '#E3DACC / #3D3D3A' },
+      { name: 'Ink Primary', css: 'var(--cds-text-primary)', hex: '#141413 / #F0EFEC' },
+      { name: 'Ink Secondary', css: 'var(--cds-text-secondary)', hex: '#5E5D59 / #C2C0B6' },
+      { name: 'Syntax Keyword', css: 'var(--cds-syn-keyword)', hex: '#B54D2B / #E88966' },
+      { name: 'Syntax String', css: 'var(--cds-syn-string)', hex: '#506C3B / #9CB87C' },
+    ];
+    const swatchGrid = document.getElementById('swatchGrid');
+    swatches.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'swatch-card';
+      card.innerHTML = `
+        <div class="swatch-color" style="background:${s.css};"></div>
+        <div class="swatch-meta">
+          <div class="swatch-name">${s.name}</div>
+          <div class="swatch-hex">${s.hex}</div>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        navigator.clipboard?.writeText(s.hex);
+        showToast(`已复制 ${s.name}: ${s.hex}`);
+      });
+      swatchGrid.appendChild(card);
+    });
+  </script>
+</body>
+</html>
