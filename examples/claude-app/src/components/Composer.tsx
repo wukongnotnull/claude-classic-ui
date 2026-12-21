@@ -156,6 +156,7 @@ export function Composer({
       {/* Main 20px classic composer */}
       <div
         className="cds-composer"
+        style={variant === "welcome" ? undefined : { padding: 0 }}
         data-dragover={isDragOver ? "true" : undefined}
         onDragOver={(e) => {
           e.preventDefault();
@@ -244,7 +245,7 @@ export function Composer({
           </>
         ) : (
           /* Compact single-row reply / Code command input inside 20px composer */
-          <div className="flex items-end gap-2 px-3 py-2.5">
+          <div className="flex items-end gap-2 px-2 py-[5px]">
             <PopoverMenu<"file" | "screenshot" | "project">
               menuLabel="Add files, connectors, and more"
               mode="action"
@@ -272,7 +273,7 @@ export function Composer({
             <textarea
               ref={textareaRef}
               className="cds-composer-textarea flex-1 min-w-0"
-              style={{ minHeight: 28, padding: "4px 2px" }}
+              style={{ minHeight: 30, padding: "4px 2px", lineHeight: "22px" }}
               aria-label={variant === "code" ? "Prompt" : "Write your prompt to Claude"}
               placeholder={placeholder}
               rows={1}

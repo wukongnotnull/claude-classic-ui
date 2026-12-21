@@ -99,6 +99,7 @@ export function playClassicChime(kind: "send" | "complete", volume = 0.3): void 
 
 export function getGreeting(): string {
   const h = new Date().getHours();
+  if (h < 5 || h >= 22) return "Hello, night owl";
   if (h < 12) return "Good morning";
   if (h < 18) return "Good afternoon";
   return "Good evening";

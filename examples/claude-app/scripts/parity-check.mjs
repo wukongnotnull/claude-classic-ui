@@ -121,6 +121,14 @@ check("P1 sidebar proportions", async (page) => {
   expect(account.width > 280, `account row width ${account.width}`);
 });
 
+check("P1 reply composers are single-line", async (page) => {
+  const chat = await box(page.locator(".cds-composer"));
+  expect(Math.round(chat.height) === 40, `chat composer height ${chat.height}`);
+  await page.getByRole("radio", { name: "Code" }).click();
+  const code = await box(page.locator(".cds-composer"));
+  expect(Math.round(code.height) === 40, `code composer height ${code.height}`);
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
