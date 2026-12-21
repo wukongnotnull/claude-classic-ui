@@ -94,7 +94,7 @@ function tailwindConfig(light) {
       },
       ink: { primary: "var(--cds-text-primary)", secondary: "var(--cds-text-secondary)", muted: "var(--cds-text-muted)" },
       borderToken: { DEFAULT: "var(--cds-border)", strong: "var(--cds-border-strong)" },
-      accent: "var(--cds-accent)", danger: "var(--cds-danger)", success: "var(--cds-success)", warning: "var(--cds-warning)",
+      danger: "var(--cds-danger)", success: "var(--cds-success)", warning: "var(--cds-warning)",
     },
     borderRadius: {
       xs: v("--radius-xs"), sm: v("--radius-sm"), md: v("--radius-md"), lg: v("--radius-lg"),

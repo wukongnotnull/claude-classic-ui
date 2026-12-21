@@ -41,7 +41,7 @@
 | `--cds-surface-1` | **`#FAF9F5`**（Warm 050 · Ivory） | **`#262624`**（Warm 800） | 主聊天画布（整页底色） |
 | `--cds-surface-2` | **`#FFFFFF`**（Warm 000） | **`#30302E`**（Warm 750） | Artifact 面板、卡片、附件磁贴 |
 | `--cds-surface-3` | **`#FFFFFF`**（Warm 000） | **`#30302E`**（Warm 750） | 20px 输入框容器、最高层浮起控件 |
-| `--cds-surface-popover` | **`#FFFFFF`** | **`#383835`** | 下拉菜单、模型选择器、Settings 模态框 |
+| `--cds-surface-popover` | **`#FFFFFF`** | **`#30302E`**（Warm 750） | 下拉菜单、模型选择器、Settings 模态框 |
 | `--cds-bg-user-message` | **`#F0EEE6`**（Warm 150） | **`#141413`**（Warm 950） | 左对齐全宽用户消息块底色 |
 | `--cds-avatar-bg` / `text` | **`#262624`** / `#FAF9F5` | **`#E3DACC`** / `#141413` | 用户消息块内左侧 `28px` 首字母圆头像 |
 
@@ -57,7 +57,7 @@
 | `--cds-text-primary` | **`#141413`** | **`#F0EFEC`** | 一级正文、标题 |
 | `--cds-text-secondary` | **`#5E5D59`** | **`#C2C0B6`** | 次级文案、侧栏未选中会话、幽灵图标 |
 | `--cds-text-muted` | **`#87867F`** | **`#87867F`** | 占位符、时间戳、分组标签、快捷键 |
-| `--cds-accent` / `danger` / `success` / `warning` | `#2A78D6` / `#DC2626` / `#16A34A` / `#B45309` | `#6DA7EC` / `#F87171` / `#34D399` / `#FBBF24` | 系统语义角色色 |
+| `--cds-danger` / `success` / `warning` | `#DC2626` / `#16A34A` / `#B45309` | `#F87171` / `#34D399` / `#FBBF24` | 状态色。没有蓝色强调色；链接是墨色加下划线 |
 
 ### 2.3 代码块与暖调语法高亮色板
 
@@ -114,7 +114,7 @@
 
 - **圆角**：`2px (xs)` / `4px (kbd)` / `6px (xs btn)` / **`8px (标准按钮与侧栏行)`** / `10px (面板)` / **`12px (代码块、Artifact、思考卡、大按钮)`** / **`16px (Dialog 模态框与浮层侧栏)`** / **`18px (用户消息块)`** / **`20px (聊天输入框)`** / `9999px (胶囊与状态点)`。
 - **控件高度**：`XXS 20px` / `XS 24px` / `SM 28px` / **`MD 32px`** / `LG 40px`。
-- **核心尺寸**：侧栏宽 `288px`、侧栏行高 `38px`、阅读版心 `740px`、底部缓冲垫 `35vh`、输入框 `48px–384px`、Artifacts 最小宽 `360px`（默认 `50/50`）。
+- **核心尺寸**：侧栏宽 `288px`、侧栏行高 `38px`、阅读版心 `740px`、底部缓冲垫 `35vh`、输入框 `48px–384px`、Artifacts 最小宽 `420px`（默认 `50/50`）。
 
 ### 4.2 双环投影与输入框三态阴影
 
@@ -143,13 +143,13 @@
 - **20px 聊天输入框**：内部按钮遵循单闭合边框原则，集成附件上传、`Extended thinking` 开关、`Style` 语气选择（Normal / Concise / Explanatory / Formal）、模型切换下拉（Claude 3.7 Sonnet 等）与陶土发送按钮。
 
 ### 模块三：Artifacts 右侧弹性分屏工作区
-- 点击流内 Artifact 卡片后，右侧平滑展开独立分屏（最小 `360px`，默认 `50/50`）。
+- 点击流内 Artifact 卡片后，右侧平滑展开独立分屏（右栏最小 `420px`、左栏最小 `380px`，默认 `50/50`）。
 - 顶栏提供标题、版本选择（`v1 / v2`）、`Preview / Code` 分段胶囊切换、复制与下载按钮、关闭按钮。
 - 中缝 `9px` 拖拽分割条（内含 `2px` 居中细柄，悬停变 `3px` 陶土高亮）：带 **`4px` 移动死区**、拖拽中注入 `[data-pane-dragging="true"]` 阻断 iframe 指针吞噬、**双击分割条瞬时回弹 `50/50`**、拖过边缘阈值自动收起。
 
 ### 模块四：Projects（项目空间）与附件灯箱
 - **Project 详情视图**：左侧项目主区（项目标题、描述、专属 20px 输入框与该项目历史对话）+ 右侧知识栏（`Custom instructions` 卡片 + `Project knowledge` 进度容量条与已上传文件列表）。
-- **附件磁贴与灯箱**：`116×116px` 卡片磁贴，右上角 `-7px` 悬浮 `20px` 圆形移除钮；长文件名采用**双向中间截断**（`.cds-mid-truncate` 永远完整保留 `.tsx`/`.pdf` 扩展名）；图片附件点击可唤起居中高清灯箱。
+- **附件磁贴与灯箱**：`120×120px` 卡片磁贴，右上角 `-7px` 悬浮 `20px` 圆形移除钮；长文件名采用**双向中间截断**（`.cds-mid-truncate` 永远完整保留 `.tsx`/`.pdf` 扩展名）；图片附件点击可唤起居中高清灯箱。
 
 ### 模块五：Settings 设置弹窗与边界容灾态
 - **经典 Settings 模态框**：`16px` 圆角、`--cds-shadow-popover` 双环投影、背景 `blur(4px)`；内含 `Appearance`（浅色暖羊皮纸 / 深色暖炭灰）、`Chat font`（Default 衬线 / Match system 无衬线 / Dyslexic friendly）、`Host platform`（Web / macOS Desktop 预览）、`Sound effects`（Web Audio 纯代码轻提示音开关）与 `MCP Servers` 状态清单；支持嵌套弹窗时对父弹窗施加 `blur(2px)` 虚化。

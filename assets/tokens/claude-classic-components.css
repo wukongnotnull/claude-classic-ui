@@ -345,8 +345,8 @@
    -------------------------------------------------------------------------- */
 .cds-attachment-tile {
   position: relative;
-  width: 116px;
-  height: 116px;
+  width: var(--cds-attachment-tile-size);
+  height: var(--cds-attachment-tile-size);
   flex-shrink: 0;
   border-radius: var(--radius-card);
   background: var(--cds-surface-2);

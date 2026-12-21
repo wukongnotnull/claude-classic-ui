@@ -117,3 +117,15 @@ test("tooltip: shown on focus, wired with aria-describedby, dismissed by Escape"
   await page.keyboard.press("Escape");
   assert.equal(await tip.getAttribute("data-open"), "false");
 });
+
+test("prose links are ink with an underline, not blue", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const link = light(page, ".cds-prose a");
+  const style = () => link.evaluate((a) => { const s = getComputedStyle(a); return [s.color, s.textDecorationLine, getComputedStyle(a.closest(".cds-prose")).color]; });
+  const [color, line, proseColor] = await style();
+  assert.equal(color, proseColor, "link text matches body ink");
+  assert.equal(line, "underline");
+  const tile = await light(page, ".cds-attachment-tile").boundingBox();
+  assert.deepEqual([Math.round(tile.width), Math.round(tile.height)], [120, 120]);
+});

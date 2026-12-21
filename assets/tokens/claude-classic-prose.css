@@ -43,14 +43,15 @@
   color: var(--cds-text-primary);
 }
 .cds-prose a {
-  color: var(--cds-accent-text);
+  color: inherit;
   text-decoration: underline;
+  text-decoration-color: var(--cds-border-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 2.5px;
-  transition: color 140ms ease;
+  transition: text-decoration-color 140ms ease;
 }
 .cds-prose a:hover {
-  color: var(--cds-accent);
+  text-decoration-color: currentColor;
   text-decoration-thickness: 1.5px;
 }
 

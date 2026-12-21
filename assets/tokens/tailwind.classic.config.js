@@ -38,7 +38,6 @@ module.exports = {
           DEFAULT: 'var(--cds-border)',
           strong: 'var(--cds-border-strong)',
         },
-        accent: 'var(--cds-accent)',
         danger: 'var(--cds-danger)',
         success: 'var(--cds-success)',
         warning: 'var(--cds-warning)',

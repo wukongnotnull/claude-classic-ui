@@ -195,3 +195,15 @@ test("text selection uses the warm neutral token instead of the system blue", as
   await page.evaluate(() => document.documentElement.setAttribute("data-mode", "dark"));
   assert.equal(await selectionBg(), "rgba(255, 255, 255, 0.2)");
 });
+
+test("splitter: artifact pane never shrinks below 420px while open", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const { x, y } = await openArtifact(page);
+  const start = await paneWidth(page);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + (start - 300), y, { steps: 6 });
+  assert.equal(Math.round(await paneWidth(page)), 420);
+  await page.mouse.up();
+});

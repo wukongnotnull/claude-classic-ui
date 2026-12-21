@@ -47,3 +47,12 @@ test("fails loudly on unparsable CSS instead of writing output", () => {
   fs.appendFileSync(path.join(tmp, "assets/tokens/claude-classic.css"), "\n:root { --broken: red;\n");
   assert.throws(() => buildTokens(tmp), /unbalanced/i);
 });
+
+test("no value is borrowed from upstream newer-version volumes", () => {
+  const { json } = buildTokens(ROOT);
+  const names = Object.keys(json.tokens.light);
+  assert.deepEqual(names.filter((n) => n.startsWith("--cds-accent")), [], "the blue accent role is gone");
+  assert.equal(json.tokens.dark["--cds-surface-popover"], "#30302e");
+  assert.equal(json.tokens.light["--cds-artifact-min-width"], "420px");
+  assert.equal(json.tokens.light["--cds-attachment-tile-size"], "120px");
+});

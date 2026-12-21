@@ -96,7 +96,7 @@ export function attachSplitPaneResizer(options: {
   minLeftPx?: number;
   minRightPx?: number;
 }) {
-  const { resizer, container, rightPane, minLeftPx = 380, minRightPx = 360 } = options;
+  const { resizer, container, rightPane, minLeftPx = 380, minRightPx = 420 } = options;
   let startX: number | null = null;
   let dragging = false;
 

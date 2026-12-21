@@ -1335,7 +1335,7 @@
         showToast('已拖至边缘阈值 (<240px) 自动收起');
         return;
       }
-      const clampedPx = Math.max(360, Math.min(rect.width - 380, rawRightPx));
+      const clampedPx = Math.max(420, Math.min(rect.width - 380, rawRightPx));
       artifactPane.style.width = `${clampedPx}px`;
     });
     splitResizer.addEventListener('pointerup', () => {
