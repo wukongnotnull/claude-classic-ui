@@ -31,3 +31,44 @@ Rebuild `examples/claude-app/` so its information architecture, modules, and UX 
 2. `node scripts/verify-classic-ui.mjs examples/claude-app` passes with 0 errors and 0 warnings.
 3. `npm run verify` and `npm test` in repository root pass completely.
 4. Playwright visual & behavioral checks verify Claude mode (all 6 pages + Chat + Search), Code mode (grouped sidebar + 3-tier composer + Activity panel), and two-column Settings in both Light and Dark modes with zero console/page errors.
+
+## Addendum 2026-12-21 23:30 — second parity pass (issue #2)
+
+Approved by the user after a side-by-side comparison at 1272×786 (screenshots + accessibility tree of the local app). Evidence class for every item below: runtime observation of local `Claude 19.39161.4`. Colours, radii and fonts still come only from `claude-classic-ui` tokens; only structure, copy, proportions and icon meaning follow the local app.
+
+### P0 — structure and behaviour
+
+1. Every sidebar nav item (`New`, `Projects`, `Artifacts`, `Scheduled`, `Plugins`, Code-mode items) shows the same filled active row.
+2. `View all` opens a full `Recents` page: title, `Active` / `Archived` tabs, `Search your activity`, `Select`, `New session`, and a dated row list. It no longer opens the command palette.
+3. Settings groups mirror the local app:
+   - `Account`: `Profile` — `Avatar` (`Randomize avatar`), `Greet you by name in this app` toggle, `What best describes your work?` select.
+   - `Usage`: intro line, range `This month / 7d / 30d / 90d`, three blocks `Chat` / `Tasks` / `Code`, each with total `input + output tokens`, `Input (uncached)`, `Output`, `Cache read`, `Cache write`, and `N web searches`. Numbers are demo data.
+   - `Your Claude`: `Instructions` (`Instructions for Claude` textarea), `Memory` (`Use memory in sessions` toggle, `Claude’s memory` → `Open`).
+   - `Notifications`: `On this computer` — `Permission requests`, `Questions`, `Task complete` selects (`Banners`), `Notification sound` select, `Bounce the Dock icon when Claude needs your attention` toggle.
+   - `Privacy`: provider notice plus the three-item list of what the app may send to Anthropic. The provider host is a sanitized placeholder.
+   - `Plugins`: filter field, `All / Connectors / Skills`, `Your plugins` empty state, `Built-in tools` (`Web search`, `Web fetch` with `Default / Always ask / Blocked`), `Active` → `Included` list of the ten Anthropic skills.
+   - `Import & export`: `Import` row with `Import…` only.
+   - `Developer`: `Local MCP servers`, `No servers added`, `Edit config`, `Developer docs`.
+   - `Desktop app` gains the missing `Space Claude uses on this computer` → `Manage` row.
+4. Code mode: `More` shows the current sub-page name and active state when one of its pages is open. `Scheduled` → `New task` opens a `Scheduled tasks / New local scheduled task` form page (notice, `Name *`, `Description *`, `Instructions`, `Select folder`, `Worktree`, permissions, model, `Schedule` frequency + time + timezone, `Cancel` / `Create`). `Create` stays disabled until both required fields are filled and adds the task to `Yours`.
+5. Claude-mode `Activity panel` shows the `Nothing here yet` empty state.
+
+### P1 — proportions
+
+Sidebar default width 320px with 34px rows; shortcut hints only on hover/active; full-width account row; single-line reply composer (~40px) in chat and Code mode; Settings dialog up to 1024×696 with plain right-aligned selects and an icon-only theme switch; page headers at 32px left / 72px top; hairline under the session top bar; filled send button and time-based greeting variants on the welcome view; command palette 672px wide with fixed height and `title · folder` rows; Code footer `Accept edits ✕` + `Auto` switch; assistant action bar on hover in Code mode.
+
+### P2 — icons and details
+
+Icon meaning matches the local app (projects, artifacts, plug for plugins, sort `↑↓`, filter lines, list view, panel toggles, pushpin, folder before non-monospace paths); line illustrations for empty states; distinct icons for the six templates; accessible names exclude shortcut text; the `Recents` filter button shows on hover/focus only. New icons are Phosphor (MIT) per `AGENTS.md`.
+
+### Not in scope
+
+The local account menu could not be inspected, so it is unchanged. Assistant prose stays serif (Skill iron rule).
+
+### Verification for this pass
+
+Same four criteria as above, plus a Playwright script that asserts each P0 item (active row background on all five nav items, `Recents` page contents, settings group copy, Code scheduled form, Activity empty state).
+
+### Testing note
+
+`examples/claude-app` is a demo prototype without a unit-test harness; behaviour is checked by the Playwright script in `examples/claude-app/scripts/parity-check.mjs`, written before each fix and confirmed failing first.
