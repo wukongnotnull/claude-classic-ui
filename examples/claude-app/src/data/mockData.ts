@@ -431,7 +431,7 @@ export const SCHEDULED_TEMPLATES: ScheduledTaskItem[] = [
     title: "Daily briefing",
     description: "What needs your attention today across calendar, email, and messages.",
     schedule: "Weekdays at 8:00 AM",
-    icon: "sparkle",
+    icon: "sun-horizon",
     isTemplate: true,
   },
   {
@@ -439,7 +439,7 @@ export const SCHEDULED_TEMPLATES: ScheduledTaskItem[] = [
     title: "Inbox triage",
     description: "Categorize your inbox and draft replies to anything urgent.",
     schedule: "Weekdays at 8:00 AM",
-    icon: "chat-circle",
+    icon: "envelope-open",
     isTemplate: true,
   },
   {
@@ -448,7 +448,7 @@ export const SCHEDULED_TEMPLATES: ScheduledTaskItem[] = [
     description:
       "A short brief before each meeting on your calendar, covering attendees, context, and agenda.",
     schedule: "Weekdays at 8:00 AM",
-    icon: "clock",
+    icon: "calendar-blank",
     isTemplate: true,
   },
   {
@@ -456,7 +456,7 @@ export const SCHEDULED_TEMPLATES: ScheduledTaskItem[] = [
     title: "Weekly review",
     description: "A Friday summary of what happened this week.",
     schedule: "Every Friday at 4:00 PM",
-    icon: "book-open",
+    icon: "list-checks",
     isTemplate: true,
   },
   {
@@ -464,7 +464,7 @@ export const SCHEDULED_TEMPLATES: ScheduledTaskItem[] = [
     title: "Content ideas",
     description: "Draft a few post ideas each week from the latest news in your industry.",
     schedule: "Every Monday at 9:00 AM",
-    icon: "file-text",
+    icon: "lightbulb",
     isTemplate: true,
   },
   {
@@ -472,7 +472,7 @@ export const SCHEDULED_TEMPLATES: ScheduledTaskItem[] = [
     title: "Monitor a topic",
     description: "Watch for news or mentions of a topic, competitor, or keyword.",
     schedule: "Daily at 9:00 AM",
-    icon: "eye",
+    icon: "binoculars",
     isTemplate: true,
   },
 ];

@@ -372,7 +372,7 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
 
       <h3 className="sr-only">Your plugins</h3>
       <div className="flex flex-col items-center text-center py-8">
-        <Icon name="link" size={36} className="text-ink-secondary mb-3" />
+        <Icon name="plug" size={36} className="text-ink-secondary mb-3" />
         <div className="text-[14px] font-medium text-ink-primary">No plugins yet</div>
         <p className="text-[13px] text-ink-secondary mt-1 mb-0">
           You can find and add plugins in{" "}

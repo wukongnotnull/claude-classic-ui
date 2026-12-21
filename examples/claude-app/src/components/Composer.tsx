@@ -129,7 +129,7 @@ export function Composer({
               <span className="truncate">{activeFolder?.name ?? "workspace"}</span>
             </span>
             <span className="inline-flex items-center gap-1 font-mono text-ink-secondary shrink-0">
-              <Icon name="link" size={12} />
+              <Icon name="git-branch" size={12} />
               <span>{branch}</span>
             </span>
           </div>
@@ -201,7 +201,7 @@ export function Composer({
                   options={[
                     { value: "file", label: "Upload a file", icon: "paperclip" },
                     { value: "screenshot", label: "Take a screenshot", icon: "image" },
-                    { value: "project", label: "Add from project", icon: "squares-four" },
+                    { value: "project", label: "Add from project", icon: "stack" },
                   ]}
                   onSelect={(action) => onAddAttachment(action)}
                   renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -253,7 +253,7 @@ export function Composer({
               options={[
                 { value: "file", label: "Upload a file", icon: "paperclip" },
                 { value: "screenshot", label: "Take a screenshot", icon: "image" },
-                { value: "project", label: "Add from project", icon: "squares-four" },
+                { value: "project", label: "Add from project", icon: "stack" },
               ]}
               onSelect={(action) => onAddAttachment(action)}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -322,7 +322,7 @@ export function Composer({
                 value: p.id,
                 label: p.name,
                 description: p.folderPath,
-                icon: "squares-four" as const,
+                icon: "stack" as const,
               })),
             ]}
             onSelect={(val) =>
@@ -409,7 +409,7 @@ export function Composer({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <Icon name="book-open" size={13} />
+                  <Icon name="folder" size={13} />
                   <span>{activeFolder?.name ?? "workspace"}</span>
                 </button>
               )}
@@ -431,14 +431,14 @@ export function Composer({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <Icon name="cube" size={13} />
+                  <Icon name="laptop" size={13} />
                   <span>{environment}</span>
                 </button>
               )}
             />
 
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-ink-secondary font-mono text-[11.5px]">
-              <Icon name="link" size={12} />
+              <Icon name="git-branch" size={12} />
               <span>{branch}</span>
             </span>
           </div>

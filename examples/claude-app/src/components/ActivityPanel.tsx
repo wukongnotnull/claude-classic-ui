@@ -63,7 +63,7 @@ export function ActivityPanel({
             <div className="flex flex-col gap-2.5 pt-1 text-[13px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-ink-primary">
-                  <Icon name="cube" size={15} className="text-ink-secondary" />
+                  <Icon name="laptop" size={15} className="text-ink-secondary" />
                   <span>{session?.environment ?? "Local"}</span>
                 </span>
                 <button
@@ -76,18 +76,18 @@ export function ActivityPanel({
               </div>
 
               <div className="flex items-center gap-2 text-ink-primary min-w-0">
-                <Icon name="book-open" size={15} className="text-ink-secondary shrink-0" />
+                <Icon name="folder" size={15} className="text-ink-secondary shrink-0" />
                 <span className="truncate font-medium">
                   {folder?.name ?? "workspace"}
                 </span>
-                <span className="truncate text-ink-muted text-[12px] font-mono">
+                <span className="truncate text-ink-muted text-[12.5px]">
                   · {folder?.path ?? "~/Workspace"}
                 </span>
               </div>
 
               {mode === "code" && (
                 <div className="flex items-center gap-2 text-ink-primary font-mono text-[12.5px]">
-                  <Icon name="link" size={14} className="text-ink-secondary shrink-0" />
+                  <Icon name="git-branch" size={14} className="text-ink-secondary shrink-0" />
                   <span>{session?.branch ?? folder?.branch ?? "main"}</span>
                 </div>
               )}
@@ -111,7 +111,7 @@ export function ActivityPanel({
                 className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary hover:text-ink-secondary"
                 onClick={onOpenMemory}
               >
-                <Icon name="sparkle" size={15} className="text-ink-secondary" />
+                <Icon name="globe" size={15} className="text-ink-secondary" />
                 <span>Memory</span>
               </button>
             </div>

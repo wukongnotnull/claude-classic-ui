@@ -64,7 +64,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
               title={layout === "grid" ? "List view" : "Grid view"}
               onClick={() => setLayout((v) => (v === "grid" ? "list" : "grid"))}
             >
-              <Icon name={layout === "grid" ? "sliders-horizontal" : "squares-four"} size={15} />
+              <Icon name={layout === "grid" ? "list-bullets" : "squares-four"} size={15} />
             </button>
 
             <button
@@ -79,9 +79,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
 
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-12 h-12 rounded-xl border border-border-token bg-surface-0 flex items-center justify-center text-ink-secondary mb-4">
-              <Icon name="cube" size={24} />
-            </div>
+            <Icon name="folder" size={56} className="text-ink-primary mb-4" />
             <p className="text-[14.5px] font-medium text-ink-primary mt-0 mb-3">
               Create your first artifact
             </p>
@@ -90,7 +88,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
               className="cds-btn cds-btn--secondary cds-btn--sm"
               onClick={() => onCreateArtifact("What needs my attention")}
             >
-              <Icon name="cube" size={14} />
+              <Icon name="shapes" size={14} />
               <span>What needs my attention</span>
             </button>
           </div>
@@ -109,7 +107,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Icon name="cube" size={15} className="text-ink-secondary shrink-0" />
+                    <Icon name="shapes" size={15} className="text-ink-secondary shrink-0" />
                     <span className="text-[14px] font-medium text-ink-primary truncate">
                       {item.title}
                     </span>

@@ -174,6 +174,37 @@ check("P1 Code mode footer and hover actions", async (page) => {
   expect((await actions.evaluate((el) => getComputedStyle(el).opacity)) === "1", "actions hidden on hover");
 });
 
+const iconOf = (locator) => locator.first().locator("use").first().getAttribute("href");
+
+check("P2 icon meaning and hover-only filter", async (page) => {
+  const nav = page.getByRole("navigation", { name: "Navigation" });
+  const wanted = { Projects: "#ph-stack", Artifacts: "#ph-shapes", Plugins: "#ph-plug" };
+  for (const [name, href] of Object.entries(wanted)) {
+    const got = await iconOf(nav.getByRole("button", { name, exact: true }));
+    expect(got === href, `${name} icon is ${got}`);
+  }
+  expect((await iconOf(page.getByRole("button", { name: "Activity panel" }))) === "#ph-list-bullets", "Activity panel icon");
+
+  await page.mouse.move(800, 600);
+  const filter = page.getByRole("button", { name: "Filter and group recents" });
+  expect((await filter.evaluate((el) => getComputedStyle(el).opacity)) === "0", "Recents filter visible while idle");
+  await page.getByText("Recents", { exact: true }).first().hover();
+  await page.waitForTimeout(250);
+  expect((await filter.evaluate((el) => getComputedStyle(el).opacity)) === "1", "Recents filter hidden on hover");
+
+  const main = page.getByRole("main");
+  await nav.getByRole("button", { name: "Projects", exact: true }).click();
+  expect((await iconOf(main.getByRole("button", { name: "Sort projects" }))) === "#ph-arrows-down-up", "Projects sort icon");
+  expect(((await iconOf(main.getByRole("button", { name: /^Pin project/ }))) ?? "").startsWith("#ph-push-pin"), "Projects pin icon");
+  await nav.getByRole("button", { name: "Scheduled", exact: true }).click();
+  expect((await iconOf(main.getByRole("button", { name: "Filter scheduled tasks" }))) === "#ph-funnel-simple", "Scheduled filter icon");
+  expect((await iconOf(main.getByRole("button", { name: "Sort scheduled tasks" }))) === "#ph-arrows-down-up", "Scheduled sort icon");
+  const templateIcons = await main.locator("button:has-text('Weekdays at'), button:has-text('Every '), button:has-text('Daily at')").evaluateAll(
+    (els) => els.map((el) => el.querySelector("use")?.getAttribute("href"))
+  );
+  expect(new Set(templateIcons).size === 6, `template icons are not distinct: ${templateIcons.join(",")}`);
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

@@ -40,7 +40,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     items: [
       { id: "account", label: "Account", icon: "user", keywords: "profile email sign out plan" },
-      { id: "usage", label: "Usage", icon: "clock", keywords: "limits tokens quota" },
+      { id: "usage", label: "Usage", icon: "gauge", keywords: "limits tokens quota" },
     ],
   },
   {
@@ -48,27 +48,27 @@ const NAV_GROUPS: NavGroup[] = [
       {
         id: "appearance",
         label: "Appearance",
-        icon: "sliders-horizontal",
+        icon: "palette",
         keywords: "theme light dark system font zoom width accessibility motion contrast",
       },
       {
         id: "your-claude",
         label: "Your Claude",
-        icon: "sparkle",
+        icon: "call-bell",
         keywords: "preferences profile instructions memory",
       },
       {
         id: "notifications",
         label: "Notifications",
-        icon: "info",
+        icon: "bell",
         keywords: "sound chime alerts desktop badge",
       },
-      { id: "privacy", label: "Privacy", icon: "lock", keywords: "data retention export delete" },
+      { id: "privacy", label: "Privacy", icon: "shield", keywords: "data retention export delete" },
     ],
   },
   {
     items: [
-      { id: "plugins", label: "Plugins", icon: "link", keywords: "connectors skills mcp" },
+      { id: "plugins", label: "Plugins", icon: "plug", keywords: "connectors skills mcp" },
       {
         id: "code",
         label: "Code",
@@ -83,7 +83,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         id: "desktop-app",
         label: "Desktop app",
-        icon: "cube",
+        icon: "desktop",
         keywords: "version startup menu bar awake storage folder trusted shortcuts focus",
       },
       {
@@ -95,7 +95,7 @@ const NAV_GROUPS: NavGroup[] = [
       {
         id: "developer",
         label: "Developer",
-        icon: "gear",
+        icon: "wrench",
         keywords: "diagnostics logs provider window focus",
       },
     ],

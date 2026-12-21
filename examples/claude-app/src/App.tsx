@@ -756,7 +756,7 @@ export default function App() {
                     {
                       value: "pin",
                       label: activeSession.pinned ? "Unpin" : "Pin",
-                      icon: activeSession.pinned ? "star-fill" : "star",
+                      icon: activeSession.pinned ? "push-pin-fill" : "push-pin",
                     },
                     {
                       value: "delete",
@@ -804,7 +804,7 @@ export default function App() {
                 title="Activity panel"
                 onClick={() => setActivityPanelOpen((v) => !v)}
               >
-                <Icon name="sliders-horizontal" size={16} />
+                <Icon name="list-bullets" size={16} />
               </button>
               <button
                 type="button"
@@ -814,7 +814,7 @@ export default function App() {
                 title="Side panel"
                 onClick={() => setSidePanelOpen((v) => !v)}
               >
-                <Icon name="sidebar-simple" size={16} />
+                <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
               </button>
             </div>
           )}

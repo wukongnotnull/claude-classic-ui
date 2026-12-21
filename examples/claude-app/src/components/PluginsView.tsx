@@ -79,7 +79,7 @@ export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
             title="Filter"
             onClick={() => setTypeFilter("all")}
           >
-            <Icon name="sliders-horizontal" size={15} />
+            <Icon name="funnel-simple" size={15} />
           </button>
 
           <PopoverMenu<"connector" | "skill">
@@ -88,7 +88,7 @@ export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
             dropDown
             mode="action"
             options={[
-              { value: "connector", label: "Add local connector", icon: "link" },
+              { value: "connector", label: "Add local connector", icon: "plug" },
               { value: "skill", label: "Add custom skill", icon: "sparkle" },
             ]}
             onSelect={onAddPlugin}
@@ -114,7 +114,7 @@ export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
 
           {visible.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center max-w-[420px] mx-auto">
-              <Icon name="link" size={22} className="text-ink-muted mb-3" />
+              <Icon name="plug" size={22} className="text-ink-secondary mb-3" />
               <p className="text-[14px] font-medium text-ink-primary mt-0 mb-2 leading-snug">
                 Your organization hasn’t provided plugins. Contact your organization
                 administrator to add them.

@@ -29,6 +29,15 @@
     opacity: 0;
     transition: opacity 140ms ease;
   }
+  .cds-recents-filter {
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+  .cds-recents-head:hover .cds-recents-filter,
+  .cds-recents-filter:focus-visible,
+  .cds-recents-filter[aria-expanded="true"] {
+    opacity: 1;
+  }
   .cds-session-row:hover .cds-nav-hint,
   .cds-session-row:focus-visible .cds-nav-hint,
   .cds-session-row[data-active="true"] .cds-nav-hint {

@@ -354,7 +354,7 @@ export function Sidebar({
                       type="button"
                       className="flex items-center gap-2.5 flex-1 min-w-0 bg-transparent border-0 p-0 text-left text-inherit font-inherit cursor-pointer"
                     >
-                      <Icon name="squares-four" size={15} className="shrink-0" />
+                      <Icon name="stack" size={15} className="shrink-0" />
                       <span className="truncate">Projects</span>
                     </button>
                     <button
@@ -380,7 +380,7 @@ export function Sidebar({
                     onClick={() => onNavigate({ mode: "claude", view: "artifacts" })}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon name="cube" size={15} className="shrink-0" />
+                      <Icon name="shapes" size={15} className="shrink-0" />
                       <span className="truncate">Artifacts</span>
                     </span>
                   </button>
@@ -422,7 +422,7 @@ export function Sidebar({
                     onClick={() => onNavigate({ mode: "claude", view: "plugins" })}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon name="link" size={15} className="shrink-0" />
+                      <Icon name="plug" size={15} className="shrink-0" />
                       <span className="truncate">Plugins</span>
                     </span>
                   </button>
@@ -464,7 +464,7 @@ export function Sidebar({
                               }
                             >
                               <span className="flex items-center gap-2 min-w-0 flex-1">
-                                <Icon name="book-open" size={14} className="shrink-0 text-ink-muted" />
+                                <Icon name="stack" size={14} className="shrink-0 text-ink-muted" />
                                 <span className="cds-session-title">{proj.name}</span>
                               </span>
                               <button
@@ -527,7 +527,7 @@ export function Sidebar({
 
                 {/* Recents section */}
                 <div className="mt-3">
-                  <div className="flex items-center justify-between pr-1">
+                  <div className="cds-recents-head flex items-center justify-between pr-1">
                     <button
                       type="button"
                       className="cds-sidebar-section flex items-center gap-1 bg-transparent border-0 cursor-pointer"
@@ -552,13 +552,13 @@ export function Sidebar({
                         <button
                           ref={triggerRef}
                           type="button"
-                          className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                          className="cds-recents-filter cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
                           aria-label="Filter and group recents"
                           title="Filter and group recents"
                           onClick={toggle}
                           {...ariaProps}
                         >
-                          <Icon name="sliders-horizontal" size={13} />
+                          <Icon name="funnel-simple" size={13} />
                         </button>
                       )}
                     />
@@ -691,7 +691,7 @@ export function Sidebar({
                     onClick={() => onNavigate({ mode: "code", view: "plugins" })}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon name="link" size={15} className="shrink-0" />
+                      <Icon name="plug" size={15} className="shrink-0" />
                       <span className="truncate">Plugins</span>
                     </span>
                   </button>
@@ -701,8 +701,8 @@ export function Sidebar({
                     mode="action"
                     dropDown
                     options={[
-                      { value: "projects", label: "Projects", icon: "squares-four" },
-                      { value: "artifacts", label: "Artifacts", icon: "cube" },
+                      { value: "projects", label: "Projects", icon: "stack" },
+                      { value: "artifacts", label: "Artifacts", icon: "shapes" },
                       { value: "scheduled", label: "Scheduled", icon: "clock" },
                     ]}
                     onSelect={(val) => onNavigate({ mode: "code", view: val })}
@@ -939,7 +939,7 @@ export function Sidebar({
                 }}
               >
                 <span className="cds-popover-item-label">
-                  <Icon name={activeMenuProject.pinned ? "star-fill" : "star"} size={14} />
+                  <Icon name={activeMenuProject.pinned ? "push-pin-fill" : "push-pin"} size={14} />
                   <span>{activeMenuProject.pinned ? "Unpin" : "Pin"}</span>
                 </span>
               </button>
@@ -958,7 +958,7 @@ export function Sidebar({
                   }}
                 >
                   <span className="cds-popover-item-label">
-                    <Icon name={activeMenuSession.pinned ? "star-fill" : "star"} size={14} />
+                    <Icon name={activeMenuSession.pinned ? "push-pin-fill" : "push-pin"} size={14} />
                     <span>{activeMenuSession.pinned ? "Unpin" : "Pin"}</span>
                   </span>
                 </button>

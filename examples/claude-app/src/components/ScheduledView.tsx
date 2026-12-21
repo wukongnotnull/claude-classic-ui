@@ -156,7 +156,7 @@ export function ScheduledView({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <Icon name="sliders-horizontal" size={15} />
+                  <Icon name="funnel-simple" size={15} />
                 </button>
               )}
             />
@@ -180,7 +180,7 @@ export function ScheduledView({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <Icon name="clock" size={15} />
+                  <Icon name="arrows-down-up" size={15} />
                 </button>
               )}
             />
@@ -192,7 +192,7 @@ export function ScheduledView({
               mode="action"
               options={[
                 { value: "manual", label: "Set up manually", icon: "plus" },
-                { value: "template", label: "Browse templates", icon: "sparkle" },
+                { value: "template", label: "Browse templates", icon: "list-bullets" },
               ]}
               onSelect={(v) => {
                 if (v === "manual") onSetUpManually();
@@ -219,9 +219,7 @@ export function ScheduledView({
           <div>
             {visibleTasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
-                <div className="w-14 h-14 rounded-full border border-border-token bg-surface-0 flex items-center justify-center text-ink-primary mb-4">
-                  <Icon name="clock" size={28} />
-                </div>
+                <Icon name="clock" size={56} className="text-ink-primary mb-4" />
                 <p className="text-[14px] text-ink-secondary mt-0 mb-3">
                   No scheduled tasks yet.
                 </p>

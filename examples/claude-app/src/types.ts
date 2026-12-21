@@ -124,7 +124,7 @@ export interface ScheduledTaskItem {
   title: string;
   description: string;
   schedule: string;
-  icon: "sparkle" | "chat-circle" | "clock" | "book-open" | "file-text" | "eye";
+  icon: "sun-horizon" | "envelope-open" | "calendar-blank" | "list-checks" | "lightbulb" | "binoculars" | "clock";
   enabled?: boolean;
   isTemplate?: boolean;
 }

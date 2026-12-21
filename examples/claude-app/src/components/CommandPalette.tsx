@@ -112,7 +112,7 @@ export function CommandPalette({
           section: "Recents",
           title: p.name,
           subtitle: p.folderPath,
-          icon: "squares-four",
+          icon: "stack",
           onSelect: () => {
             onNavigate({ mode: "claude", view: "projects", projectId: p.id });
             onClose();
@@ -129,7 +129,7 @@ export function CommandPalette({
           section: "Recents",
           title: a.title,
           subtitle: a.sessionTitle,
-          icon: "cube",
+          icon: "shapes",
           onSelect: () => {
             onNavigate({ mode: "claude", view: "artifacts" });
             onClose();

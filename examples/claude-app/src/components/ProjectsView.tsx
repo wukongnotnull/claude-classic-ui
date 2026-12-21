@@ -77,7 +77,7 @@ export function ProjectsView({
                 className="cds-btn cds-btn--secondary cds-btn--sm"
                 onClick={() => onTogglePinProject(activeProject.id)}
               >
-                <Icon name={activeProject.pinned ? "star-fill" : "star"} size={14} />
+                <Icon name={activeProject.pinned ? "push-pin-fill" : "push-pin"} size={14} />
                 <span>{activeProject.pinned ? "Pinned" : "Pin"}</span>
               </button>
               <button
@@ -276,7 +276,7 @@ export function ProjectsView({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <Icon name="sliders-horizontal" size={15} />
+                  <Icon name="arrows-down-up" size={15} />
                 </button>
               )}
             />
@@ -305,7 +305,7 @@ export function ProjectsView({
                 onClick={() => onSelectProject(project.id)}
               >
                 <span className="w-10 h-10 rounded-lg bg-surface-2 border border-border-token flex items-center justify-center shrink-0 text-ink-secondary">
-                  <Icon name="book-open" size={18} />
+                  <Icon name="stack" size={18} />
                 </span>
                 <span className="flex flex-col min-w-0">
                   <span className="text-[14px] font-medium text-ink-primary truncate">
@@ -313,7 +313,8 @@ export function ProjectsView({
                   </span>
                   <span className="text-[12px] text-ink-muted truncate mt-0.5 flex items-center gap-1.5">
                     <span>{project.updatedLabel}</span>
-                    <span className="font-mono truncate">{project.folderPath}</span>
+                    <Icon name="folder" size={12} className="shrink-0" />
+                    <span className="truncate">{project.folderPath}</span>
                   </span>
                 </span>
               </button>
@@ -326,7 +327,7 @@ export function ProjectsView({
                 title={project.pinned ? "Unpin project" : "Pin project"}
                 onClick={() => onTogglePinProject(project.id)}
               >
-                <Icon name={project.pinned ? "star-fill" : "star"} size={14} />
+                <Icon name={project.pinned ? "push-pin-fill" : "push-pin"} size={14} />
               </button>
             </div>
           ))}
