@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (30 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (31 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -94,4 +94,8 @@ Requested by the user ("检查所有更多按钮中的菜单"). Every popup in t
 - **Activity panel.** Folder menu (as above plus `Open in ›`), branch menu (Copy branch name | Open in terminal), `Instructions for <folder>` dialog, `Memory` dialog.
 - **Code message actions.** User: Fork from here, Rewind to here, Edit, Copy. Assistant: Copy, Fork from here, Pin as chapter, Ask in side chat.
 
-Not readable, so inferred or left as placeholders: `Sort by` options other than the current value (both sidebars), `Other machines`, `Environments`, `Edit sidebar…`, `Language`, and the editor apps listed under `Open in` (machine-specific, omitted). Actions with no meaning in a demo show a toast.
+Not readable, so inferred or left as placeholders: `Sort by` options other than the current value (both sidebars), `Other machines`, `Environments`, `Language`, and the editor apps listed under `Open in` (machine-specific, omitted). Actions with no meaning in a demo show a toast.
+
+### Correction 2026-12-22 — `Edit sidebar…`
+
+Opened in the local app: an `Edit sidebar` dialog with one checkbox per Code-mode nav item (`Scheduled`, `Plugins`) and `Done`. Checked items are pinned in the sidebar; unchecked ones sit under `More`. Local default: `Plugins` pinned, `Scheduled` under `More`.

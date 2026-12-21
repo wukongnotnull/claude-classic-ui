@@ -8,6 +8,7 @@ import type {
   NavRoute,
   ProjectItem,
 } from "../types";
+import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { MenuTrigger, NestedMenu, type MenuNode, type MenuPlacement } from "./NestedMenu";
 
@@ -43,6 +44,13 @@ interface SidebarProps {
   renameRequest: { id: string; nonce: number } | null;
   onRenameSession: (id: string, nextTitle: string) => void;
 }
+
+// Code-mode nav items the user can pin through "Edit sidebar…"; unpinned ones live under More.
+const CODE_NAV_ITEMS = [
+  { id: "scheduled", label: "Scheduled", icon: "clock", view: "scheduled" },
+  { id: "plugins", label: "Plugins", icon: "plug", view: "plugins" },
+] as const;
+type CodeNavId = (typeof CODE_NAV_ITEMS)[number]["id"];
 
 const ACTIVITY_WINDOWS = ["1d", "3d", "7d", "30d", "All"] as const;
 const RECENTS_DEFAULTS = {
@@ -137,6 +145,8 @@ export function Sidebar({
   const [recentsOpen, setRecentsOpen] = useState(true);
   const [recentsView, setRecentsView] = useState(RECENTS_DEFAULTS);
   const [codeView, setCodeView] = useState(CODE_VIEW_DEFAULTS);
+  const [codeNav, setCodeNav] = useState<Record<CodeNavId, boolean>>({ scheduled: false, plugins: true });
+  const [editSidebarOpen, setEditSidebarOpen] = useState(false);
   const [menuState, setMenuState] = useState<FloatingMenuState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -178,14 +188,11 @@ export function Sidebar({
     [claudeSessions, recentsView.groupBy, groupNames]
   );
 
-  const morePage =
-    route.view === "projects"
-      ? "Projects"
-      : route.view === "artifacts"
-        ? "Artifacts"
-        : route.view === "scheduled" || route.view === "scheduled-new"
-          ? "Scheduled"
-          : null;
+  const codeNavActive = (id: CodeNavId) =>
+    route.mode === "code" &&
+    (id === "plugins" ? route.view === "plugins" : route.view === "scheduled" || route.view === "scheduled-new");
+  // An unpinned page that is open takes over the More row, as in the local app.
+  const morePage = CODE_NAV_ITEMS.find((item) => !codeNav[item.id] && codeNavActive(item.id))?.label ?? null;
 
   const pinnedProjects = useMemo(() => projects.filter((p) => p.pinned), [projects]);
   const pinnedSessions = useMemo(
@@ -943,28 +950,37 @@ export function Sidebar({
                     <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
 
-                  <button
-                    type="button"
-                    className="cds-session-row w-full border-0 text-left"
-                    data-active={
-                      route.mode === "code" && route.view === "plugins" ? "true" : undefined
-                    }
-                    onClick={() => onNavigate({ mode: "code", view: "plugins" })}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon name="plug" size={15} className="shrink-0" />
-                      <span className="truncate">Plugins</span>
-                    </span>
-                  </button>
+                  {CODE_NAV_ITEMS.filter((item) => codeNav[item.id]).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="cds-session-row w-full border-0 text-left"
+                      data-active={codeNavActive(item.id) ? "true" : undefined}
+                      onClick={() => onNavigate({ mode: "code", view: item.view })}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon name={item.icon} size={15} className="shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                    </button>
+                  ))}
 
                   <MenuTrigger
                     label="More navigation items"
                     placement="right-start"
-                    items={[
-                      { id: "scheduled", label: "Scheduled", icon: "clock", onSelect: () => onNavigate({ mode: "code", view: "scheduled" }) },
-                      { type: "separator" },
-                      { id: "edit-sidebar", label: "Edit sidebar…", onSelect: notInPrototype("Editing the sidebar") },
-                    ]}
+                    items={() => {
+                      const hidden = CODE_NAV_ITEMS.filter((item) => !codeNav[item.id]);
+                      return [
+                        ...hidden.map<MenuNode>((item) => ({
+                          id: item.id,
+                          label: item.label,
+                          icon: item.icon,
+                          onSelect: () => onNavigate({ mode: "code", view: item.view }),
+                        })),
+                        ...(hidden.length ? [{ type: "separator" } as MenuNode] : []),
+                        { id: "edit-sidebar", label: "Edit sidebar…", onSelect: () => setEditSidebarOpen(true) },
+                      ];
+                    }}
                     renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                       <button
                         ref={triggerRef}
@@ -1117,6 +1133,48 @@ export function Sidebar({
           />
         )}
       </aside>
+
+      <Dialog
+        open={editSidebarOpen}
+        onClose={() => setEditSidebarOpen(false)}
+        ariaLabel="Edit sidebar"
+        maxWidth={400}
+      >
+        <div className="cds-dialog-header">
+          <h3 className="cds-dialog-title">Edit sidebar</h3>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Close"
+            onClick={() => setEditSidebarOpen(false)}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <div className="cds-dialog-body flex flex-col gap-2.5">
+          {CODE_NAV_ITEMS.map((item) => (
+            <label key={item.id} className="flex items-center gap-3 text-[13.5px] text-ink-primary cursor-pointer">
+              <input
+                type="checkbox"
+                checked={codeNav[item.id]}
+                style={{ accentColor: "var(--cds-text-primary)", width: 16, height: 16 }}
+                onChange={(e) => setCodeNav((prev) => ({ ...prev, [item.id]: e.target.checked }))}
+              />
+              <Icon name={item.icon} size={15} className="text-ink-secondary" />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+        <div className="cds-dialog-footer">
+          <button
+            type="button"
+            className="cds-btn cds-btn--strong cds-btn--sm"
+            onClick={() => setEditSidebarOpen(false)}
+          >
+            Done
+          </button>
+        </div>
+      </Dialog>
 
       {/* Floating menu for a session or pinned project */}
       {menuState && (activeMenuSession || activeMenuProject) && (

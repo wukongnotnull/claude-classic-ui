@@ -456,6 +456,24 @@ check("Menus: Code message actions", async (page) => {
   expectList(await names(page.getByRole("toolbar", { name: "Message actions", exact: true }).last()), ["Copy", "Fork from here", "Pin as chapter", "Ask in side chat"], "assistant actions");
 });
 
+check("Menus: Edit sidebar dialog", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const nav = page.getByRole("navigation", { name: "Navigation" });
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Edit sidebar…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit sidebar" });
+  const scheduled = dialog.getByRole("checkbox", { name: "Scheduled" });
+  const plugins = dialog.getByRole("checkbox", { name: "Plugins" });
+  expect(!(await scheduled.isChecked()) && (await plugins.isChecked()), "default checks are wrong");
+  await scheduled.check();
+  await plugins.uncheck();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await nav.getByRole("button", { name: "Scheduled", exact: true }).waitFor({ timeout: 2000 });
+  expect((await nav.getByRole("button", { name: "Plugins", exact: true }).count()) === 0, "Plugins still pinned in the sidebar");
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  expectList(await rootItems(page), ["Plugins", "Edit sidebar…"], "More after editing");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
