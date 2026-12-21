@@ -10,6 +10,7 @@
     "start:desktop": "npm run build && electron .",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "parity": "node scripts/parity-check.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
