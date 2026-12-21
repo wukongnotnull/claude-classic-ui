@@ -23,6 +23,21 @@ export function ActivityPanel({
 }: ActivityPanelProps) {
   const [envExpanded, setEnvExpanded] = useState(true);
 
+  if (mode === "claude") {
+    return (
+      <aside
+        aria-label="Session activity panel"
+        className="w-[290px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col items-center text-center px-8 pt-16"
+      >
+        <Icon name="shapes" size={44} className="text-ink-secondary mb-4" />
+        <h2 className="text-[14px] font-medium text-ink-primary m-0">Nothing here yet</h2>
+        <p className="text-[13px] text-ink-secondary leading-relaxed mt-1.5 mb-0">
+          Files Claude makes and tools it uses will show up here.
+        </p>
+      </aside>
+    );
+  }
+
   return (
     <aside
       aria-label="Activity panel"
@@ -103,19 +118,6 @@ export function ActivityPanel({
           )}
         </section>
 
-        {mode === "claude" && session && (
-          <section className="pt-3 border-t border-border-token flex flex-col gap-1.5 text-[12.5px] text-ink-secondary">
-            <div className="text-[12px] font-semibold text-ink-primary">Session details</div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Updated</span>
-              <span className="tabular-nums">{session.updatedAt}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-muted">Messages</span>
-              <span className="tabular-nums">{Object.keys(session.nodes).length}</span>
-            </div>
-          </section>
-        )}
       </div>
     </aside>
   );
