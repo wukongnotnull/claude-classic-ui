@@ -529,6 +529,47 @@ check("Side panel: launcher, tabs and menus", async (page) => {
   expect((await page.getByRole("complementary", { name: "Side panel" }).count()) === 0, "panel did not hide");
 });
 
+check("Side panel: shortcuts and resizable divider", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const panel = page.getByRole("complementary", { name: "Side panel" });
+  const shortcuts = { "Meta+Shift+d": "Changes", "Meta+Shift+p": "Browser", "Meta+Shift+f": "Files", "Meta+j": "Terminal", "Meta+;": "Side chat" };
+  for (const [keys, kind] of Object.entries(shortcuts)) {
+    await page.keyboard.press(keys);
+    const tab = panel.getByRole("tab", { name: kind });
+    await tab.waitFor({ timeout: 2000 });
+    expect((await tab.getAttribute("aria-selected")) === "true", `${keys} did not select ${kind}`);
+  }
+  await page.getByRole("button", { name: "Activity panel" }).click();
+  const divider = page.getByRole("separator", { name: /^Resize Chat and/ });
+  const before = await box(panel);
+  const handle = await box(divider);
+  await page.mouse.move(handle.x + handle.width / 2, 400);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 + 120, 400, { steps: 4 });
+  await page.mouse.up();
+  const after = await box(panel);
+  expect(Math.abs(before.width - after.width - 120) <= 4, `panel width ${before.width} -> ${after.width}`);
+  await divider.dblclick();
+  const reset = await box(panel);
+  expect(Math.abs(reset.width - before.width) <= 4, `double-click did not reset (${reset.width})`);
+});
+
+check("Activity panel: Outputs and Changes sections", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const panel = page.getByRole("complementary", { name: "Activity panel" });
+  for (const section of ["Environment", "Outputs", "Changes"]) {
+    const toggle = panel.getByRole("button", { name: section, exact: true });
+    expect((await toggle.getAttribute("aria-expanded")) === "true", `${section} is not expanded`);
+  }
+  await panel.getByRole("button", { name: "Show more" }).click();
+  await panel.getByRole("button", { name: "Show less" }).waitFor();
+  await panel.getByRole("button", { name: "Commit changes" }).waitFor();
+  await panel.getByRole("button", { name: /^Open changes, .* added, .* removed$/ }).click();
+  const side = page.getByRole("complementary", { name: "Side panel" });
+  expect((await side.getByRole("tab", { name: "Changes" }).getAttribute("aria-selected")) === "true", "Open changes did not open the Changes tab");
+  expect((await panel.count()) === 1, "Activity panel should stay next to the side panel");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 
 interface SidePanelProps {
+  /** Kept mounted while hidden so open tabs survive hiding the panel. */
+  hidden: boolean;
+  /** Opens a tab from outside the panel (shortcuts, Activity panel). */
+  request: { kind: SidePanelKind; nonce: number } | null;
   folderName: string;
   branch: string;
   expanded: boolean;
@@ -13,8 +17,10 @@ interface SidePanelProps {
 
 // Side panel from local Claude 19.39161.4: a launcher when no tab is open, then one tab
 // per tool. File names, tasks and diff numbers are demo data.
-const KINDS = ["Changes", "Browser", "Files", "Terminal", "Side chat", "Background tasks"] as const;
-type Kind = (typeof KINDS)[number];
+export const SIDE_PANEL_KINDS = ["Changes", "Browser", "Files", "Terminal", "Side chat", "Background tasks"] as const;
+export type SidePanelKind = (typeof SIDE_PANEL_KINDS)[number];
+type Kind = SidePanelKind;
+const KINDS = SIDE_PANEL_KINDS;
 const KIND_META: Record<Kind, { icon: IconName; shortcut?: string }> = {
   Changes: { icon: "plus-minus", shortcut: "⇧⌘D" },
   Browser: { icon: "globe", shortcut: "⇧⌘P" },
@@ -30,8 +36,8 @@ const CHANGED_FILES = [
   { name: "parity-check.mjs", dir: "scripts", added: 88, removed: 0, isNew: true },
   { name: "README.md", dir: "", added: 6, removed: 2, isNew: false },
 ];
-const ADDED = CHANGED_FILES.reduce((n, f) => n + f.added, 0);
-const REMOVED = CHANGED_FILES.reduce((n, f) => n + f.removed, 0);
+export const CHANGES_ADDED = CHANGED_FILES.reduce((n, f) => n + f.added, 0);
+export const CHANGES_REMOVED = CHANGED_FILES.reduce((n, f) => n + f.removed, 0);
 const FILE_TREE = [
   { name: "scripts", folder: true },
   { name: "src", folder: true },
@@ -48,7 +54,7 @@ const FINISHED_TASKS = [
 const SEP: MenuNode = { type: "separator" };
 const ICON_BTN = "cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon";
 
-function DiffCount({ added, removed }: { added: number; removed: number }) {
+export function DiffCount({ added, removed }: { added: number; removed: number }) {
   return (
     <span className="tabular-nums text-[12.5px] whitespace-nowrap">
       <span className="text-success">+{added.toLocaleString("en-US")}</span>
@@ -68,7 +74,17 @@ function EmptyState({ icon, title, hint, children }: { icon: IconName; title: st
   );
 }
 
-export function SidePanel({ folderName, branch, expanded, onToggleExpanded, onHide, onNotice }: SidePanelProps) {
+export function SidePanel({
+  hidden,
+  request,
+  folderName,
+  branch,
+  expanded,
+  onToggleExpanded,
+  onHide,
+  onNotice,
+}: SidePanelProps) {
+  const [width, setWidth] = useState<number | null>(null);
   const [tabs, setTabs] = useState<Kind[]>([]);
   const [active, setActive] = useState<Kind | null>(null);
   const [scope, setScope] = useState("working tree");
@@ -95,6 +111,23 @@ export function SidePanel({ folderName, branch, expanded, onToggleExpanded, onHi
     setTabs(next);
     if (active === kind) setActive(next[next.length - 1] ?? null);
   };
+  useEffect(() => {
+    if (request) open(request.kind);
+    // Only a new request opens a tab.
+  }, [request]);
+
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const onMove = (ev: PointerEvent) =>
+      setWidth(Math.max(320, Math.min(window.innerWidth - ev.clientX, window.innerWidth - 640)));
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
   const launcherItems = (): MenuNode[] =>
     KINDS.flatMap<MenuNode>((kind) => [
       ...(kind === "Side chat" ? [SEP] : []),
@@ -105,9 +138,22 @@ export function SidePanel({ folderName, branch, expanded, onToggleExpanded, onHi
   return (
     <aside
       aria-label="Side panel"
-      className="border-l border-border-token bg-surface-1 flex flex-col min-w-0"
-      style={{ flex: expanded ? "1 1 100%" : "0 1 66%" }}
+      className="relative border-l border-border-token bg-surface-1 flex-col min-w-0"
+      style={{
+        display: hidden ? "none" : "flex",
+        flex: expanded ? "1 1 100%" : width ? `0 1 ${width}px` : "0 1 66%",
+      }}
     >
+      {!expanded && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={`Resize Chat and ${active ?? "side panel"}`}
+          className="absolute top-0 bottom-0 -left-1 w-2 cursor-col-resize z-10"
+          onPointerDown={startResize}
+          onDoubleClick={() => setWidth(null)}
+        />
+      )}
       <div
         className="flex items-center justify-between gap-2 px-2.5 border-b border-border-token shrink-0 cds-desktop-drag-strip"
         style={{ height: "var(--cds-titlebar-height)" }}
@@ -199,7 +245,7 @@ export function SidePanel({ folderName, branch, expanded, onToggleExpanded, onHi
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon name={KIND_META[kind].icon} size={16} className="shrink-0" />
                   <span className="truncate text-[14px]">{kind}</span>
-                  {kind === "Changes" && <DiffCount added={ADDED} removed={REMOVED} />}
+                  {kind === "Changes" && <DiffCount added={CHANGES_ADDED} removed={CHANGES_REMOVED} />}
                 </span>
                 <span aria-hidden="true" className="text-[11.5px] text-ink-muted">
                   {KIND_META[kind].shortcut}

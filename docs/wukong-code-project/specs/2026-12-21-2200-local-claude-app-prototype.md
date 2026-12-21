@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (32 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (34 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -112,3 +112,12 @@ Requested by the user with three screenshots; each tab was also opened once in t
 - `Terminal`: prompt and input. `Side chat`: `No messages yet` and an `Ask a quick question` composer. `Background tasks`: `Finished N` list with durations and `Clear finished tasks`.
 
 Demo-only behaviour: commands and side-chat replies are canned, folders do not expand, the shortcuts are shown but not bound, and the divider between chat and panel is not draggable. The Claude-mode side panel was not inspected and reuses the same panel.
+
+### Addendum 2026-12-22 — side panel shortcuts, divider, and Activity sections
+
+Approved by the user ("要").
+
+- In a session, ⇧⌘D, ⇧⌘P, ⇧⌘F, ⌘J and ⌘; open the side panel on Changes, Browser, Files, Terminal and Side chat. The hide shortcut was cut off in the screenshot and is not bound.
+- The divider between chat and side panel drags to resize (panel at least 320px, chat area at least 640px minus panels) and resets on double-click. Open tabs survive hiding the panel.
+- Correction: the Activity panel stays visible beside the side panel, as in the local app; the earlier note that it gives way was wrong.
+- The Code-mode Activity panel gains collapsible `Outputs` (file list with `Show more` / `Show less`; a file opens the Files tab) and `Changes` (`Open changes, N added, M removed` opens the Changes tab; `Commit changes`). Section reordering by drag is not implemented.

@@ -3,6 +3,10 @@ import type { AppMode, ChatSession, CodeFolderGroup } from "../types";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
+import { CHANGES_ADDED, CHANGES_REMOVED, DiffCount, type SidePanelKind } from "./SidePanel";
+
+// Demo outputs; the section structure follows local Claude 19.39161.4.
+const OUTPUT_FILES = ["tokens.css", "Sidebar.tsx", "parity-check.mjs", "validation-report.md", "README.md"];
 
 interface ActivityPanelProps {
   mode: AppMode;
@@ -12,6 +16,7 @@ interface ActivityPanelProps {
   onSaveEnvironment: () => void;
   onOpenMemorySettings: () => void;
   onNotice: (message: string) => void;
+  onOpenSidePanel: (kind: SidePanelKind) => void;
 }
 
 export function ActivityPanel({
@@ -22,8 +27,12 @@ export function ActivityPanel({
   onSaveEnvironment,
   onOpenMemorySettings,
   onNotice,
+  onOpenSidePanel,
 }: ActivityPanelProps) {
   const [envExpanded, setEnvExpanded] = useState(true);
+  const [outputsExpanded, setOutputsExpanded] = useState(true);
+  const [changesExpanded, setChangesExpanded] = useState(true);
+  const [showAllOutputs, setShowAllOutputs] = useState(false);
   const [dialog, setDialog] = useState<"instructions" | "memory" | null>(null);
   const [scope, setScope] = useState<"Everyone on this project" | "Only me">("Everyone on this project");
   const [instructions, setInstructions] = useState("");
@@ -173,6 +182,71 @@ export function ActivityPanel({
           )}
         </section>
 
+        <section aria-label="Outputs" className="flex flex-col gap-2 pt-3 border-t border-border-token">
+          <button
+            type="button"
+            className="flex items-center justify-between w-full bg-transparent border-0 p-0 cursor-pointer text-left"
+            aria-expanded={outputsExpanded}
+            onClick={() => setOutputsExpanded((v) => !v)}
+          >
+            <span className="text-[13px] font-semibold text-ink-primary">Outputs</span>
+            <Icon name={outputsExpanded ? "caret-down" : "caret-right"} size={12} className="text-ink-muted" />
+          </button>
+          {outputsExpanded && (
+            <div className="flex flex-col gap-2 pt-1 text-[13px]">
+              {OUTPUT_FILES.slice(0, showAllOutputs ? undefined : 3).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="flex items-center gap-2 min-w-0 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary font-inherit hover:text-ink-secondary"
+                  onClick={() => onOpenSidePanel("Files")}
+                >
+                  <Icon name="file-text" size={15} className="text-ink-secondary shrink-0" />
+                  <span className="truncate">{name}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="self-start bg-transparent border-0 p-0 cursor-pointer text-[12.5px] text-ink-secondary font-inherit hover:text-ink-primary"
+                onClick={() => setShowAllOutputs((v) => !v)}
+              >
+                {showAllOutputs ? "Show less" : "Show more"}
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section aria-label="Changes" className="flex flex-col gap-2 pt-3 border-t border-border-token">
+          <button
+            type="button"
+            className="flex items-center justify-between w-full bg-transparent border-0 p-0 cursor-pointer text-left"
+            aria-expanded={changesExpanded}
+            onClick={() => setChangesExpanded((v) => !v)}
+          >
+            <span className="text-[13px] font-semibold text-ink-primary">Changes</span>
+            <Icon name={changesExpanded ? "caret-down" : "caret-right"} size={12} className="text-ink-muted" />
+          </button>
+          {changesExpanded && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer font-inherit"
+                aria-label={`Open changes, ${CHANGES_ADDED} added, ${CHANGES_REMOVED} removed`}
+                onClick={() => onOpenSidePanel("Changes")}
+              >
+                <Icon name="plus-minus" size={15} className="text-ink-secondary" />
+                <DiffCount added={CHANGES_ADDED} removed={CHANGES_REMOVED} />
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn--secondary cds-btn--xs"
+                onClick={() => onNotice("Committing is not part of this prototype")}
+              >
+                Commit changes
+              </button>
+            </div>
+          )}
+        </section>
       </div>
 
       <Dialog

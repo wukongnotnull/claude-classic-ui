@@ -14,7 +14,7 @@ import { RecentsView } from "./components/RecentsView";
 import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
-import { SidePanel } from "./components/SidePanel";
+import { SidePanel, type SidePanelKind } from "./components/SidePanel";
 import { Sidebar } from "./components/Sidebar";
 import { buildProjectMenu, buildSessionMenu, type SessionMenuContext } from "./utils/sessionMenu";
 import {
@@ -100,6 +100,11 @@ export default function App() {
   const [activityPanelOpen, setActivityPanelOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [sidePanelExpanded, setSidePanelExpanded] = useState(false);
+  const [sidePanelRequest, setSidePanelRequest] = useState<{ kind: SidePanelKind; nonce: number } | null>(null);
+  const openSidePanelTab = useCallback((kind: SidePanelKind) => {
+    setSidePanelOpen(true);
+    setSidePanelRequest({ kind, nonce: Date.now() });
+  }, []);
   const [savedEnvs, setSavedEnvs] = useState<Record<string, boolean>>({});
 
   // Composer state
@@ -246,6 +251,16 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const key = e.key.toLowerCase();
+      // Side panel tabs, as listed in the local app's New tab menu.
+      const inSession = route.view === "chat" || route.view === "session";
+      const tab: SidePanelKind | undefined = e.shiftKey
+        ? ({ d: "Changes", p: "Browser", f: "Files" } as const)[key as "d" | "p" | "f"]
+        : ({ j: "Terminal", ";": "Side chat" } as const)[key as "j" | ";"];
+      if (tab && inSession) {
+        e.preventDefault();
+        openSidePanelTab(tab);
+        return;
+      }
       if (key === "k") {
         e.preventDefault();
         setSearchInitialTab("all");
@@ -260,7 +275,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, navigate]);
+  }, [mode, navigate, route.view, openSidePanelTab]);
 
   const activeSession = useMemo(() => {
     if (route.mode === "claude" && route.view === "chat") {
@@ -825,7 +840,11 @@ export default function App() {
       <main className="flex-1 min-w-0 flex bg-surface-1 overflow-hidden">
         <div
           className="flex-1 min-w-0 flex-col overflow-hidden"
-          style={{ display: sidePanelShown && sidePanelExpanded ? "none" : "flex", minWidth: 320 }}
+          style={{
+            display: sidePanelShown && sidePanelExpanded ? "none" : "flex",
+            // Keep the chat readable when the Activity and side panels are both open.
+            minWidth: 320 + (isSessionView && activityPanelOpen ? 290 : 0),
+          }}
         >
         {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
         <header
@@ -1220,7 +1239,7 @@ export default function App() {
           </div>
 
           {/* Right Activity panel (shown in Code mode by default, toggleable in any session) */}
-          {isSessionView && activityPanelOpen && !sidePanelShown && (
+          {isSessionView && activityPanelOpen && (
             <ActivityPanel
               mode={mode}
               session={activeSession ?? undefined}
@@ -1236,6 +1255,7 @@ export default function App() {
                 setSettingsOpen(true);
               }}
               onNotice={showToast}
+              onOpenSidePanel={openSidePanelTab}
             />
           )}
 
@@ -1243,8 +1263,10 @@ export default function App() {
         </div>
         </div>
 
-        {sidePanelShown && (
+        {isSessionView && (
           <SidePanel
+            hidden={!sidePanelOpen}
+            request={sidePanelRequest}
             folderName={activeFolder?.name ?? "workspace"}
             branch={activeSession?.branch ?? activeFolder?.branch ?? "main"}
             expanded={sidePanelExpanded}
