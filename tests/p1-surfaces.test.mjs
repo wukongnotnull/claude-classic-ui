@@ -27,6 +27,8 @@ async function open(t, viewport = { width: 1360, height: 860 }) {
   page.setDefaultTimeout(4000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  // Hermetic: web fonts are optional, so the page must work with the network blocked
+  await page.route(/^https?:/, (route) => route.abort());
   await page.goto(PREVIEW);
   t.after(async () => {
     await page.close();

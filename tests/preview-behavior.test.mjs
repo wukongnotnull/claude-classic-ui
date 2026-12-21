@@ -29,6 +29,8 @@ async function open(t, { webkitVendor = false } = {}) {
   if (webkitVendor) {
     await page.addInitScript(() => Object.defineProperty(navigator, "vendor", { get: () => "Apple Computer, Inc." }));
   }
+  // Hermetic: web fonts are optional, so the page must work with the network blocked
+  await page.route(/^https?:/, (route) => route.abort());
   await page.goto(PREVIEW);
   t.after(async () => {
     await page.close();

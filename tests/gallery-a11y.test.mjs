@@ -28,6 +28,8 @@ async function open(t) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  // Hermetic: web fonts are optional, so the page must work with the network blocked
+  await page.route(/^https?:/, (route) => route.abort());
   await page.goto(pathToFileURL(GALLERY_PATH).href);
   t.after(async () => {
     await page.close();
