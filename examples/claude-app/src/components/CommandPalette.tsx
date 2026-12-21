@@ -207,7 +207,7 @@ export function CommandPalette({
       onClose={onClose}
       ariaLabel="Search"
       alignTop
-      maxWidth={640}
+      maxWidth={672}
       className="cds-command"
       initialFocusRef={inputRef}
     >
@@ -262,7 +262,12 @@ export function CommandPalette({
       </div>
 
       {/* Results listbox */}
-      <div className="cds-command-list" role="listbox" aria-label="Command palette options">
+      <div
+        className="cds-command-list"
+        style={{ height: "min(440px, calc(100dvh - 300px))", maxHeight: "none" }}
+        role="listbox"
+        aria-label="Command palette options"
+      >
         {rows.length === 0 ? (
           <div className="cds-empty-state py-10">
             <Icon name="magnifying-glass" size={24} className="text-ink-muted" />
@@ -283,7 +288,7 @@ export function CommandPalette({
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      className="cds-session-row w-full border-0 bg-transparent text-left"
+                      className="cds-session-row w-full border-0 text-left"
                       onMouseEnter={() => setSelectedIndex(idx)}
                       onClick={row.onSelect}
                     >
@@ -304,6 +309,7 @@ export function CommandPalette({
                             {row.badge}
                           </span>
                         )}
+                        {selected && <Icon name="dots-three" size={15} className="text-ink-secondary" />}
                         {selected && (
                           <kbd className="px-1.5 py-0.5 rounded bg-ink-primary text-surface-1 text-[10.5px] font-mono">
                             ↵
@@ -328,7 +334,7 @@ export function CommandPalette({
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      className="cds-session-row w-full border-0 bg-transparent text-left"
+                      className="cds-session-row w-full border-0 text-left"
                       onMouseEnter={() => setSelectedIndex(idx)}
                       onClick={row.onSelect}
                     >

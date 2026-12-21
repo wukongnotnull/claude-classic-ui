@@ -150,6 +150,16 @@ check("P1 page header position", async (page) => {
   }
 });
 
+check("P1 command palette size and selection", async (page) => {
+  await page.keyboard.press("Meta+k");
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  const size = await box(dialog);
+  expect(Math.round(size.width) === 672, `palette width ${size.width}`);
+  expect(size.height > 540 && size.height < 600, `palette height ${size.height}`);
+  const bg = await dialog.locator('[role="option"][aria-selected="true"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg !== "rgba(0, 0, 0, 0)", "selected row has no background");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
