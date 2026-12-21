@@ -137,11 +137,11 @@ export function SettingsModal({
         open={open}
         onClose={onClose}
         ariaLabel="Settings"
-        maxWidth={840}
+        maxWidth={1024}
       >
         <div
           className="flex flex-col"
-          style={{ height: "min(640px, calc(100dvh - 64px))" }}
+          style={{ height: "min(696px, calc(100dvh - 90px))" }}
         >
           {/* Top header */}
           <div className="cds-dialog-header py-3.5 px-5">
@@ -217,17 +217,25 @@ export function SettingsModal({
                     title="Theme"
                     control={
                       <div className="cds-segmented" role="radiogroup" aria-label="Theme">
-                        {(["system", "light", "dark"] as ThemePreference[]).map((t) => (
+                        {(
+                          [
+                            { id: "system", icon: "desktop" },
+                            { id: "light", icon: "sun" },
+                            { id: "dark", icon: "moon" },
+                          ] as { id: ThemePreference; icon: IconName }[]
+                        ).map((t) => (
                           <button
-                            key={t}
+                            key={t.id}
                             type="button"
                             role="radio"
-                            aria-checked={settings.theme === t}
-                            aria-selected={settings.theme === t}
-                            className={`cds-segmented__btn capitalize ${settings.theme === t ? "active" : ""}`}
-                            onClick={() => onUpdate("theme", t)}
+                            aria-checked={settings.theme === t.id}
+                            aria-selected={settings.theme === t.id}
+                            aria-label={t.id[0].toUpperCase() + t.id.slice(1)}
+                            title={t.id[0].toUpperCase() + t.id.slice(1)}
+                            className={`cds-segmented__btn px-2 ${settings.theme === t.id ? "active" : ""}`}
+                            onClick={() => onUpdate("theme", t.id)}
                           >
-                            {t}
+                            <Icon name={t.icon} size={15} />
                           </button>
                         ))}
                       </div>
@@ -280,6 +288,7 @@ export function SettingsModal({
                         ariaLabel="Transcript width"
                         value={settings.transcriptWidth}
                         options={["narrow", "wide"] as readonly TranscriptWidth[]}
+                        formatLabel={(v) => (v === "narrow" ? "Narrow" : "Wide")}
                         onChange={(v) => onUpdate("transcriptWidth", v)}
                       />
                     }

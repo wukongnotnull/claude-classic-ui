@@ -121,6 +121,7 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
           <div className="flex items-center gap-2">
             <SelectControl
               ariaLabel="Frequency"
+              filled
               value={frequency}
               options={FREQUENCIES}
               onChange={setFrequency}

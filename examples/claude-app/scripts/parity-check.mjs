@@ -129,6 +129,16 @@ check("P1 reply composers are single-line", async (page) => {
   expect(Math.round(code.height) === 40, `code composer height ${code.height}`);
 });
 
+check("P1 Settings dialog size and controls", async (page) => {
+  const dialog = await openSettings(page);
+  const size = await box(dialog);
+  expect(Math.round(size.width) === 1024 && Math.round(size.height) === 696, `dialog ${size.width}x${size.height}`);
+  await dialog.getByRole("button", { name: "Appearance", exact: true }).click();
+  for (const theme of ["System", "Light", "Dark"]) await dialog.getByRole("radio", { name: theme, exact: true }).waitFor();
+  const bg = await dialog.getByRole("button", { name: "Zoom", exact: true }).evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg === "rgba(0, 0, 0, 0)", `select background ${bg}`);
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

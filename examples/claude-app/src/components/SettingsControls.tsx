@@ -14,10 +14,10 @@ export function SettingRow({
   control: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3.5 border-b border-border-token last:border-b-0">
+    <div className="flex items-center justify-between gap-4 py-3 border-b border-border-token last:border-b-0">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="text-[13.5px] font-medium text-ink-primary">{title}</span>
+          <span className="text-[13.5px] text-ink-primary">{title}</span>
           {badge && (
             <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-0 border border-border-token text-ink-muted">
               {badge}
@@ -74,11 +74,15 @@ export function SelectControl<T extends string>({
   value,
   options,
   ariaLabel,
+  filled,
+  formatLabel = (v) => v,
   onChange,
 }: {
   value: T;
   options: readonly T[];
   ariaLabel: string;
+  filled?: boolean;
+  formatLabel?: (v: T) => string;
   onChange: (v: T) => void;
 }) {
   return (
@@ -87,19 +91,19 @@ export function SelectControl<T extends string>({
       alignRight
       dropDown
       selectedValue={value}
-      options={options.map((opt) => ({ value: opt, label: opt }))}
+      options={options.map((opt) => ({ value: opt, label: formatLabel(opt) }))}
       onSelect={onChange}
       renderTrigger={({ toggle, triggerRef, ariaProps }) => (
         <button
           ref={triggerRef}
           type="button"
-          className="cds-btn cds-btn--secondary cds-btn--sm justify-between"
-          style={{ minWidth: 148, height: 30, fontSize: 12.5 }}
+          className={`cds-btn cds-btn--sm ${filled ? "cds-btn--secondary" : "cds-btn--ghost"}`}
+          style={{ height: 30, fontSize: 13 }}
           aria-label={ariaLabel}
           onClick={toggle}
           {...ariaProps}
         >
-          <span className="truncate">{value}</span>
+          <span className="truncate">{formatLabel(value)}</span>
           <Icon name="caret-down" size={12} className="text-ink-muted shrink-0" />
         </button>
       )}
