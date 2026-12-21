@@ -18,3 +18,20 @@
     transition: background-color 200ms ease, color 200ms ease;
   }
 }
+
+/* Prototype-only proportions observed in local Claude 19.39161.4 (spec addendum,
+   second parity pass). Skill tokens stay untouched. */
+@layer components {
+  .cds-app-shell {
+    --cds-sidebar-row-height: 34px;
+  }
+  .cds-nav-hint {
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+  .cds-session-row:hover .cds-nav-hint,
+  .cds-session-row:focus-visible .cds-nav-hint,
+  .cds-session-row[data-active="true"] .cds-nav-hint {
+    opacity: 1;
+  }
+}

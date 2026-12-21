@@ -18,6 +18,7 @@ interface PopoverMenuProps<T extends string = string> {
   onSelect: (value: T) => void;
   alignRight?: boolean;
   dropDown?: boolean;
+  block?: boolean;
   renderTrigger: (props: {
     open: boolean;
     toggle: () => void;
@@ -37,6 +38,7 @@ export function PopoverMenu<T extends string = string>({
   onSelect,
   alignRight = false,
   dropDown = false,
+  block = false,
   renderTrigger,
 }: PopoverMenuProps<T>) {
   const [open, setOpen] = useState(false);
@@ -111,7 +113,7 @@ export function PopoverMenu<T extends string = string>({
     .join(" ");
 
   return (
-    <div className="cds-popover-wrap" ref={wrapRef}>
+    <div className={`cds-popover-wrap${block ? " flex w-full" : ""}`} ref={wrapRef}>
       {renderTrigger({
         open,
         toggle: () => setOpen((prev) => !prev),

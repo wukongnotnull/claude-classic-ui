@@ -326,7 +326,7 @@ export function Sidebar({
                       <Icon name="plus" size={15} className="shrink-0" />
                       <span className="truncate">New</span>
                     </span>
-                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
+                    <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
                   </button>
 
                   <button
@@ -338,7 +338,7 @@ export function Sidebar({
                       <Icon name="magnifying-glass" size={15} className="shrink-0" />
                       <span className="truncate">Search</span>
                     </span>
-                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
+                    <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
 
                   <div
@@ -667,7 +667,7 @@ export function Sidebar({
                       <Icon name="plus" size={15} className="shrink-0" />
                       <span className="truncate">New</span>
                     </span>
-                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
+                    <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
                   </button>
 
                   <button
@@ -679,7 +679,7 @@ export function Sidebar({
                       <Icon name="magnifying-glass" size={15} className="shrink-0" />
                       <span className="truncate">Search</span>
                     </span>
-                    <span aria-hidden="true" className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
+                    <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
 
                   <button
@@ -835,6 +835,7 @@ export function Sidebar({
             <PopoverMenu<"settings" | "appearance" | "code" | "theme">
               menuLabel="Account menu"
               mode="action"
+              block
               options={[
                 {
                   value: "settings",
@@ -904,7 +905,7 @@ export function Sidebar({
             aria-label="Resize sidebar"
             className="absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize"
             onPointerDown={handleResizePointerDown}
-            onDoubleClick={() => onWidthChange(288)}
+            onDoubleClick={() => onWidthChange(320)}
           />
         )}
       </aside>

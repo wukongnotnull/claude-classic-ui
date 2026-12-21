@@ -103,6 +103,24 @@ check("P0-5 Claude mode Activity panel empty state", async (page) => {
   await page.getByText("Files Claude makes and tools it uses will show up here.").waitFor();
 });
 
+const box = async (locator) => (await locator.first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+
+check("P1 sidebar proportions", async (page) => {
+  const aside = await box(page.locator("aside.cds-sidebar"));
+  expect(Math.round(aside.width) === 320, `sidebar width ${aside.width}`);
+  const nav = page.getByRole("navigation", { name: "Navigation" });
+  const row = await box(nav.getByRole("button", { name: "Artifacts", exact: true }));
+  expect(Math.round(row.height) === 34, `nav row height ${row.height}`);
+  await page.mouse.move(800, 600);
+  const hint = nav.getByText("⌘K");
+  expect((await hint.evaluate((el) => getComputedStyle(el).opacity)) === "0", "⌘K hint visible while idle");
+  await nav.getByRole("button", { name: "Search", exact: true }).hover();
+  await page.waitForTimeout(200);
+  expect((await hint.evaluate((el) => getComputedStyle(el).opacity)) === "1", "⌘K hint hidden on hover");
+  const account = await box(page.getByRole("button", { name: "Alex", exact: true }));
+  expect(account.width > 280, `account row width ${account.width}`);
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

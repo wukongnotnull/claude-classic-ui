@@ -79,7 +79,7 @@ export default function App() {
   const [plugins, setPlugins] = useState<PluginItem[]>([]);
 
   // Layout & panels
-  const [sidebarWidth, setSidebarWidth] = useState(272);
+  const [sidebarWidth, setSidebarWidth] = useState(320);
   const [manualCollapsed, setManualCollapsed] = useState(false);
   const [narrowCollapsed, setNarrowCollapsed] = useState(() =>
     typeof window !== "undefined"
