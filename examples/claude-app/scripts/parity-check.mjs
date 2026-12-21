@@ -139,6 +139,17 @@ check("P1 Settings dialog size and controls", async (page) => {
   expect(bg === "rgba(0, 0, 0, 0)", `select background ${bg}`);
 });
 
+check("P1 page header position", async (page) => {
+  const nav = page.getByRole("navigation", { name: "Navigation" });
+  for (const name of ["Projects", "Artifacts", "Scheduled", "Plugins"]) {
+    await nav.getByRole("button", { name, exact: true }).click();
+    const h = await box(page.getByRole("main").getByRole("heading", { level: 1 }));
+    expect(Math.round(h.x) === 352, `${name}: title x ${h.x}`);
+    const center = h.y + h.height / 2;
+    expect(Math.abs(center - 72) <= 4, `${name}: title centre y ${center}`);
+  }
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

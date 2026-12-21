@@ -65,20 +65,20 @@ export function ScheduledView({
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-10 py-8">
-      <div className="max-w-[920px] mx-auto">
+    <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
+      <div>
         <h1 className="font-prose text-[26px] font-medium text-ink-primary mt-0 mb-5">
           Scheduled tasks
         </h1>
 
         {/* Sub-header tabs & toolbar matching local Claude 19.39161.4 */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-border-token mb-7">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
           <div role="tablist" aria-label="Scheduled tasks view" className="flex items-center gap-5">
             <button
               type="button"
               role="tab"
               aria-selected={tab === "yours"}
-              className={`bg-transparent border-0 pb-1.5 -mb-3.5 text-[14px] cursor-pointer transition-colors ${
+              className={`bg-transparent border-0 pb-1.5 text-[14px] cursor-pointer transition-colors ${
                 tab === "yours"
                   ? "text-ink-primary font-medium border-b-2 border-ink-primary"
                   : "text-ink-muted hover:text-ink-primary"
@@ -96,7 +96,7 @@ export function ScheduledView({
               type="button"
               role="tab"
               aria-selected={tab === "templates"}
-              className={`bg-transparent border-0 pb-1.5 -mb-3.5 text-[14px] cursor-pointer transition-colors ${
+              className={`bg-transparent border-0 pb-1.5 text-[14px] cursor-pointer transition-colors ${
                 tab === "templates"
                   ? "text-ink-primary font-medium"
                   : "text-ink-muted hover:text-ink-primary"

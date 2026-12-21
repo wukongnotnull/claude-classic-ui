@@ -25,8 +25,8 @@ export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
   }, [plugins, query, typeFilter]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-10 py-8">
-      <div className="max-w-[920px] mx-auto">
+    <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
+      <div>
         <h1 className="font-prose text-[26px] font-medium text-ink-primary mt-0 mb-5">
           Plugins
         </h1>

@@ -222,8 +222,8 @@ export function ProjectsView({
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-10 py-8">
-      <div className="max-w-[920px] mx-auto">
+    <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
+      <div>
         {/* Header matching local Claude 19.39161.4 Projects page */}
         <div className="flex items-center justify-between gap-4 mb-7">
           <h1 className="font-prose text-[26px] font-medium text-ink-primary m-0">

@@ -709,7 +709,11 @@ export default function App() {
       {/* Primary pane */}
       <main className="flex-1 min-w-0 flex flex-col bg-surface-1 overflow-hidden">
         {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
-        <header className="cds-chat-header cds-desktop-drag-strip">
+        <header
+          className={`cds-chat-header cds-desktop-drag-strip ${
+            isSessionView || route.view === "scheduled-new" ? "border-b border-border-token" : ""
+          }`}
+        >
           <div className="cds-chat-header-left">
             {sidebarCollapsed && (
               <>
