@@ -1313,7 +1313,7 @@
       const tile = document.createElement('div');
       tile.className = 'cds-attachment-tile';
       tile.innerHTML = `
-        <button class="cds-attachment-remove" aria-label="Remove">×</button>
+        <button class="cds-attachment-remove" aria-label="Remove">${icon("x", 10)}</button>
         <span style="font-family:var(--cds-font-mono); font-size:10px; font-weight:600; color:var(--cds-clay);">${f.kind}</span>
         <div>
           <div class="cds-mid-truncate"><span class="cds-mid-truncate__stem">${f.stem}</span><span class="cds-mid-truncate__ext">${f.ext}</span></div>

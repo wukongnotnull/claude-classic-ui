@@ -279,8 +279,6 @@ function verifySelf() {
   const previewPath = path.join(SKILL_ROOT, "assets/preview/design-system-preview.html");
   if (fs.existsSync(previewPath)) {
     const html = fs.readFileSync(previewPath, "utf8");
-    errors.push(...previewStyleProblems("assets/preview/design-system-preview.html", html));
-    errors.push(...iconGlyphProblems("assets/preview/design-system-preview.html", html));
     for (const cssName of ["claude-classic.css", "claude-classic-prose.css", "claude-classic-components.css"]) {
       if (!html.includes(`../tokens/${cssName}`)) {
         errors.push(`Preview HTML missing link to ../tokens/${cssName}`);
@@ -298,6 +296,15 @@ function verifySelf() {
     errors.push("Missing assets/preview/design-system-preview.html");
   }
 
+  for (const page of ["design-system-preview.html", "component-gallery.html"]) {
+    const rel = `assets/preview/${page}`;
+    if (!fs.existsSync(path.join(SKILL_ROOT, rel))) {
+      errors.push(`Missing ${rel}`);
+      continue;
+    }
+    const pageHtml = fs.readFileSync(path.join(SKILL_ROOT, rel), "utf8");
+    errors.push(...previewStyleProblems(rel, pageHtml), ...iconGlyphProblems(rel, pageHtml), ...auditContent(rel, pageHtml.replace(/<style[\s\S]*?<\/style>/g, "")).issues);
+  }
   try {
     errors.push(...checkIconSprites(SKILL_ROOT));
   } catch (err) {

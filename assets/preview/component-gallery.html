@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="light" data-font="default" data-platform="web" data-window-active="true">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>claude-classic-ui · 组件画廊</title>
+  <link rel="stylesheet" href="../tokens/claude-classic.css" />
+  <link rel="stylesheet" href="../tokens/claude-classic-prose.css" />
+  <link rel="stylesheet" href="../tokens/claude-classic-components.css" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; font-family: var(--cds-font-sans); background: var(--cds-surface-0); color: var(--cds-text-primary); -webkit-font-smoothing: antialiased; }
+    .gallery-bar { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; background: var(--cds-surface-0); border-bottom: var(--cds-ring-hairline) solid var(--cds-border); font-size: 13px; }
+    .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .gallery-panel { background: var(--cds-surface-1); color: var(--cds-text-primary); padding: 24px 28px 80px; min-width: 0; }
+    .gallery-panel-label { font-family: var(--cds-font-mono); font-size: 11px; color: var(--cds-text-muted); margin-bottom: 12px; }
+    .gallery-section { padding: 20px 0; border-bottom: var(--cds-ring-hairline) solid var(--cds-border); }
+    .gallery-title { font-family: var(--cds-font-serif); font-size: 20px; font-weight: 400; margin: 0 0 4px; }
+    .gallery-note { margin: 0 0 14px; font-size: 12.5px; line-height: 1.5; color: var(--cds-text-secondary); }
+    .gallery-note code { font-family: var(--cds-font-mono); font-size: 11.5px; }
+    .gallery-stage { position: relative; }
+    .gallery-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .gallery-cap { font-family: var(--cds-font-mono); font-size: 11px; color: var(--cds-text-muted); margin-right: 8px; }
+    .gallery-sidebar-frame { height: 330px; width: 288px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
+    .gallery-split { height: 190px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
+    @media (max-width: 1100px) { .gallery-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <!-- cds-icons:start -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <symbol id="ph-arrow-clockwise" viewBox="0 0 256 256"><path d="M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z"/></symbol>
+      <symbol id="ph-arrow-square-out" viewBox="0 0 256 256"><path d="M224,104a8,8,0,0,1-16,0V59.32l-66.33,66.34a8,8,0,0,1-11.32-11.32L196.68,48H152a8,8,0,0,1,0-16h64a8,8,0,0,1,8,8Zm-40,24a8,8,0,0,0-8,8v72H48V80h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V136A8,8,0,0,0,184,128Z"/></symbol>
+      <symbol id="ph-arrow-up" viewBox="0 0 256 256"><path d="M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z"/></symbol>
+      <symbol id="ph-book-open" viewBox="0 0 256 256"><path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"/></symbol>
+      <symbol id="ph-caret-down" viewBox="0 0 256 256"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+      <symbol id="ph-caret-left" viewBox="0 0 256 256"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></symbol>
+      <symbol id="ph-caret-right" viewBox="0 0 256 256"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></symbol>
+      <symbol id="ph-chat-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z"/></symbol>
+      <symbol id="ph-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+      <symbol id="ph-clock" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol>
+      <symbol id="ph-code" viewBox="0 0 256 256"><path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z"/></symbol>
+      <symbol id="ph-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+      <symbol id="ph-cube" viewBox="0 0 256 256"><path d="M223.68,66.15,135.68,18h0a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32h0l80.34,44L128,120,47.66,76ZM40,90l80,43.78v85.79L40,175.82Zm96,129.57V133.82L216,90v85.78Z"/></symbol>
+      <symbol id="ph-dots-three" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></symbol>
+      <symbol id="ph-download-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></symbol>
+      <symbol id="ph-eye" viewBox="0 0 256 256"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></symbol>
+      <symbol id="ph-file-text" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/></symbol>
+      <symbol id="ph-gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></symbol>
+      <symbol id="ph-image" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/></symbol>
+      <symbol id="ph-info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></symbol>
+      <symbol id="ph-link" viewBox="0 0 256 256"><path d="M240,88.23a54.43,54.43,0,0,1-16,37L189.25,160a54.27,54.27,0,0,1-38.63,16h-.05A54.63,54.63,0,0,1,96,119.84a8,8,0,0,1,16,.45A38.62,38.62,0,0,0,150.58,160h0a38.39,38.39,0,0,0,27.31-11.31l34.75-34.75a38.63,38.63,0,0,0-54.63-54.63l-11,11A8,8,0,0,1,135.7,59l11-11A54.65,54.65,0,0,1,224,48,54.86,54.86,0,0,1,240,88.23ZM109,185.66l-11,11A38.41,38.41,0,0,1,70.6,208h0a38.63,38.63,0,0,1-27.29-65.94L78,107.31A38.63,38.63,0,0,1,144,135.71a8,8,0,0,0,16,.45A54.86,54.86,0,0,0,144,96a54.65,54.65,0,0,0-77.27,0L32,130.75A54.62,54.62,0,0,0,70.56,224h0a54.28,54.28,0,0,0,38.64-16l11-11A8,8,0,0,0,109,185.66Z"/></symbol>
+      <symbol id="ph-lock" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"/></symbol>
+      <symbol id="ph-magnifying-glass" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol>
+      <symbol id="ph-paperclip" viewBox="0 0 256 256"><path d="M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159L154.3,74.38A8,8,0,1,1,165.7,85.6L82.39,170.31a8,8,0,1,0,11.27,11.36L192.93,81A24,24,0,1,0,159,47L59.76,147.68a40,40,0,1,0,56.53,56.62l82.06-82A8,8,0,0,1,209.66,122.34Z"/></symbol>
+      <symbol id="ph-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+      <symbol id="ph-plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+      <symbol id="ph-question" viewBox="0 0 256 256"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></symbol>
+      <symbol id="ph-share-network" viewBox="0 0 256 256"><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></symbol>
+      <symbol id="ph-sidebar-simple" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></symbol>
+      <symbol id="ph-sign-out" viewBox="0 0 256 256"><path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"/></symbol>
+      <symbol id="ph-sliders-horizontal" viewBox="0 0 256 256"><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/></symbol>
+      <symbol id="ph-sparkle" viewBox="0 0 256 256"><path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"/></symbol>
+      <symbol id="ph-squares-four" viewBox="0 0 256 256"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z"/></symbol>
+      <symbol id="ph-star-fill" viewBox="0 0 256 256"><path d="M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z"/></symbol>
+      <symbol id="ph-stop-fill" viewBox="0 0 256 256"><path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z"/></symbol>
+      <symbol id="ph-thumbs-down" viewBox="0 0 256 256"><path d="M239.82,157l-12-96A24,24,0,0,0,204,40H32A16,16,0,0,0,16,56v88a16,16,0,0,0,16,16H75.06l37.78,75.58A8,8,0,0,0,120,240a40,40,0,0,0,40-40V184h56a24,24,0,0,0,23.82-27ZM72,144H32V56H72Zm150,21.29a7.88,7.88,0,0,1-6,2.71H152a8,8,0,0,0-8,8v24a24,24,0,0,1-19.29,23.54L88,150.11V56H204a8,8,0,0,1,7.94,7l12,96A7.87,7.87,0,0,1,222,165.29Z"/></symbol>
+      <symbol id="ph-thumbs-up" viewBox="0 0 256 256"><path d="M234,80.12A24,24,0,0,0,216,72H160V56a40,40,0,0,0-40-40,8,8,0,0,0-7.16,4.42L75.06,96H32a16,16,0,0,0-16,16v88a16,16,0,0,0,16,16H204a24,24,0,0,0,23.82-21l12-96A24,24,0,0,0,234,80.12ZM32,112H72v88H32ZM223.94,97l-12,96a8,8,0,0,1-7.94,7H88V105.89l36.71-73.43A24,24,0,0,1,144,56V80a8,8,0,0,0,8,8h64a8,8,0,0,1,7.94,9Z"/></symbol>
+      <symbol id="ph-trash" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"/></symbol>
+      <symbol id="ph-user" viewBox="0 0 256 256"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></symbol>
+      <symbol id="ph-warning" viewBox="0 0 256 256"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></symbol>
+      <symbol id="ph-x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+    </defs>
+  </svg>
+  <!-- cds-icons:end -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true"><defs>
+      <symbol id="claude-classic-spark" viewBox="0 0 32 32">
+        <g fill="currentColor">
+          <rect x="14.9" y="2.2" width="2.2" height="10.2" rx="1.1" />
+          <rect x="14.9" y="19.6" width="2.2" height="10.2" rx="1.1" />
+          <rect x="2.2" y="14.9" width="10.2" height="2.2" rx="1.1" />
+          <rect x="19.6" y="14.9" width="10.2" height="2.2" rx="1.1" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(30 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(30 16 16)" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(60 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(60 16 16)" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(120 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(120 16 16)" />
+          <rect x="14.95" y="3.2" width="2.1" height="9.4" rx="1.05" transform="rotate(150 16 16)" />
+          <rect x="14.95" y="19.4" width="2.1" height="9.4" rx="1.05" transform="rotate(150 16 16)" />
+          <circle cx="16" cy="16" r="2.8" />
+        </g>
+      </symbol>
+  </defs></svg>
+
+  <div class="gallery-bar">
+    <strong>claude-classic-ui · 组件画廊</strong>
+    <span style="color:var(--cds-text-secondary);">每个组件同时呈现浅色与深色；悬停与键盘聚焦态请直接操作。Tab 键可验证蓝色焦点环。</span>
+    <a class="cds-btn cds-btn--sm cds-btn--secondary" href="./design-system-preview.html" style="text-decoration:none;">场景预览</a>
+  </div>
+
+  <template id="galleryTemplate">
+      <section class="gallery-section" data-component="button">
+        <h3 class="gallery-title">Button</h3>
+        <p class="gallery-note"><code>.cds-btn</code> · 五档尺寸 × 四种变体。容器内的 Secondary / Ghost 一律无边框。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row">
+            <button class="cds-btn cds-btn--xxs cds-btn--ghost">XXS 20</button>
+            <button class="cds-btn cds-btn--xs cds-btn--ghost">XS 24</button>
+            <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish">SM 28</button>
+            <button class="cds-btn cds-btn--secondary cds-btn-squish">MD 32</button>
+            <button class="cds-btn cds-btn--lg cds-btn--primary cds-btn-squish">LG 40 Brand</button>
+          </div>
+          <div class="gallery-row">
+            <button class="cds-btn cds-btn--primary cds-btn-squish">Primary</button>
+            <button class="cds-btn cds-btn--secondary cds-btn-squish">Secondary</button>
+            <button class="cds-btn cds-btn--ghost cds-btn-squish">Ghost</button>
+            <button class="cds-btn cds-btn--danger cds-btn-squish">Danger</button>
+            <button class="cds-btn cds-btn--secondary" disabled>Disabled</button>
+            <button class="cds-btn cds-btn--icon cds-btn--ghost" aria-label="Search"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg></button>
+            <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" aria-label="More"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-dots-three" /></svg></button>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="segmented">
+        <h3 class="gallery-title">Segmented control</h3>
+        <p class="gallery-note"><code>.cds-segmented</code> · 选中项用 <code>.active</code> 与 <code>aria-pressed</code>。</p>
+        <div class="gallery-stage">
+          <div class="cds-segmented" data-demo="segmented">
+            <button class="cds-segmented__btn active" aria-pressed="true">Preview</button>
+            <button class="cds-segmented__btn" aria-pressed="false">Code</button>
+            <button class="cds-segmented__btn" aria-pressed="false">Diff</button>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="icon">
+        <h3 class="gallery-title">Icon</h3>
+        <p class="gallery-note"><code>.cds-icon</code> · Phosphor regular，256 网格，继承文字颜色。<code>.cds-icon-inline</code> / <code>.cds-icon-inline-sm</code> 用于与文字基线对齐的原始 SVG。</p>
+        <div class="gallery-stage"><div class="gallery-row" style="color:var(--cds-text-secondary);"><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-gear" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-sidebar-simple" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-plus" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-x" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-check" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-caret-down" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-caret-left" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-caret-right" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-copy" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-pencil-simple" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-thumbs-up" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-thumbs-down" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-paperclip" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-magnifying-glass" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-dots-three" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-share-network" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-trash" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-star-fill" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-code" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-cube" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-file-text" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-image" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-link" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-clock" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-warning" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-info" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-lock" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-user" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-sign-out" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-question" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-eye" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-book-open" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-chat-circle" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-sliders-horizontal" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-arrow-square-out" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-download-simple" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-squares-four" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-sparkle" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-arrow-up" /></svg><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-stop-fill" /></svg></div><div style="font-size:14px;">正文内联图标 <svg class="cds-icon-inline" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><use href="#ph-link" /></svg> 与脚注 <span style="font-size:11px;">图标 <svg class="cds-icon-inline-sm" width="11" height="11" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><use href="#ph-clock" /></svg></span></div></div>
+      </section>
+      <section class="gallery-section" data-component="spark">
+        <h3 class="gallery-title">Spark & status</h3>
+        <p class="gallery-note"><code>.cds-spark-icon</code> 原创 12 瓣星芒；<code>.status-dot</code>；<code>.timeline-quiet-dots</code>；<code>.cds-stream-cursor</code>。陶土色只用于这些 Claude 动作信号。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row">
+            <svg class="cds-spark-icon" width="22" height="22" data-state="idle" aria-hidden="true"><use href="#claude-classic-spark" /></svg> <span class="gallery-cap">idle</span>
+            <svg class="cds-spark-icon" width="22" height="22" data-state="generating" aria-hidden="true"><use href="#claude-classic-spark" /></svg> <span class="gallery-cap">generating</span>
+            <span class="status-dot" data-kind="clay"></span><span class="gallery-cap">clay</span>
+            <span class="status-dot" data-kind="running"></span><span class="gallery-cap">running</span>
+            <span class="status-dot" data-kind="ready"></span><span class="gallery-cap">ready</span>
+            <span class="status-dot" data-kind="error"></span><span class="gallery-cap">error</span>
+            <span class="timeline-quiet-dots"><span></span><span></span><span></span></span>
+            <span style="font-size:14px;">Streaming<span class="cds-stream-cursor"></span></span>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="sidebar">
+        <h3 class="gallery-title">Sidebar</h3>
+        <p class="gallery-note"><code>.cds-sidebar</code> 288px · 条目 38px。<code>data-collapsed</code> 收起后由 <code>.cds-sidebar-edge-trigger</code>（14px）触发 <code>data-hover-open</code> 浮层抽屉。</p>
+        <div class="gallery-stage">
+          <div class="gallery-sidebar-frame">
+            <div class="cds-sidebar-edge-trigger" style="display:none;"></div>
+            <aside class="cds-sidebar" style="position:relative; height:100%;">
+              <div class="cds-sidebar-inner">
+                <div class="cds-sidebar-top cds-desktop-drag-strip">
+                  <div class="cds-traffic-light-slot cds-no-drag" style="display:inline-flex; gap:8px;">
+                    <span class="cds-traffic-light cds-traffic-light--close"></span>
+                    <span class="cds-traffic-light cds-traffic-light--minimize"></span>
+                    <span class="cds-traffic-light cds-traffic-light--zoom"></span>
+                  </div>
+                  <span style="font-family:var(--cds-font-serif); font-size:16px; font-weight:500;">Claude</span>
+                  <button class="cds-btn cds-btn--icon-sm cds-btn--ghost cds-no-drag" aria-label="收起侧栏"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-sidebar-simple" /></svg></button>
+                </div>
+                <button class="cds-new-chat-row cds-btn-squish"><span class="cds-new-chat-badge"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-plus" /></svg></span><span>New chat</span></button>
+                <div class="cds-sidebar-scroll cds-scrollable">
+                  <div class="cds-sidebar-section">Starred</div>
+                  <div class="cds-session-row" data-active="true" tabindex="0"><span class="cds-session-title">当前会话（data-active）</span><svg class="cds-icon" width="12" height="12" aria-hidden="true" style="color:var(--cds-clay);"><use href="#ph-star-fill" /></svg></div>
+                  <div class="cds-sidebar-section">Today</div>
+                  <div class="cds-session-row" tabindex="0"><span class="cds-session-title">默认条目，悬停查看 hover</span></div>
+                  <div class="cds-session-row" tabindex="0"><span class="cds-session-title">一个非常非常长的会话标题会在这里被省略号截断</span></div>
+                </div>
+                <div class="cds-sidebar-footer">
+                  <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                    <span class="cds-user-avatar" style="width:26px; height:26px; font-size:11px;">W</span>
+                    <div style="font-size:12.5px; font-weight:500;">Wukong</div>
+                  </div>
+                  <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" aria-label="设置"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-gear" /></svg></button>
+                </div>
+              </div>
+            </aside>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="chat-header">
+        <h3 class="gallery-title">Chat header</h3>
+        <p class="gallery-note"><code>.cds-chat-header</code> 高 45px，桌面壳下兼作拖拽带。</p>
+        <div class="gallery-stage">
+          <header class="cds-chat-header" style="padding:0;">
+            <div class="cds-chat-header-left"><button class="cds-btn cds-btn--icon-sm cds-btn--ghost" aria-label="展开侧栏"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-sidebar-simple" /></svg></button><span class="cds-chat-header-title">会话标题</span></div>
+            <button class="cds-btn cds-btn--xs cds-btn--ghost"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-share-network" /></svg> Share</button>
+          </header></div>
+      </section>
+      <section class="gallery-section" data-component="user-block">
+        <h3 class="gallery-title">User message</h3>
+        <p class="gallery-note"><code>.cds-user-block</code> · 左对齐全宽暖灰块，18px 圆角，28px 首字母头像；超过 300px 用 <code>data-collapsed</code> 渐隐折叠。</p>
+        <div class="gallery-stage">
+          <div class="cds-chat-inner" style="padding-bottom:0; gap:14px; max-width:none; margin:0;">
+          <div class="cds-user-block-wrap">
+            <div class="cds-user-block">
+              <span class="cds-user-avatar" aria-hidden="true">W</span>
+              <div class="cds-user-block-content">帮我把这个设计系统整理成可复用的组件。</div>
+            </div>
+            <div class="cds-message-actions" data-visible="true">
+              <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
+              <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+            </div>
+          </div>
+          <div class="cds-user-block-wrap">
+            <div class="cds-user-block">
+              <span class="cds-user-avatar" aria-hidden="true">W</span>
+              <div style="min-width:0; flex:1; display:flex; flex-direction:column;">
+                <div class="cds-user-block-content" data-collapsed="true" data-demo="collapsible">超长提问折叠演示。这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/></div>
+                <button class="cds-user-collapse-toggle" data-demo="collapse-toggle" aria-expanded="false">Show more</button>
+              </div>
+            </div>
+          </div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="assistant">
+        <h3 class="gallery-title">Assistant message</h3>
+        <p class="gallery-note"><code>.cds-assistant-block</code> + <code>.cds-prose</code> · 零边框、零背景直接落在画布上，字体跟随 <code>[data-font]</code>。</p>
+        <div class="gallery-stage">
+          <div class="cds-assistant-block">
+            <div class="cds-prose">
+              <h2>二级标题</h2>
+              <p>正文默认衬线体，含<strong>加粗</strong>、<em>强调</em>、<code>inline code</code> 与<a href="#">普通链接</a>。</p>
+              <ul><li>无序列表项</li><li>第二项</li></ul>
+              <blockquote>引用块：一条竖线，不加背景。</blockquote>
+              <div class="cds-code-block">
+                <div class="cds-code-header"><span class="cds-code-lang">ts</span><button class="cds-code-copy" data-demo="copy">Copy code</button></div>
+                <pre class="cds-code-pre"><span class="tok-comment">// 暖调语法高亮</span>
+<span class="tok-keyword">const</span> <span class="tok-plain">radius</span> <span class="tok-punct">=</span> <span class="tok-number">20</span><span class="tok-punct">;</span>
+<span class="tok-keyword">function</span> <span class="tok-func">greet</span><span class="tok-punct">(</span><span class="tok-attr">name</span><span class="tok-punct">:</span> <span class="tok-type">string</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-keyword">return</span> <span class="tok-string">"hi"</span><span class="tok-punct">;</span> <span class="tok-punct">}</span></pre>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:8px;"><svg class="cds-spark-icon" width="18" height="18" data-state="idle" aria-hidden="true"><use href="#claude-classic-spark" /></svg><span style="font-size:11.5px; color:var(--cds-text-muted);">Claude</span></div>
+              <div class="cds-message-actions" data-visible="true">
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Good response"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-thumbs-up" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Bad response"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-thumbs-down" /></svg></button>
+              </div>
+            </div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="thinking">
+        <h3 class="gallery-title">Thinking accordion</h3>
+        <p class="gallery-note"><code>.cds-thinking</code> · <code>data-open</code> 驱动 grid 行高过渡；头部是 <code>aria-expanded</code> 按钮。</p>
+        <div class="gallery-stage">
+          <div class="cds-thinking cds-assistant-zero-inset" data-open="true" style="margin-left:0;">
+            <button class="cds-thinking-head" data-demo="thinking-toggle" aria-expanded="true">
+              <span style="display:inline-flex; align-items:center; gap:8px;"><span class="timeline-quiet-dots"><span></span><span></span><span></span></span><span>Thought for <span class="cds-tabular-nums">2.8s</span></span></span>
+              <svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-caret-down" /></svg>
+            </button>
+            <div class="cds-thinking__grid"><div class="cds-thinking__inner"><div class="cds-thinking-content">&gt; 先确认色板，再核对圆角与阴影。</div></div></div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="composer">
+        <h3 class="gallery-title">Composer</h3>
+        <p class="gallery-note"><code>.cds-composer</code> · 固定 20px 圆角，三态阴影（默认 / 悬停 / 聚焦），<code>data-drop-active</code> 为拖入高亮。内部控件全部无边框。</p>
+        <div class="gallery-stage">
+          <div class="cds-composer-wrap">
+          <div class="cds-composer">
+            <div class="cds-composer-attachments">
+              <div class="cds-attachment-tile">
+                <button class="cds-attachment-remove" aria-label="Remove"><svg class="cds-icon" width="10" height="10" aria-hidden="true"><use href="#ph-x" /></svg></button>
+                <span style="font-family:var(--cds-font-mono); font-size:10px; font-weight:600; color:var(--cds-text-secondary);">PDF</span>
+                <div>
+                  <div class="cds-mid-truncate"><span class="cds-mid-truncate__stem">a_very_long_quarterly_report_file_name_final_v3</span><span class="cds-mid-truncate__ext">.pdf</span></div>
+                  <div class="cds-tabular-nums" style="font-size:10.5px; color:var(--cds-text-muted); margin-top:2px;">1.2 MB</div>
+                </div>
+              </div>
+            </div>
+            <textarea class="cds-composer-textarea" rows="1" placeholder="How can Claude help you today?" aria-label="Message"></textarea>
+            <div class="cds-composer-toolbar">
+              <div class="cds-composer-group">
+                <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-paperclip" /></svg> Attach</button>
+                <button class="cds-thinking-pill active cds-btn-squish" aria-pressed="true"><span class="status-dot" data-kind="clay"></span>Extended thinking</button>
+                <button class="cds-thinking-pill cds-btn-squish" aria-pressed="false">Off</button>
+              </div>
+              <div class="cds-composer-group">
+                <button class="cds-send-btn cds-btn-squish" disabled aria-label="Send message"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-arrow-up" /></svg></button>
+                <button class="cds-send-btn cds-btn-squish" aria-label="Send message"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-arrow-up" /></svg></button>
+                <button class="cds-send-btn cds-btn-squish" data-action="stop" aria-label="Stop generating"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-stop-fill" /></svg></button>
+              </div>
+            </div>
+          </div>
+          </div>
+          <div class="cds-composer" data-drop-active="true" style="margin-top:14px;"><div style="font-size:13px; color:var(--cds-text-secondary); padding:6px 4px;">data-drop-active：拖入文件时的陶土高亮</div></div></div>
+      </section>
+      <section class="gallery-section" data-component="menu">
+        <h3 class="gallery-title">Popover & Menu</h3>
+        <p class="gallery-note"><code>.cds-popover-menu</code> + <code>.cds-popover-item</code> · 禁用原生 <code>&lt;select&gt;</code>。键盘：↑↓ 循环、Home/End、Esc 关闭并归还焦点。</p>
+        <div class="gallery-stage">
+          <div class="cds-popover-wrap" style="display:inline-block;">
+            <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" data-demo="menu-trigger" aria-haspopup="menu" aria-expanded="false"><span data-label>Normal</span><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-caret-down" /></svg></button>
+            <div class="cds-popover-menu drop-down" role="menu" aria-label="Style" hidden>
+              <button class="cds-popover-item" role="menuitemradio" aria-checked="true" data-selected="true" tabindex="-1"><span>Normal</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button><button class="cds-popover-item" role="menuitemradio" aria-checked="false"  tabindex="-1"><span>Concise</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button><button class="cds-popover-item" role="menuitemradio" aria-checked="false"  tabindex="-1"><span>Explanatory</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button><button class="cds-popover-item" role="menuitemradio" aria-checked="false"  tabindex="-1"><span>Formal</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button>
+            </div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="tooltip">
+        <h3 class="gallery-title">Tooltip</h3>
+        <p class="gallery-note"><code>.cds-tooltip</code> · 悬停或聚焦显示，<code>aria-describedby</code> 关联，Esc 关闭。</p>
+        <div class="gallery-stage">
+          <span class="cds-tooltip-anchor">
+            <button class="cds-btn cds-btn--icon cds-btn--ghost" data-demo="tooltip-trigger" aria-label="Copy"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-copy" /></svg></button>
+            <span class="cds-tooltip" role="tooltip" data-open="false">Copy message</span>
+          </span></div>
+      </section>
+      <section class="gallery-section" data-component="dialog">
+        <h3 class="gallery-title">Dialog & Toast</h3>
+        <p class="gallery-note"><code>.cds-modal-backdrop</code> + <code>.cds-dialog</code> · 焦点圈定在弹窗内，Esc 关闭并归还焦点；<code>data-nested-dialog-open</code> 柔化底层弹窗。<code>.cds-toast</code> 用 <code>.show</code> 显示。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row">
+            <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" data-demo="dialog-open">Open dialog</button>
+            <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" data-demo="toast">Show toast</button>
+          </div>
+          <div class="cds-modal-backdrop" data-demo="dialog-backdrop" hidden>
+            <div class="cds-dialog" role="dialog" aria-modal="true" aria-label="Rename chat" style="max-width:400px; padding:20px; gap:14px;">
+              <div style="font-size:15px; font-weight:600;">Rename chat</div>
+              <div class="cds-settings-row" style="padding:0; border:0;"><span style="font-size:13px; color:var(--cds-text-secondary);">设置行 <code>.cds-settings-row</code></span>
+                <div class="cds-segmented"><button class="cds-segmented__btn active">A</button><button class="cds-segmented__btn">B</button></div></div>
+              <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button class="cds-btn cds-btn--sm cds-btn--ghost" data-demo="dialog-close">Cancel</button>
+                <button class="cds-btn cds-btn--sm cds-btn--primary cds-btn-squish" data-demo="dialog-close">Save</button>
+              </div>
+            </div>
+          </div>
+          <div class="cds-toast" role="status" aria-live="polite">已复制</div></div>
+      </section>
+      <section class="gallery-section" data-component="mcp">
+        <h3 class="gallery-title">Tool approval card & banners</h3>
+        <p class="gallery-note"><code>.cds-mcp-card</code> 三态；<code>.cds-banner--warning</code> / <code>--danger</code>；<code>.cds-skeleton</code> 105° 扫光。</p>
+        <div class="gallery-stage">
+          <div class="cds-mcp-card" data-state="pending_approval">
+            <div style="display:flex; align-items:center; gap:8px;"><span class="status-dot" data-kind="clay"></span><span style="font-size:13px; font-weight:600;">filesystem.write_file</span><span style="font-family:var(--cds-font-mono); font-size:11px; color:var(--cds-text-muted);">pending_approval</span></div>
+            <div style="display:flex; gap:6px;">
+              <button class="cds-btn cds-btn--sm cds-btn--primary cds-btn-squish">Allow Once</button>
+              <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish">Always Allow</button>
+              <button class="cds-btn cds-btn--sm cds-btn--ghost cds-btn-squish" style="color:var(--cds-danger);">Deny</button>
+            </div>
+          </div>
+          <div class="cds-mcp-card" data-state="success" style="margin-top:10px;"><div style="display:flex; align-items:center; gap:8px;"><span class="status-dot" data-kind="ready"></span><span style="font-size:13px; font-weight:600;">filesystem.write_file</span><span style="font-family:var(--cds-font-mono); font-size:11px; color:var(--cds-text-muted);">success</span></div></div>
+          <div class="cds-banner cds-banner--warning" style="margin-top:10px;"><span>请求触发限流，将在 <strong class="cds-tabular-nums">5s</strong> 后重试</span><button class="cds-btn cds-btn--xs cds-btn--secondary">关闭</button></div>
+          <div class="cds-banner cds-banner--danger" style="margin-top:10px;"><span>连接已断开，消息未发送</span><button class="cds-btn cds-btn--xs cds-btn--secondary">重试</button></div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+            <div class="cds-skeleton" style="height:12px; border-radius:6px; --cds-skel-i:0;"></div>
+            <div class="cds-skeleton" style="height:12px; width:70%; border-radius:6px; --cds-skel-i:1;"></div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="artifact">
+        <h3 class="gallery-title">Artifacts</h3>
+        <p class="gallery-note"><code>.cds-artifact-inline-card</code> 打开右侧 <code>.cds-artifact-pane</code>；<code>.cds-split-resizer</code> 拖拽有 4px 死区，双击复位 50/50；预览用不含 <code>allow-same-origin</code> 的沙箱 iframe。</p>
+        <div class="gallery-stage">
+          <div class="cds-artifact-inline-card" tabindex="0" role="button">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0;"><div class="cds-artifact-badge"><svg class="cds-icon" width="18" height="18" aria-hidden="true"><use href="#ph-code" /></svg></div>
+              <div style="min-width:0;"><div style="font-size:13.5px; font-weight:600;">Color Swatch Card</div><div style="font-size:11.5px; color:var(--cds-text-muted); font-family:var(--cds-font-mono);">HTML · v2</div></div></div>
+            <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish">Open</button>
+          </div>
+          <div class="gallery-split cds-workspace-split" style="margin-top:12px;">
+            <div class="cds-main-column" style="min-width:0;"><div class="cds-chat-stream cds-scroll-fade-y" style="padding:12px; font-size:12px; color:var(--cds-text-muted);">会话区</div>
+              <div class="cds-composer-dock" style="padding:6px 12px 12px;"><div class="cds-composer" style="padding:8px 12px; font-size:12px; color:var(--cds-text-muted);">Composer dock</div></div></div>
+            <div class="cds-split-resizer" tabindex="0" role="separator" aria-orientation="vertical" aria-label="调整分屏宽度"></div>
+            <aside class="cds-artifact-pane" style="width:50%; min-width:0;">
+              <div class="cds-artifact-header"><span style="font-size:13px; font-weight:600;">Swatch Card</span>
+                <div style="display:flex; align-items:center; gap:4px;"><div class="cds-segmented"><button class="cds-segmented__btn active">Preview</button><button class="cds-segmented__btn">Code</button></div>
+                <button class="cds-btn cds-btn--icon-sm cds-btn--ghost" aria-label="关闭"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-x" /></svg></button></div></div>
+              <div class="cds-artifact-body" style="padding:10px;"><iframe class="cds-artifact-frame" style="min-height:90px;" sandbox="allow-scripts" title="Artifact 预览" srcdoc="&lt;body style='margin:0;padding:12px;font:13px system-ui;background:#fff;color:#141413'&gt;sandboxed artifact&lt;/body&gt;"></iframe></div>
+            </aside>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="welcome">
+        <h3 class="gallery-title">Welcome screen</h3>
+        <p class="gallery-note"><code>.cds-welcome-wrap</code> · 衬线问候语 + 居中输入框插槽 + <code>.cds-prompt-chip</code>。</p>
+        <div class="gallery-stage">
+          <div class="cds-welcome-wrap" style="margin:0 auto; padding-bottom:0;">
+            <h1 class="cds-welcome-greeting" style="font-size:28px;"><svg class="cds-spark-icon" width="26" height="26" data-state="idle" aria-hidden="true"><use href="#claude-classic-spark" /></svg><span>Good afternoon, Wukong</span></h1>
+            <div class="cds-welcome-composer-slot"><div class="cds-composer"><textarea class="cds-composer-textarea" rows="1" placeholder="How can Claude help you today?" aria-label="Message"></textarea></div></div>
+            <div class="cds-chips-row"><button class="cds-prompt-chip">写一封邮件</button><button class="cds-prompt-chip">总结这份文档</button></div>
+          </div></div>
+      </section>
+      <section class="gallery-section" data-component="projects">
+        <h3 class="gallery-title">Projects</h3>
+        <p class="gallery-note"><code>.cds-projects-grid</code> + <code>.cds-project-card</code> · 知识库占用用 <code>.cds-quota-track</code>，数字加 <code>.cds-tabular-nums</code>；文件名用 <code>.cds-mid-truncate</code> 保留扩展名。</p>
+        <div class="gallery-stage">
+          <div class="cds-projects-grid" style="grid-template-columns:1fr; padding-bottom:0; gap:12px;">
+          <div class="cds-project-card">
+            <div style="display:flex; align-items:center; justify-content:space-between;"><span style="font-size:13px; font-weight:600;">Project knowledge</span><span class="cds-tabular-nums" style="font-size:11.5px; color:var(--cds-text-muted);">64% of context</span></div>
+            <div class="cds-quota-track"><div class="cds-quota-fill" style="width:64%;"></div></div>
+            <div class="cds-attachment-tile"><span style="font-family:var(--cds-font-mono); font-size:10px; font-weight:600; color:var(--cds-text-secondary);">MD</span>
+              <div><div class="cds-mid-truncate"><span class="cds-mid-truncate__stem">claude_classic_design_system_v2</span><span class="cds-mid-truncate__ext">.md</span></div></div></div>
+          </div>
+          </div></div>
+      </section>
+  </template>
+
+  <div class="gallery-grid">
+    <div class="gallery-panel" data-gallery-panel="light" data-mode="light"><div class="gallery-panel-label">data-mode="light" · #FAF9F5</div></div>
+    <div class="gallery-panel" data-gallery-panel="dark" data-mode="dark"><div class="gallery-panel-label">data-mode="dark" · #262624</div></div>
+  </div>
+
+  <script>
+    // Reference behaviours for references/a11y.md. Framework-free on purpose.
+    const FOCUSABLE = 'a[href], button:not([disabled]), textarea, input, [tabindex]:not([tabindex="-1"])';
+    let uid = 0;
+
+    function setupMenu(trigger) {
+      const menu = trigger.parentElement.querySelector('[role="menu"]');
+      const items = () => [...menu.querySelectorAll('[role^="menuitem"]')];
+      const close = (restoreFocus) => {
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus();
+      };
+      const open = () => {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        (items().find((i) => i.getAttribute('aria-checked') === 'true') || items()[0]).focus();
+      };
+      trigger.addEventListener('click', () => (menu.hidden ? open() : close(true)));
+      menu.addEventListener('keydown', (e) => {
+        const list = items();
+        const i = list.indexOf(document.activeElement);
+        const move = { ArrowDown: (i + 1) % list.length, ArrowUp: (i - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[e.key];
+        if (move !== undefined) { e.preventDefault(); list[move].focus(); }
+        else if (e.key === 'Escape') { e.stopPropagation(); close(true); }
+        else if (e.key === 'Tab') close(false);
+      });
+      menu.addEventListener('click', (e) => {
+        const item = e.target.closest('[role^="menuitem"]');
+        if (!item) return;
+        items().forEach((el) => { el.setAttribute('aria-checked', String(el === item)); el.toggleAttribute('data-selected', el === item); if (el === item) el.setAttribute('data-selected', 'true'); });
+        trigger.querySelector('[data-label]').textContent = item.firstElementChild.textContent;
+        close(true);
+      });
+      document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !trigger.parentElement.contains(e.target)) close(false); });
+    }
+
+    function setupDialog(opener, backdrop) {
+      const dialog = backdrop.querySelector('[role="dialog"]');
+      const close = () => { backdrop.hidden = true; opener.focus(); };
+      opener.addEventListener('click', () => {
+        backdrop.hidden = false;
+        dialog.querySelector(FOCUSABLE).focus();
+      });
+      backdrop.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') return close();
+        if (e.key !== 'Tab') return;
+        const list = [...dialog.querySelectorAll(FOCUSABLE)];
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop || e.target.closest('[data-demo="dialog-close"]')) close(); });
+    }
+
+    function setupTooltip(trigger) {
+      const tip = trigger.parentElement.querySelector('[role="tooltip"]');
+      tip.id = `cds-tooltip-${++uid}`;
+      trigger.setAttribute('aria-describedby', tip.id);
+      const set = (open) => tip.setAttribute('data-open', String(open));
+      trigger.addEventListener('mouseenter', () => set(true));
+      trigger.addEventListener('focus', () => set(true));
+      trigger.addEventListener('mouseleave', () => set(false));
+      trigger.addEventListener('blur', () => set(false));
+      trigger.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+    }
+
+    const template = document.getElementById('galleryTemplate');
+    for (const panel of document.querySelectorAll('[data-gallery-panel]')) {
+      panel.appendChild(template.content.cloneNode(true));
+      panel.querySelectorAll('[data-demo="menu-trigger"]').forEach(setupMenu);
+      panel.querySelectorAll('[data-demo="tooltip-trigger"]').forEach(setupTooltip);
+      setupDialog(panel.querySelector('[data-demo="dialog-open"]'), panel.querySelector('[data-demo="dialog-backdrop"]'));
+
+      const toast = panel.querySelector('.cds-toast');
+      panel.querySelector('[data-demo="toast"]').addEventListener('click', () => {
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 1900);
+      });
+      panel.querySelector('[data-demo="segmented"]').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cds-segmented__btn');
+        if (!btn) return;
+        btn.parentElement.querySelectorAll('.cds-segmented__btn').forEach((b) => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
+      });
+      const thinkingToggle = panel.querySelector('[data-demo="thinking-toggle"]');
+      thinkingToggle.addEventListener('click', () => {
+        const card = thinkingToggle.closest('.cds-thinking');
+        const open = card.getAttribute('data-open') !== 'true';
+        card.setAttribute('data-open', String(open));
+        thinkingToggle.setAttribute('aria-expanded', String(open));
+      });
+      const collapseToggle = panel.querySelector('[data-demo="collapse-toggle"]');
+      collapseToggle.addEventListener('click', () => {
+        const content = panel.querySelector('[data-demo="collapsible"]');
+        const collapsed = content.getAttribute('data-collapsed') !== 'true';
+        content.setAttribute('data-collapsed', String(collapsed));
+        collapseToggle.textContent = collapsed ? 'Show more' : 'Show less';
+        collapseToggle.setAttribute('aria-expanded', String(!collapsed));
+      });
+      const copy = panel.querySelector('[data-demo="copy"]');
+      copy.addEventListener('click', () => {
+        copy.textContent = 'Copied';
+        copy.setAttribute('data-copied', 'true');
+        setTimeout(() => { copy.textContent = 'Copy code'; copy.removeAttribute('data-copied'); }, 2500);
+      });
+    }
+  </script>
+</body>
+</html>

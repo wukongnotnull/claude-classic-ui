@@ -87,6 +87,8 @@
   --cds-avatar-bg: var(--warm-800);          /* #262624 */
   --cds-avatar-text: var(--warm-050);        /* #faf9f5 */
   --cds-backdrop: rgba(20, 20, 19, 0.36);
+  --cds-tooltip-bg: var(--warm-950);
+  --cds-tooltip-text: var(--warm-050);
 
   /* Code Blocks & Warm Editorial Syntax Highlighting (Light) */
   --cds-code-bg: var(--warm-100);            /* #f5f4ed Warm paper code block */
@@ -167,8 +169,8 @@
 
   --cds-focus-shadow:
     inset 0 0 0 1px var(--cds-surface-1),
-    0 0 0 1.5px var(--cds-clay),
-    0 0 6px 1px rgba(217, 119, 87, 0.25);
+    0 0 0 1.5px var(--cds-accent),
+    0 0 6px 1px rgba(42, 120, 214, 0.25);
   --cds-shadow-drop-glow:
     inset 0 0 24px -2px rgba(217, 119, 87, 0.20),
     inset 0 0 0 2px var(--cds-clay);
@@ -297,6 +299,7 @@
   --cds-avatar-bg: var(--cds-oat);           /* #e3dacc */
   --cds-avatar-text: var(--warm-950);        /* #141413 */
   --cds-backdrop: rgba(0, 0, 0, 0.56);
+  --cds-tooltip-bg: var(--warm-700);
 
   /* Code Blocks & Warm Luminous Syntax Highlighting (Dark) */
   --cds-code-bg: var(--warm-950);            /* #141413 Deep warm charcoal */
@@ -379,8 +382,8 @@
 
   --cds-focus-shadow:
     inset 0 0 0 1px var(--cds-surface-1),
-    0 0 0 1.5px var(--cds-clay),
-    0 0 6px 1px rgba(217, 119, 87, 0.35);
+    0 0 0 1.5px var(--cds-accent),
+    0 0 6px 1px rgba(109, 167, 236, 0.35);
 }
 
 /* ==========================================================================

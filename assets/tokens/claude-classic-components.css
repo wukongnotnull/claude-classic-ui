@@ -992,3 +992,62 @@
 }
 
 .cds-toast.show { opacity: 1; transform: translateY(0); }
+
+/* The hidden attribute must win over the display set by floating primitives */
+.cds-modal-backdrop[hidden],
+.cds-popover-menu[hidden] {
+  display: none;
+}
+
+/* Tooltip (third floating primitive next to Popover and Dialog) */
+.cds-tooltip-anchor { position: relative; display: inline-flex; }
+.cds-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 90;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  background: var(--cds-tooltip-bg);
+  color: var(--cds-tooltip-text);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 2px);
+  transition: opacity var(--cds-dur-snap) ease, transform var(--cds-dur-snap) var(--cds-ease-out);
+}
+.cds-tooltip[data-open="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Keyboard focus: one blue accent ring for every interactive primitive */
+.cds-session-row:focus-visible,
+.cds-new-chat-row:focus-visible,
+.cds-popover-item:focus-visible,
+.cds-prompt-chip:focus-visible,
+.cds-segmented__btn:focus-visible,
+.cds-thinking-head:focus-visible,
+.cds-thinking-pill:focus-visible,
+.cds-send-btn:focus-visible,
+.cds-user-collapse-toggle:focus-visible,
+.cds-code-copy:focus-visible,
+.cds-attachment-remove:focus-visible,
+.cds-artifact-inline-card:focus-visible,
+.cds-split-resizer:focus-visible {
+  outline: 0;
+  box-shadow: var(--cds-focus-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cds-tooltip,
+  .cds-toast,
+  .cds-dialog,
+  .cds-user-block-wrap,
+  .cds-assistant-block {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

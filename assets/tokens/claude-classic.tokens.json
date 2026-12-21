@@ -65,6 +65,8 @@
       "--cds-avatar-bg": "#262624",
       "--cds-avatar-text": "#faf9f5",
       "--cds-backdrop": "rgba(20, 20, 19, 0.36)",
+      "--cds-tooltip-bg": "#141413",
+      "--cds-tooltip-text": "#faf9f5",
       "--cds-code-bg": "#f5f4ed",
       "--cds-code-header-bg": "#eeece3",
       "--cds-code-border": "rgba(31, 30, 29, 0.10)",
@@ -116,7 +118,7 @@
       "--cds-shadow-composer": "0 4px 20px rgba(0, 0, 0, 0.035), inset 0 0 0 1px rgba(31, 30, 29, 0.12)",
       "--cds-shadow-composer-hover": "0 4px 24px rgba(0, 0, 0, 0.06), inset 0 0 0 1px rgba(31, 30, 29, 0.22)",
       "--cds-shadow-composer-focus": "0 4px 24px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(31, 30, 29, 0.22), 0 0 0 1px rgba(31, 30, 29, 0.22)",
-      "--cds-focus-shadow": "inset 0 0 0 1px #faf9f5, 0 0 0 1.5px #d97757, 0 0 6px 1px rgba(217, 119, 87, 0.25)",
+      "--cds-focus-shadow": "inset 0 0 0 1px #faf9f5, 0 0 0 1.5px #2a78d6, 0 0 6px 1px rgba(42, 120, 214, 0.25)",
       "--cds-shadow-drop-glow": "inset 0 0 24px -2px rgba(217, 119, 87, 0.20), inset 0 0 0 2px #d97757",
       "--cds-rem-scale": "1",
       "--radius-xs": "2px",
@@ -196,6 +198,7 @@
       "--cds-avatar-bg": "#3d3d3a",
       "--cds-avatar-text": "#141413",
       "--cds-backdrop": "rgba(0, 0, 0, 0.56)",
+      "--cds-tooltip-bg": "#3d3d3a",
       "--cds-code-bg": "#141413",
       "--cds-code-header-bg": "#1c1b1a",
       "--cds-code-border": "rgba(255, 255, 255, 0.09)",
@@ -239,7 +242,7 @@
       "--cds-shadow-composer": "0 4px 20px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.10)",
       "--cds-shadow-composer-hover": "0 4px 24px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.18)",
       "--cds-shadow-composer-focus": "0 4px 24px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.14)",
-      "--cds-focus-shadow": "inset 0 0 0 1px #262624, 0 0 0 1.5px #d97757, 0 0 6px 1px rgba(217, 119, 87, 0.35)"
+      "--cds-focus-shadow": "inset 0 0 0 1px #262624, 0 0 0 1.5px #6da7ec, 0 0 6px 1px rgba(109, 167, 236, 0.35)"
     },
     "fontSystem": {
       "--cds-font-prose": "\"Anthropic Sans\", \"Inter\", system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, \"PingFang SC\", \"PingFang TC\", \"Hiragino Sans\", \"Apple SD Gothic Neo\", \"Microsoft YaHei\", sans-serif",
@@ -261,7 +264,6 @@
       "--cds-text-secondary": "#73726c",
       "--cds-fill-brand": "#9c9a92",
       "--cds-fill-brand-hover": "#87867f",
-      "--cds-focus-shadow": "inset 0 0 0 1px #faf9f5, 0 0 0 1.5px #b58c7c, 0 0 6px 1px rgba(217, 119, 87, 0.25)",
       "--cds-shadow-drop-glow": "inset 0 0 24px -2px rgba(217, 119, 87, 0.20), inset 0 0 0 2px #b58c7c"
     },
     "windowInactiveDark": {
@@ -286,6 +288,7 @@
       "--cds-avatar-bg": "#3d3d3a",
       "--cds-avatar-text": "#141413",
       "--cds-backdrop": "rgba(0, 0, 0, 0.56)",
+      "--cds-tooltip-bg": "#3d3d3a",
       "--cds-code-bg": "#141413",
       "--cds-code-header-bg": "#1c1b1a",
       "--cds-code-border": "rgba(255, 255, 255, 0.09)",
@@ -331,7 +334,7 @@
       "--cds-shadow-composer": "0 4px 20px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.10)",
       "--cds-shadow-composer-hover": "0 4px 24px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.18)",
       "--cds-shadow-composer-focus": "0 4px 24px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.14)",
-      "--cds-focus-shadow": "inset 0 0 0 1px #262624, 0 0 0 1.5px #9c7b6f, 0 0 6px 1px rgba(217, 119, 87, 0.35)",
+      "--cds-focus-shadow": "inset 0 0 0 1px #262624, 0 0 0 1.5px #6da7ec, 0 0 6px 1px rgba(109, 167, 236, 0.35)",
       "--cds-shadow-drop-glow": "inset 0 0 24px -2px rgba(217, 119, 87, 0.20), inset 0 0 0 2px #9c7b6f"
     }
   },
