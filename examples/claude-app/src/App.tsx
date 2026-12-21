@@ -1,31 +1,42 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArtifactsPane } from "./components/ArtifactsPane";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityPanel } from "./components/ActivityPanel";
+import { ArtifactsView } from "./components/ArtifactsView";
 import { CommandPalette } from "./components/CommandPalette";
 import { Composer } from "./components/Composer";
 import { Icon, IconSprite, SparkIcon } from "./components/Icons";
 import { MessageItem } from "./components/MessageItem";
+import { PluginsView } from "./components/PluginsView";
+import { PopoverMenu } from "./components/PopoverMenu";
 import { ProjectsView } from "./components/ProjectsView";
+import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
-import { LightboxModal, ShareModal } from "./components/ShareModal";
 import { Sidebar } from "./components/Sidebar";
 import {
   buildSimulatedReply,
   getActiveThread,
   INITIAL_ARTIFACTS,
-  INITIAL_CONVERSATIONS,
+  INITIAL_CODE_FOLDERS,
   INITIAL_PROJECTS,
-  STARTER_PROMPTS,
+  INITIAL_SESSIONS,
+  INITIAL_SETTINGS,
 } from "./data/mockData";
 import type {
-  AppView,
+  AppMode,
+  AppSettingsState,
+  ArtifactRecord,
   AttachmentItem,
-  Conversation,
-  FontMode,
+  ChatSession,
+  CodeFolderGroup,
   MessageNode,
   ModelOption,
+  NavRoute,
+  PermissionMode,
+  PluginItem,
   ProjectItem,
-  StyleOption,
-  ThemeMode,
+  ResolvedTheme,
+  ScheduledTaskItem,
+  SearchFilterType,
+  SettingsTabId,
 } from "./types";
 import {
   formatShortTime,
@@ -35,25 +46,38 @@ import {
 } from "./utils/guards";
 
 interface ActiveStream {
-  convId: string;
+  sessionId: string;
   msgId: string;
   intervalId: number;
 }
 
 export default function App() {
-  const [mode, setMode] = useState<ThemeMode>("light");
-  const [fontMode, setFontMode] = useState<FontMode>("default");
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [settings, setSettings] = useState<AppSettingsState>(INITIAL_SETTINGS);
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : false
+  );
   const [windowFocused, setWindowFocused] = useState(true);
-  const [windowActiveOverride, setWindowActiveOverride] = useState(true);
 
-  const [view, setView] = useState<AppView>("chat");
-  const [conversations, setConversations] = useState<Conversation[]>(INITIAL_CONVERSATIONS);
-  const [activeConvId, setActiveConvId] = useState<string | null>(INITIAL_CONVERSATIONS[0].id);
+  // Atomic navigation history stack (prevents index/entries desync on repeated clicks)
+  const [navState, setNavState] = useState<{ entries: NavRoute[]; index: number }>({
+    entries: [{ mode: "claude", view: "chat", sessionId: INITIAL_SESSIONS[0].id }],
+    index: 0,
+  });
+  const route = navState.entries[navState.index] ?? navState.entries[0];
+  const mode: AppMode = route.mode;
+
+  // Data state (100% sanitized local prototype data)
+  const [sessions, setSessions] = useState<ChatSession[]>(INITIAL_SESSIONS);
   const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
-  const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECTS[0].id);
+  const [codeFolders, setCodeFolders] = useState<CodeFolderGroup[]>(INITIAL_CODE_FOLDERS);
+  const [artifacts, setArtifacts] = useState<ArtifactRecord[]>(INITIAL_ARTIFACTS);
+  const [scheduledTasks, setScheduledTasks] = useState<ScheduledTaskItem[]>([]);
+  const [plugins, setPlugins] = useState<PluginItem[]>([]);
 
-  // Sidebar collapse state: distinguish user-manual collapse vs <900px auto-collapse
+  // Layout & panels
+  const [sidebarWidth, setSidebarWidth] = useState(272);
   const [manualCollapsed, setManualCollapsed] = useState(false);
   const [narrowCollapsed, setNarrowCollapsed] = useState(() =>
     typeof window !== "undefined"
@@ -61,63 +85,82 @@ export default function App() {
       : false
   );
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
+  const [activityPanelOpen, setActivityPanelOpen] = useState(false);
+  const [sidePanelOpen, setSidePanelOpen] = useState(false);
+  const [savedEnvs, setSavedEnvs] = useState<Record<string, boolean>>({});
 
   // Composer state
   const [composerText, setComposerText] = useState("");
   const [composerAttachments, setComposerAttachments] = useState<AttachmentItem[]>([]);
-  const [extendedThinking, setExtendedThinking] = useState(true);
-  const [model, setModel] = useState<ModelOption>("Claude 3.7 Sonnet");
-  const [styleOption, setStyleOption] = useState<StyleOption>("Normal");
+  const [model, setModel] = useState<ModelOption>("Default model");
+  const [welcomeProjectId, setWelcomeProjectId] = useState<string | undefined>(undefined);
+  const [selectedFolderId, setSelectedFolderId] = useState<string>(INITIAL_CODE_FOLDERS[1].id);
+  const [codeEnvironment, setCodeEnvironment] = useState<"Local" | "Cloud">("Local");
+  const [permissionMode, setPermissionMode] = useState<PermissionMode>("Accept edits");
+  const [autoMode, setAutoMode] = useState(false);
 
-  // Artifacts & modals
-  const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Modals & search
   const [searchOpen, setSearchOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [lightboxItem, setLightboxItem] = useState<AttachmentItem | null>(null);
+  const [searchInitialTab, setSearchInitialTab] = useState<SearchFilterType>("all");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>("appearance");
 
-  // Streaming & feedback
+  // Streaming & toast
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamTick, setStreamTick] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [liveStatus, setLiveStatus] = useState("");
 
   const activeStreamRef = useRef<ActiveStream | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-  const workspaceSplitRef = useRef<HTMLDivElement | null>(null);
   const chatStreamRef = useRef<HTMLDivElement | null>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-
-  // Scroll-pinning guard refs (per framework-integration.md, kept in refs to avoid re-renders)
   const lastUserScrollInputAtRef = useRef(0);
   const isScrollPinnedRef = useRef(true);
 
   const sidebarCollapsed = manualCollapsed || narrowCollapsed;
 
+  const resolvedTheme: ResolvedTheme =
+    settings.theme === "system" ? (systemDark ? "dark" : "light") : settings.theme;
+
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2100);
+    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2200);
   }, []);
 
-  // Sync root document attributes + Electron native theme
+  const updateSetting = useCallback(
+    <K extends keyof AppSettingsState>(key: K, value: AppSettingsState[K]) => {
+      setSettings((prev) => ({ ...prev, [key]: value }));
+    },
+    []
+  );
+
+  // System dark media listener
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Sync theme, font, window active, and Electron native theme
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute("data-mode", mode);
-    root.classList.toggle("dark", mode === "dark");
-    window.claudeDesktop?.setTheme(mode);
-  }, [mode]);
+    root.setAttribute("data-mode", resolvedTheme);
+    root.classList.toggle("dark", resolvedTheme === "dark");
+    window.claudeDesktop?.setTheme(resolvedTheme);
+  }, [resolvedTheme]);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-font", fontMode);
-  }, [fontMode]);
+    document.documentElement.setAttribute("data-font", settings.responseFont);
+  }, [settings.responseFont]);
 
   useEffect(() => {
-    const effectiveActive = windowFocused && windowActiveOverride;
+    const effectiveActive = windowFocused && settings.windowActiveOverride;
     document.documentElement.setAttribute("data-window-active", String(effectiveActive));
-  }, [windowFocused, windowActiveOverride]);
+  }, [windowFocused, settings.windowActiveOverride]);
 
-  // Electron macOS desktop shell: platform attribute, native focus/blur, fullscreen & zoom spacer
+  // Electron macOS desktop shell sync
   useEffect(() => {
     const desktop = window.claudeDesktop;
     const root = document.documentElement;
@@ -161,821 +204,954 @@ export default function App() {
     };
   }, []);
 
-  // Real window focus/blur listener (web fallback)
+  // Responsive <900px auto-collapse (preserving manual collapse)
   useEffect(() => {
-    if (window.claudeDesktop?.isElectron) return;
-    const onFocus = () => setWindowFocused(true);
-    const onBlur = () => setWindowFocused(false);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("blur", onBlur);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("blur", onBlur);
-    };
-  }, []);
-
-  // Responsive sidebar auto-collapse below 900px
-  useEffect(() => {
-    const mql = window.matchMedia(
+    const mq = window.matchMedia(
       `(max-width: ${RUNTIME_GUARDS.responsiveSidebarBreakpointPx}px)`
     );
-    const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
-      setNarrowCollapsed(e.matches);
-      if (!e.matches) {
-        setSidebarHoverOpen(false);
-      }
-    };
-    handleChange(mql);
-    mql.addEventListener("change", handleChange);
-    return () => mql.removeEventListener("change", handleChange);
+    const onChange = (e: MediaQueryListEvent) => setNarrowCollapsed(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Global Cmd/Ctrl+K shortcut
+  // Navigation helper with atomic Back/Forward history stack
+  const navigate = useCallback((next: NavRoute) => {
+    setNavState((prev) => {
+      const sliced = prev.entries.slice(0, prev.index + 1);
+      const current = sliced[sliced.length - 1];
+      if (JSON.stringify(current) === JSON.stringify(next)) {
+        return prev;
+      }
+      const nextEntries = [...sliced, next];
+      return { entries: nextEntries, index: nextEntries.length - 1 };
+    });
+    setSidebarHoverOpen(false);
+  }, []);
+
+  // Global shortcuts: Cmd+K Search, Cmd+N New, Cmd+, Settings
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === "k") {
         e.preventDefault();
+        setSearchInitialTab("all");
         setSearchOpen((prev) => !prev);
+      } else if (key === "n") {
+        e.preventDefault();
+        navigate({ mode, view: "new" });
+      } else if (key === ",") {
+        e.preventDefault();
+        setSettingsOpen(true);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [mode, navigate]);
 
-  // Cleanup active stream interval on unmount
-  useEffect(() => {
-    return () => {
-      if (activeStreamRef.current) {
-        window.clearInterval(activeStreamRef.current.intervalId);
-      }
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Dynamic 7-stop scroll fade mask + user input listeners for scroll-pinning guard
-  useEffect(() => {
-    const el = chatStreamRef.current;
-    if (!el) return;
-
-    const updateFades = () => {
-      const canScroll = el.scrollHeight > el.clientHeight + 4;
-      const atTop = !canScroll || el.scrollTop <= 2;
-      const atBottom = !canScroll || el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-      el.style.setProperty("--cds-scroll-fade-top", atTop ? "0px" : "28px");
-      el.style.setProperty("--cds-scroll-fade-bottom", atBottom ? "0px" : "28px");
-    };
-
-    const markUserScroll = () => {
-      lastUserScrollInputAtRef.current = performance.now();
-      isScrollPinnedRef.current = false;
-    };
-
-    el.addEventListener("scroll", updateFades, { passive: true });
-    el.addEventListener("wheel", markUserScroll, { passive: true });
-    el.addEventListener("touchmove", markUserScroll, { passive: true });
-    el.addEventListener("pointerdown", markUserScroll, { passive: true });
-
-    const ro = new ResizeObserver(updateFades);
-    ro.observe(el);
-    requestAnimationFrame(updateFades);
-
-    return () => {
-      el.removeEventListener("scroll", updateFades);
-      el.removeEventListener("wheel", markUserScroll);
-      el.removeEventListener("touchmove", markUserScroll);
-      el.removeEventListener("pointerdown", markUserScroll);
-      ro.disconnect();
-    };
-  }, [view, activeConvId]);
-
-  // Follow streaming tokens in useLayoutEffect (with 150ms cooldown + 40px bottom tolerance)
-  useLayoutEffect(() => {
-    if (!isStreaming) return;
-    const el = chatStreamRef.current;
-    if (!el) return;
-
-    if (performance.now() - lastUserScrollInputAtRef.current <= RUNTIME_GUARDS.scrollPinCooldownMs) {
-      return;
+  const activeSession = useMemo(() => {
+    if (route.mode === "claude" && route.view === "chat") {
+      return sessions.find((s) => s.id === route.sessionId) ?? null;
     }
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distanceFromBottom <= RUNTIME_GUARDS.scrollPinBottomTolerancePx) {
-      isScrollPinnedRef.current = true;
-    }
-    if (isScrollPinnedRef.current) {
-      el.scrollTo({ top: el.scrollHeight, behavior: "auto" });
-    }
-  }, [streamTick, isStreaming]);
-
-  const activeConversation = useMemo(
-    () => conversations.find((c) => c.id === activeConvId) ?? null,
-    [conversations, activeConvId]
-  );
-
-  const activeThread = useMemo(
-    () => (activeConversation ? getActiveThread(activeConversation) : []),
-    [activeConversation]
-  );
-
-  const latestChatArtifactId = useMemo(() => {
-    for (let i = activeThread.length - 1; i >= 0; i--) {
-      if (activeThread[i].artifactId) return activeThread[i].artifactId!;
+    if (route.mode === "code" && route.view === "session") {
+      return sessions.find((s) => s.id === route.sessionId) ?? null;
     }
     return null;
-  }, [activeThread]);
+  }, [route, sessions]);
 
-  const stopStreaming = useCallback(
-    (announce = true) => {
-      const current = activeStreamRef.current;
-      if (!current) return;
-      window.clearInterval(current.intervalId);
-      activeStreamRef.current = null;
-      setIsStreaming(false);
-
-      setConversations((prev) =>
-        prev.map((conv) => {
-          if (conv.id !== current.convId) return conv;
-          const node = conv.nodes[current.msgId];
-          if (!node) return conv;
-          return {
-            ...conv,
-            nodes: {
-              ...conv.nodes,
-              [current.msgId]: {
-                ...node,
-                isStreaming: false,
-                isThinkingStreaming: false,
-              },
-            },
-          };
-        })
-      );
-      if (announce) {
-        setLiveStatus("Generation stopped");
-      }
-    },
-    []
+  const activeThread = useMemo(
+    () => (activeSession ? getActiveThread(activeSession) : []),
+    [activeSession]
   );
 
+  const activeFolder = useMemo(() => {
+    const fid =
+      activeSession?.folderId ??
+      (route.mode === "code" && route.view === "new" ? route.folderId : undefined) ??
+      selectedFolderId;
+    return codeFolders.find((f) => f.id === fid) ?? codeFolders[0];
+  }, [activeSession, route, selectedFolderId, codeFolders]);
+
+  // Stop streaming helper
+  const stopStreaming = useCallback(() => {
+    const current = activeStreamRef.current;
+    if (!current) return;
+    window.clearInterval(current.intervalId);
+    activeStreamRef.current = null;
+    setIsStreaming(false);
+    setSessions((prev) =>
+      prev.map((s) => {
+        if (s.id !== current.sessionId) return s;
+        const node = s.nodes[current.msgId];
+        if (!node) return s;
+        return {
+          ...s,
+          nodes: {
+            ...s.nodes,
+            [current.msgId]: { ...node, isStreaming: false },
+          },
+        };
+      })
+    );
+  }, []);
+
+  useEffect(() => () => stopStreaming(), [stopStreaming]);
+
+  // Streaming scroll pinning (150ms cooldown + 40px tolerance; only auto-pin while streaming)
+  useEffect(() => {
+    if (!isStreaming || !settings.scrollToBottomOnSend) return;
+    const el = chatStreamRef.current;
+    if (!el || !isScrollPinnedRef.current) return;
+    if (performance.now() - lastUserScrollInputAtRef.current < RUNTIME_GUARDS.scrollPinCooldownMs) {
+      return;
+    }
+    el.scrollTop = el.scrollHeight;
+  }, [isStreaming, activeThread.length, streamTick, settings.scrollToBottomOnSend]);
+
   const startSimulatedResponse = useCallback(
-    (convId: string, parentUserId: string, prompt: string) => {
-      stopStreaming(false);
+    (sessionId: string, parentMsgId: string, prompt: string, sessionMode: AppMode) => {
+      stopStreaming();
+      const assistantId = `msg-a-${Date.now()}`;
+      const fullReply = buildSimulatedReply(prompt, sessionMode);
+      const chunks = fullReply.match(/\S+\s*/g) ?? [fullReply];
 
-      const plan = buildSimulatedReply(prompt, model, styleOption);
-      const assistantId = `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const useThinking = extendedThinking;
-
-      const initialNode: MessageNode = {
+      const assistantNode: MessageNode = {
         id: assistantId,
-        parentId: parentUserId,
+        parentId: parentMsgId,
         role: "assistant",
         content: "",
         timestamp: formatShortTime(),
-        thinking: useThinking ? "" : undefined,
-        thinkingSeconds: useThinking ? 0.1 : undefined,
-        isThinkingStreaming: useThinking,
         isStreaming: true,
-        citations: plan.citations,
-        artifactId: plan.artifactId,
       };
 
-      setConversations((prev) =>
-        prev.map((conv) => {
-          if (conv.id !== convId) return conv;
-          const existingChildren = conv.childrenByParent[parentUserId] ?? [];
+      setSessions((prev) =>
+        prev.map((s) => {
+          if (s.id !== sessionId) return s;
+          const siblings = s.childrenByParent[parentMsgId] ?? [];
           return {
-            ...conv,
-            updatedAt: "Just now",
-            nodes: { ...conv.nodes, [assistantId]: initialNode },
+            ...s,
+            summary: fullReply.replace(/[#`*>\n]+/g, " ").trim().slice(0, 72),
+            updatedAt: formatShortTime(),
+            nodes: { ...s.nodes, [assistantId]: assistantNode },
             childrenByParent: {
-              ...conv.childrenByParent,
-              [parentUserId]: [...existingChildren, assistantId],
+              ...s.childrenByParent,
+              [parentMsgId]: [...siblings, assistantId],
             },
             activeChildByParent: {
-              ...conv.activeChildByParent,
-              [parentUserId]: assistantId,
+              ...s.activeChildByParent,
+              [parentMsgId]: assistantId,
             },
           };
         })
       );
 
-      isScrollPinnedRef.current = true;
       setIsStreaming(true);
+      isScrollPinnedRef.current = true;
 
-      let thinkingIdx = 0;
-      let contentIdx = 0;
-      const startedAt = performance.now();
-
+      let cursor = 0;
       const intervalId = window.setInterval(() => {
-        if (useThinking && thinkingIdx < plan.thinking.length) {
-          thinkingIdx = Math.min(plan.thinking.length, thinkingIdx + 8);
-          const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
-          const stillThinking = thinkingIdx < plan.thinking.length;
+        cursor = Math.min(chunks.length, cursor + 3);
+        const partial = chunks.slice(0, cursor).join("");
+        const done = cursor >= chunks.length;
 
-          setConversations((prev) =>
-            prev.map((conv) => {
-              if (conv.id !== convId) return conv;
-              const node = conv.nodes[assistantId];
-              if (!node) return conv;
-              return {
-                ...conv,
-                nodes: {
-                  ...conv.nodes,
-                  [assistantId]: {
-                    ...node,
-                    thinking: plan.thinking.slice(0, thinkingIdx),
-                    thinkingSeconds: elapsedSec,
-                    isThinkingStreaming: stillThinking,
-                  },
+        setSessions((prev) =>
+          prev.map((s) => {
+            if (s.id !== sessionId) return s;
+            const node = s.nodes[assistantId];
+            if (!node) return s;
+            return {
+              ...s,
+              nodes: {
+                ...s.nodes,
+                [assistantId]: {
+                  ...node,
+                  content: partial,
+                  isStreaming: !done,
                 },
-              };
-            })
-          );
-          setStreamTick((t) => t + 1);
-          return;
+              },
+            };
+          })
+        );
+        setStreamTick((t) => t + 1);
+
+        if (done) {
+          window.clearInterval(intervalId);
+          activeStreamRef.current = null;
+          setIsStreaming(false);
+          if (settings.soundEnabled) playClassicChime("complete");
         }
+      }, 36);
 
-        if (contentIdx < plan.content.length) {
-          const step = Math.floor(Math.random() * 8) + 6;
-          contentIdx = Math.min(plan.content.length, contentIdx + step);
-          const done = contentIdx >= plan.content.length;
-
-          setConversations((prev) =>
-            prev.map((conv) => {
-              if (conv.id !== convId) return conv;
-              const node = conv.nodes[assistantId];
-              if (!node) return conv;
-              return {
-                ...conv,
-                nodes: {
-                  ...conv.nodes,
-                  [assistantId]: {
-                    ...node,
-                    content: plan.content.slice(0, contentIdx),
-                    isThinkingStreaming: false,
-                    isStreaming: !done,
-                  },
-                },
-              };
-            })
-          );
-          setStreamTick((t) => t + 1);
-
-          if (done) {
-            window.clearInterval(intervalId);
-            activeStreamRef.current = null;
-            setIsStreaming(false);
-            setLiveStatus("Claude finished responding");
-            if (soundEnabled) playClassicChime("complete");
-            if (plan.artifactId) {
-              setActiveArtifactId(plan.artifactId);
-            }
-          }
-        }
-      }, 28);
-
-      activeStreamRef.current = { convId, msgId: assistantId, intervalId };
+      activeStreamRef.current = { sessionId, msgId: assistantId, intervalId };
     },
-    [extendedThinking, model, soundEnabled, stopStreaming, styleOption]
+    [stopStreaming, settings.soundEnabled]
   );
 
-  const handleSendMessage = useCallback(
-    (overrideText?: string, forceProjectId?: string) => {
-      const rawText = (overrideText ?? composerText).trim();
-      const atts = overrideText ? [] : composerAttachments;
-      if (!rawText && atts.length === 0) return;
+  const handleSend = useCallback(() => {
+    const trimmed = composerText.trim();
+    if (!trimmed && composerAttachments.length === 0) return;
 
-      const textToSend = rawText || `Attached ${atts.map((a) => a.name).join(", ")}`;
-      if (soundEnabled) playClassicChime("send");
+    if (settings.soundEnabled) playClassicChime("send");
 
+    const userMsgId = `msg-u-${Date.now()}`;
+    const userNode: MessageNode = {
+      id: userMsgId,
+      parentId: null,
+      role: "user",
+      content: trimmed || "Attached files for review.",
+      timestamp: formatShortTime(),
+      attachments: composerAttachments.length > 0 ? [...composerAttachments] : undefined,
+    };
+
+    if (activeSession) {
+      const thread = getActiveThread(activeSession);
+      const lastId = thread.length > 0 ? thread[thread.length - 1].id : "__root__";
+      userNode.parentId = lastId === "__root__" ? null : lastId;
+
+      setSessions((prev) =>
+        prev.map((s) => {
+          if (s.id !== activeSession.id) return s;
+          const siblings = s.childrenByParent[lastId] ?? [];
+          return {
+            ...s,
+            nodes: { ...s.nodes, [userMsgId]: userNode },
+            childrenByParent: {
+              ...s.childrenByParent,
+              [lastId]: [...siblings, userMsgId],
+            },
+            activeChildByParent: {
+              ...s.activeChildByParent,
+              [lastId]: userMsgId,
+            },
+          };
+        })
+      );
       setComposerText("");
       setComposerAttachments([]);
+      startSimulatedResponse(activeSession.id, userMsgId, userNode.content, activeSession.mode);
+      return;
+    }
 
-      const userNodeId = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const userNode: MessageNode = {
-        id: userNodeId,
-        parentId: null,
-        role: "user",
-        content: textToSend,
-        timestamp: formatShortTime(),
-        attachments: atts.length > 0 ? atts : undefined,
-      };
+    // Create new session in current mode
+    const newId = `${mode}-session-${Date.now()}`;
+    const title = (trimmed || "New conversation").slice(0, 42);
+    const newSession: ChatSession = {
+      id: newId,
+      mode,
+      title,
+      summary: "Thinking…",
+      projectId: mode === "claude" ? welcomeProjectId : undefined,
+      folderId: mode === "code" ? activeFolder?.id : undefined,
+      branch: mode === "code" ? activeFolder?.branch ?? "main" : undefined,
+      environment: mode === "code" ? codeEnvironment : undefined,
+      contextPercent: mode === "code" ? 3 : undefined,
+      contextLabel: mode === "code" ? "8.1K / 272K (3%)" : undefined,
+      costLabel: mode === "code" ? "$0.04" : undefined,
+      updatedAt: formatShortTime(),
+      nodes: { [userMsgId]: userNode },
+      childrenByParent: { __root__: [userMsgId] },
+      activeChildByParent: { __root__: userMsgId },
+    };
 
-      // Create a new conversation when sending from Welcome or Projects
-      if (view !== "chat" || !activeConversation) {
-        const newConvId = `conv-${Date.now()}`;
-        const title =
-          textToSend.length > 46 ? `${textToSend.slice(0, 46).trim()}…` : textToSend;
-        const newConv: Conversation = {
-          id: newConvId,
-          title,
-          group: "Today",
-          starred: false,
-          projectId: forceProjectId ?? (view === "projects" ? activeProjectId : undefined),
-          updatedAt: "Just now",
-          nodes: { [userNodeId]: userNode },
-          childrenByParent: { root: [userNodeId] },
-          activeChildByParent: { root: userNodeId },
+    setSessions((prev) => [newSession, ...prev]);
+    setComposerText("");
+    setComposerAttachments([]);
+    navigate(
+      mode === "code"
+        ? { mode: "code", view: "session", sessionId: newId }
+        : { mode: "claude", view: "chat", sessionId: newId }
+    );
+    startSimulatedResponse(newId, userMsgId, userNode.content, mode);
+  }, [
+    composerText,
+    composerAttachments,
+    settings.soundEnabled,
+    activeSession,
+    mode,
+    welcomeProjectId,
+    activeFolder,
+    codeEnvironment,
+    navigate,
+    startSimulatedResponse,
+  ]);
+
+  const handleSwitchMode = (nextMode: AppMode) => {
+    if (nextMode === mode) return;
+    setActivityPanelOpen(nextMode === "code");
+    if (nextMode === "code") {
+      const firstCode = sessions.find((s) => s.mode === "code");
+      navigate(
+        firstCode
+          ? { mode: "code", view: "session", sessionId: firstCode.id }
+          : { mode: "code", view: "new" }
+      );
+    } else {
+      const firstClaude = sessions.find((s) => s.mode === "claude");
+      navigate(
+        firstClaude
+          ? { mode: "claude", view: "chat", sessionId: firstClaude.id }
+          : { mode: "claude", view: "new" }
+      );
+    }
+  };
+
+  const handleAddAttachment = (kind: "file" | "screenshot" | "project") => {
+    const sample: AttachmentItem =
+      kind === "screenshot"
+        ? {
+            id: `att-${Date.now()}`,
+            name: "desktop_window_capture_2026_12_21.png",
+            kind: "png",
+            sizeLabel: "248 KB",
+            previewImage: true,
+          }
+        : kind === "project"
+        ? {
+            id: `att-${Date.now()}`,
+            name: "warm_parchment_tokens_reference.md",
+            kind: "md",
+            sizeLabel: "18 KB",
+          }
+        : {
+            id: `att-${Date.now()}`,
+            name: "session_notes_editorial_review_draft.txt",
+            kind: "txt",
+            sizeLabel: "14 KB",
+          };
+    setComposerAttachments((prev) => [...prev, sample]);
+  };
+
+  const handleCopyText = (text: string) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    showToast("Copied to clipboard");
+  };
+
+  const handleSpinOff = (msg: MessageNode) => {
+    const newId = `claude-spinoff-${Date.now()}`;
+    const seedNode: MessageNode = {
+      id: `msg-u-${Date.now()}`,
+      parentId: null,
+      role: "user",
+      content: `Continue from previous response:\n\n> ${msg.content.slice(0, 160)}`,
+      timestamp: formatShortTime(),
+    };
+    const nextSession: ChatSession = {
+      id: newId,
+      mode: "claude",
+      title: `Follow-up: ${activeSession?.title ?? "Task"}`,
+      summary: "Spun off from previous message",
+      updatedAt: formatShortTime(),
+      nodes: { [seedNode.id]: seedNode },
+      childrenByParent: { __root__: [seedNode.id] },
+      activeChildByParent: { __root__: seedNode.id },
+    };
+    setSessions((prev) => [nextSession, ...prev]);
+    navigate({ mode: "claude", view: "chat", sessionId: newId });
+    startSimulatedResponse(newId, seedNode.id, seedNode.content, "claude");
+  };
+
+  const handleEditSave = (messageId: string, nextContent: string) => {
+    if (!activeSession) return;
+    const orig = activeSession.nodes[messageId];
+    if (!orig) return;
+    const parentKey = orig.parentId ?? "__root__";
+    const branchId = `msg-u-${Date.now()}`;
+    const branchNode: MessageNode = {
+      ...orig,
+      id: branchId,
+      content: nextContent,
+      timestamp: formatShortTime(),
+    };
+    setSessions((prev) =>
+      prev.map((s) => {
+        if (s.id !== activeSession.id) return s;
+        const siblings = s.childrenByParent[parentKey] ?? [];
+        return {
+          ...s,
+          nodes: { ...s.nodes, [branchId]: branchNode },
+          childrenByParent: {
+            ...s.childrenByParent,
+            [parentKey]: [...siblings, branchId],
+          },
+          activeChildByParent: {
+            ...s.activeChildByParent,
+            [parentKey]: branchId,
+          },
         };
+      })
+    );
+    startSimulatedResponse(activeSession.id, branchId, nextContent, activeSession.mode);
+  };
 
-        setConversations((prev) => [newConv, ...prev]);
-        setActiveConvId(newConvId);
-        setView("chat");
-        setActiveArtifactId(null);
+  const handleSwitchBranch = (parentKey: string, direction: -1 | 1) => {
+    if (!activeSession) return;
+    setSessions((prev) =>
+      prev.map((s) => {
+        if (s.id !== activeSession.id) return s;
+        const siblings = s.childrenByParent[parentKey] ?? [];
+        const currentId = s.activeChildByParent[parentKey] ?? siblings[siblings.length - 1];
+        const idx = siblings.indexOf(currentId);
+        const nextIdx = Math.max(0, Math.min(siblings.length - 1, idx + direction));
+        return {
+          ...s,
+          activeChildByParent: {
+            ...s.activeChildByParent,
+            [parentKey]: siblings[nextIdx],
+          },
+        };
+      })
+    );
+  };
 
-        requestAnimationFrame(() => {
-          startSimulatedResponse(newConvId, userNodeId, textToSend);
-        });
-        return;
-      }
+  const handleRetry = (assistantMsgId: string) => {
+    if (!activeSession) return;
+    const node = activeSession.nodes[assistantMsgId];
+    if (!node || !node.parentId) return;
+    const parentUser = activeSession.nodes[node.parentId];
+    if (!parentUser) return;
+    startSimulatedResponse(
+      activeSession.id,
+      parentUser.id,
+      parentUser.content,
+      activeSession.mode
+    );
+  };
 
-      // Append to end of active conversation thread
-      const parentId = activeThread.length > 0 ? activeThread[activeThread.length - 1].id : null;
-      const parentKey = parentId ?? "root";
-      const convId = activeConversation.id;
+  const handleDeleteSession = (id: string) => {
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+    if (activeSession?.id === id) {
+      navigate({ mode, view: "new" });
+    }
+    showToast("Conversation deleted");
+  };
 
-      setConversations((prev) =>
-        prev.map((conv) => {
-          if (conv.id !== convId) return conv;
-          const existingChildren = conv.childrenByParent[parentKey] ?? [];
-          return {
-            ...conv,
-            updatedAt: "Just now",
-            nodes: {
-              ...conv.nodes,
-              [userNodeId]: { ...userNode, parentId },
-            },
-            childrenByParent: {
-              ...conv.childrenByParent,
-              [parentKey]: [...existingChildren, userNodeId],
-            },
-            activeChildByParent: {
-              ...conv.activeChildByParent,
-              [parentKey]: userNodeId,
-            },
-          };
-        })
-      );
+  const canGoBack = navState.index > 0;
+  const canGoForward = navState.index < navState.entries.length - 1;
+  const maxProseWidth = settings.transcriptWidth === "wide" ? "920px" : "740px";
 
-      requestAnimationFrame(() => {
-        startSimulatedResponse(convId, userNodeId, textToSend);
-      });
-    },
-    [
-      activeConversation,
-      activeProjectId,
-      activeThread,
-      composerAttachments,
-      composerText,
-      soundEnabled,
-      startSimulatedResponse,
-      view,
-    ]
-  );
+  const isSessionView =
+    (route.mode === "claude" && route.view === "chat") ||
+    (route.mode === "code" && route.view === "session");
 
-  const handleEditUserMessage = useCallback(
-    (messageId: string, nextContent: string) => {
-      if (!activeConversation) return;
-      const orig = activeConversation.nodes[messageId];
-      if (!orig || orig.role !== "user") return;
-
-      const parentKey = orig.parentId ?? "root";
-      const newUserId = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const newUserNode: MessageNode = {
-        id: newUserId,
-        parentId: orig.parentId,
-        role: "user",
-        content: nextContent,
-        timestamp: formatShortTime(),
-        attachments: orig.attachments,
-      };
-
-      const convId = activeConversation.id;
-      setConversations((prev) =>
-        prev.map((conv) => {
-          if (conv.id !== convId) return conv;
-          const siblings = conv.childrenByParent[parentKey] ?? [];
-          return {
-            ...conv,
-            updatedAt: "Just now",
-            nodes: { ...conv.nodes, [newUserId]: newUserNode },
-            childrenByParent: {
-              ...conv.childrenByParent,
-              [parentKey]: [...siblings, newUserId],
-            },
-            activeChildByParent: {
-              ...conv.activeChildByParent,
-              [parentKey]: newUserId,
-            },
-          };
-        })
-      );
-
-      showToast("Created new message branch");
-      requestAnimationFrame(() => {
-        startSimulatedResponse(convId, newUserId, nextContent);
-      });
-    },
-    [activeConversation, showToast, startSimulatedResponse]
-  );
-
-  const handleSwitchBranch = useCallback(
-    (parentKey: string, delta: -1 | 1) => {
-      if (!activeConversation) return;
-      stopStreaming(false);
-      const siblings = activeConversation.childrenByParent[parentKey] ?? [];
-      if (siblings.length <= 1) return;
-      const currentId =
-        activeConversation.activeChildByParent[parentKey] ?? siblings[siblings.length - 1];
-      const idx = siblings.indexOf(currentId);
-      const nextIdx = Math.max(0, Math.min(siblings.length - 1, idx + delta));
-      if (nextIdx === idx) return;
-
-      const convId = activeConversation.id;
-      setConversations((prev) =>
-        prev.map((conv) =>
-          conv.id === convId
-            ? {
-                ...conv,
-                activeChildByParent: {
-                  ...conv.activeChildByParent,
-                  [parentKey]: siblings[nextIdx],
-                },
-              }
-            : conv
-        )
-      );
-    },
-    [activeConversation, stopStreaming]
-  );
-
-  const handleRetryMessage = useCallback(
-    (messageId: string) => {
-      if (!activeConversation) return;
-      const node = activeConversation.nodes[messageId];
-      if (!node) return;
-      if (node.role === "user") {
-        startSimulatedResponse(activeConversation.id, node.id, node.content);
-        return;
-      }
-      if (node.parentId) {
-        const parentUser = activeConversation.nodes[node.parentId];
-        if (parentUser) {
-          startSimulatedResponse(activeConversation.id, parentUser.id, parentUser.content);
-        }
-      }
-    },
-    [activeConversation, startSimulatedResponse]
-  );
-
-  const handleFeedback = useCallback(
-    (messageId: string, kind: "up" | "down") => {
-      if (!activeConversation) return;
-      const convId = activeConversation.id;
-      setConversations((prev) =>
-        prev.map((conv) => {
-          if (conv.id !== convId) return conv;
-          const node = conv.nodes[messageId];
-          if (!node) return conv;
-          const next = node.feedback === kind ? null : kind;
-          return {
-            ...conv,
-            nodes: {
-              ...conv.nodes,
-              [messageId]: { ...node, feedback: next },
-            },
-          };
-        })
-      );
-      showToast(kind === "up" ? "Marked helpful" : "Feedback recorded");
-    },
-    [activeConversation, showToast]
-  );
-
-  const handleDeleteConversation = useCallback(
-    (id: string) => {
-      if (activeStreamRef.current?.convId === id) {
-        stopStreaming(false);
-      }
-      setConversations((prev) => prev.filter((c) => c.id !== id));
-      if (activeConvId === id) {
-        setActiveConvId(null);
-        setActiveArtifactId(null);
-        setView("welcome");
-      }
-      showToast("Chat deleted");
-    },
-    [activeConvId, showToast, stopStreaming]
-  );
-
-  const handleDeleteAllChats = useCallback(() => {
-    stopStreaming(false);
-    setConversations([]);
-    setActiveConvId(null);
-    setActiveArtifactId(null);
-    setView("welcome");
-    showToast("All chats cleared");
-  }, [showToast, stopStreaming]);
-
-  const activeArtifact = activeArtifactId ? INITIAL_ARTIFACTS[activeArtifactId] ?? null : null;
-  const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
-
-  const headerTitle =
-    view === "welcome"
-      ? "New chat"
-      : view === "projects"
-        ? `Projects · ${activeProject.name}`
-        : activeConversation?.title ?? "Claude";
-
-  const sharedComposer = (
-    <Composer
-      value={composerText}
-      onChange={setComposerText}
-      onSend={() => handleSendMessage()}
-      onStop={() => stopStreaming(true)}
-      isStreaming={isStreaming}
-      extendedThinking={extendedThinking}
-      onToggleExtendedThinking={() => setExtendedThinking((prev) => !prev)}
-      model={model}
-      onSelectModel={setModel}
-      styleOption={styleOption}
-      onSelectStyle={setStyleOption}
-      attachments={composerAttachments}
-      onAddAttachment={(item) => setComposerAttachments((prev) => [...prev, item])}
-      onRemoveAttachment={(id) =>
-        setComposerAttachments((prev) => prev.filter((item) => item.id !== id))
-      }
-      onPreviewAttachment={setLightboxItem}
-      placeholder={
-        view === "projects"
-          ? `Message Claude in ${activeProject.name}…`
-          : "How can Claude help you today?"
-      }
-      textareaRef={composerTextareaRef}
-    />
-  );
+  const isWelcomeView =
+    (route.mode === "claude" && route.view === "new") ||
+    (route.mode === "code" && route.view === "new");
 
   return (
     <div className="cds-app-shell">
       <IconSprite />
 
       <Sidebar
-        conversations={conversations}
-        activeConversationId={activeConvId}
-        activeView={view}
-        projectsCount={projects.length}
+        mode={mode}
+        route={route}
+        sessions={sessions}
+        projects={projects}
+        codeFolders={codeFolders}
         collapsed={sidebarCollapsed}
         hoverOpen={sidebarHoverOpen}
-        onSetHoverOpen={setSidebarHoverOpen}
-        onToggleSidebar={() => {
-          if (sidebarCollapsed) {
-            if (narrowCollapsed) {
-              setSidebarHoverOpen(false);
-            } else {
-              setManualCollapsed(false);
-              setSidebarHoverOpen(false);
-            }
-          } else {
-            setManualCollapsed(true);
-            setSidebarHoverOpen(false);
-            showToast("Sidebar collapsed — hover left edge to peek");
-          }
+        width={sidebarWidth}
+        canGoBack={canGoBack}
+        canGoForward={canGoForward}
+        resolvedTheme={resolvedTheme}
+        onWidthChange={setSidebarWidth}
+        onToggleCollapse={() => {
+          setManualCollapsed((v) => !v);
+          setSidebarHoverOpen(false);
         }}
-        onNewChat={() => {
-          stopStreaming(false);
-          setActiveConvId(null);
-          setActiveArtifactId(null);
-          setView("welcome");
-          requestAnimationFrame(() => composerTextareaRef.current?.focus());
+        onHoverOpenChange={setSidebarHoverOpen}
+        onGoBack={() =>
+          setNavState((prev) => ({ ...prev, index: Math.max(0, prev.index - 1) }))
+        }
+        onGoForward={() =>
+          setNavState((prev) => ({
+            ...prev,
+            index: Math.min(prev.entries.length - 1, prev.index + 1),
+          }))
+        }
+        onSwitchMode={handleSwitchMode}
+        onNavigate={navigate}
+        onOpenSearch={(tab) => {
+          setSearchInitialTab(tab ?? "all");
+          setSearchOpen(true);
         }}
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenProjects={() => {
-          setActiveArtifactId(null);
-          setView("projects");
+        onOpenSettings={(tab) => {
+          setSettingsTab(tab ?? "appearance");
+          setSettingsOpen(true);
         }}
-        onSelectConversation={(id) => {
-          stopStreaming(false);
-          setActiveConvId(id);
-          setView("chat");
-        }}
-        onToggleStar={(id) => {
-          setConversations((prev) =>
-            prev.map((c) => (c.id === id ? { ...c, starred: !c.starred } : c))
-          );
-        }}
-        onRenameConversation={(id, title) => {
-          setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title } : c)));
-          showToast("Chat renamed");
-        }}
-        onDeleteConversation={handleDeleteConversation}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onCreateProject={() => navigate({ mode: "claude", view: "projects" })}
+        onCreateScheduledTask={() => navigate({ mode: "claude", view: "scheduled" })}
+        onToggleFolderCollapse={(folderId) =>
+          setCodeFolders((prev) =>
+            prev.map((f) => (f.id === folderId ? { ...f, collapsed: !f.collapsed } : f))
+          )
+        }
+        onTogglePinSession={(id) =>
+          setSessions((prev) =>
+            prev.map((s) => (s.id === id ? { ...s, pinned: !s.pinned } : s))
+          )
+        }
+        onTogglePinProject={(id) =>
+          setProjects((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p))
+          )
+        }
+        onRenameSession={(id, title) =>
+          setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)))
+        }
+        onDeleteSession={handleDeleteSession}
+        onToggleThemeQuick={() =>
+          updateSetting("theme", resolvedTheme === "light" ? "dark" : "light")
+        }
       />
 
-      <div className="cds-workspace-split" ref={workspaceSplitRef}>
-        <main className="cds-main-column">
-          <header className="cds-chat-header cds-desktop-drag-strip">
-            <div className="cds-chat-header-left">
-              {sidebarCollapsed && (
-                <>
-                  <div className="cds-traffic-light-slot cds-no-drag" aria-hidden="true" />
-                  <button
-                    type="button"
-                    className="cds-btn cds-btn--icon-sm cds-btn--ghost cds-no-drag"
-                    aria-label="Expand sidebar"
-                    title={narrowCollapsed ? "Open sidebar drawer" : "Pin sidebar open"}
-                    onClick={() => {
-                      if (narrowCollapsed) {
-                        setSidebarHoverOpen((prev) => !prev);
-                      } else {
-                        setManualCollapsed(false);
-                      }
-                    }}
-                  >
-                    <Icon name="sidebar-simple" size={16} />
-                  </button>
-                </>
-              )}
-              <span className="cds-chat-header-title">{headerTitle}</span>
-            </div>
+      {/* Primary pane */}
+      <main className="flex-1 min-w-0 flex flex-col bg-surface-1 overflow-hidden">
+        {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
+        <header className="cds-chat-header cds-desktop-drag-strip">
+          <div className="cds-chat-header-left">
+            {sidebarCollapsed && (
+              <>
+                <div className="cds-traffic-light-slot" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
+                  aria-label="Expand sidebar"
+                  onClick={() => setManualCollapsed(false)}
+                >
+                  <Icon name="sidebar-simple" size={16} />
+                </button>
+              </>
+            )}
 
-            <div className="cds-no-drag flex items-center gap-1.5 shrink-0">
-              {view === "chat" && activeConversation && (
-                <>
-                  <button
-                    type="button"
-                    className="cds-btn cds-btn--xs cds-btn--ghost"
-                    onClick={() => setShareOpen(true)}
-                  >
-                    <Icon name="share-network" size={13} />
-                    <span>Share</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="cds-btn cds-btn--xs cds-btn--secondary cds-btn-squish"
-                    onClick={() => {
-                      if (activeArtifactId) {
-                        setActiveArtifactId(null);
-                      } else {
-                        setActiveArtifactId(latestChatArtifactId ?? "art-palette");
-                      }
-                    }}
-                  >
-                    <Icon name="code" size={13} />
-                    <span>{activeArtifactId ? "Hide Artifact" : "Artifacts"}</span>
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                className="cds-btn cds-btn--icon-sm cds-btn--ghost"
-                aria-label="Search chats (Cmd+K)"
-                title="Search chats (⌘K)"
-                onClick={() => setSearchOpen(true)}
-              >
-                <Icon name="magnifying-glass" size={15} />
-              </button>
-            </div>
-          </header>
-
-          <div className="cds-chat-stream cds-scroll-fade-y" ref={chatStreamRef}>
-            {view === "welcome" && (
-              <div className="cds-welcome-wrap">
-                <h1 className="cds-welcome-greeting">
-                  <SparkIcon size={34} />
-                  <span>{getGreeting()}</span>
-                </h1>
-                <div className="cds-welcome-composer-slot">{sharedComposer}</div>
-                <div className="cds-chips-row">
-                  {STARTER_PROMPTS.map((prompt) => (
+            {isSessionView && activeSession && (
+              <div className="flex items-center gap-1 min-w-0 cds-no-drag">
+                <h1 className="cds-chat-header-title m-0">{activeSession.title}</h1>
+                <PopoverMenu<"pin" | "delete">
+                  menuLabel={`More options for ${activeSession.title}`}
+                  mode="action"
+                  dropDown
+                  options={[
+                    {
+                      value: "pin",
+                      label: activeSession.pinned ? "Unpin" : "Pin",
+                      icon: activeSession.pinned ? "star-fill" : "star",
+                    },
+                    {
+                      value: "delete",
+                      label: "Delete",
+                      icon: "trash",
+                      danger: true,
+                      separatorBefore: true,
+                    },
+                  ]}
+                  onSelect={(val) => {
+                    if (val === "pin") {
+                      setSessions((prev) =>
+                        prev.map((s) =>
+                          s.id === activeSession.id ? { ...s, pinned: !s.pinned } : s
+                        )
+                      );
+                    } else {
+                      handleDeleteSession(activeSession.id);
+                    }
+                  }}
+                  renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                     <button
-                      key={prompt}
+                      ref={triggerRef}
                       type="button"
-                      className="cds-prompt-chip"
-                      onClick={() => handleSendMessage(prompt)}
+                      className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                      aria-label={`More options for ${activeSession.title}`}
+                      onClick={toggle}
+                      {...ariaProps}
                     >
-                      {prompt}
+                      <Icon name="dots-three" size={15} />
                     </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {view === "projects" && (
-              <ProjectsView
-                projects={projects}
-                activeProjectId={activeProjectId}
-                onSelectProject={setActiveProjectId}
-                conversations={conversations}
-                onSelectConversation={(id) => {
-                  setActiveConvId(id);
-                  setView("chat");
-                }}
-                onUpdateInstructions={(projectId, nextInstructions) => {
-                  setProjects((prev) =>
-                    prev.map((p) =>
-                      p.id === projectId ? { ...p, customInstructions: nextInstructions } : p
-                    )
-                  );
-                  showToast("Custom instructions updated");
-                }}
-                onPreviewAttachment={setLightboxItem}
-                composerSlot={sharedComposer}
-              />
-            )}
-
-            {view === "chat" && activeConversation && (
-              <div className="cds-chat-inner">
-                {activeThread.map((msg) => {
-                  const parentKey = msg.parentId ?? "root";
-                  const siblings = activeConversation.childrenByParent[parentKey] ?? [msg.id];
-                  const branchIndex = Math.max(0, siblings.indexOf(msg.id));
-                  const artifact = msg.artifactId
-                    ? INITIAL_ARTIFACTS[msg.artifactId]
-                    : undefined;
-
-                  return (
-                    <MessageItem
-                      key={msg.id}
-                      message={msg}
-                      branchIndex={branchIndex}
-                      branchCount={siblings.length}
-                      artifact={artifact}
-                      onSwitchBranch={(delta) => handleSwitchBranch(parentKey, delta)}
-                      onEditSave={handleEditUserMessage}
-                      onRetry={handleRetryMessage}
-                      onCopy={(text) => {
-                        void navigator.clipboard?.writeText(text)?.catch(() => {});
-                        showToast("Copied to clipboard");
-                      }}
-                      onFeedback={handleFeedback}
-                      onOpenArtifact={(artId) => setActiveArtifactId(artId)}
-                      onPreviewAttachment={setLightboxItem}
-                    />
-                  );
-                })}
+                  )}
+                />
               </div>
             )}
           </div>
 
-          {view === "chat" && activeConversation && (
-            <div className="cds-composer-dock">
-              <div className="cds-composer-wrap">{sharedComposer}</div>
+          {isSessionView && (
+            <div className="flex items-center gap-1 cds-no-drag" role="toolbar" aria-label="Page tools">
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+                aria-label="Activity panel"
+                aria-pressed={activityPanelOpen}
+                title="Activity panel"
+                onClick={() => setActivityPanelOpen((v) => !v)}
+              >
+                <Icon name="sliders-horizontal" size={16} />
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+                aria-label="Side panel"
+                aria-pressed={sidePanelOpen}
+                title="Side panel"
+                onClick={() => setSidePanelOpen((v) => !v)}
+              >
+                <Icon name="sidebar-simple" size={16} />
+              </button>
             </div>
           )}
-        </main>
+        </header>
 
-        <ArtifactsPane
-          artifact={activeArtifact}
-          containerRef={workspaceSplitRef}
-          onClose={() => setActiveArtifactId(null)}
-          onNotify={showToast}
-        />
-      </div>
+        {/* Main view body */}
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+            {isWelcomeView && (
+              <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-6 pb-16">
+                <div className="w-full" style={{ maxWidth: 680 }}>
+                  <div className="flex items-center justify-center gap-3 mb-7">
+                    <SparkIcon size={32} />
+                    <h1 className="font-prose text-[34px] font-normal tracking-tight text-ink-primary m-0">
+                      {getGreeting()}
+                    </h1>
+                  </div>
+
+                  <Composer
+                    variant={mode === "code" ? "code" : "welcome"}
+                    value={composerText}
+                    onChange={setComposerText}
+                    onSend={handleSend}
+                    onStop={stopStreaming}
+                    isStreaming={isStreaming}
+                    model={model}
+                    onModelChange={setModel}
+                    attachments={composerAttachments}
+                    onAddAttachment={handleAddAttachment}
+                    onRemoveAttachment={(id) =>
+                      setComposerAttachments((prev) => prev.filter((a) => a.id !== id))
+                    }
+                    projects={projects}
+                    selectedProjectId={welcomeProjectId}
+                    onSelectProject={setWelcomeProjectId}
+                    activeFolder={activeFolder}
+                    codeFolders={codeFolders}
+                    onSelectFolder={setSelectedFolderId}
+                    environment={codeEnvironment}
+                    onEnvironmentChange={setCodeEnvironment}
+                    branch={activeFolder?.branch ?? "main"}
+                    permissionMode={permissionMode}
+                    onPermissionModeChange={setPermissionMode}
+                    autoMode={autoMode}
+                    onAutoModeChange={setAutoMode}
+                    textareaRef={composerTextareaRef}
+                  />
+                </div>
+              </div>
+            )}
+
+            {isSessionView && activeSession && (
+              <>
+                <div
+                  ref={chatStreamRef}
+                  className="cds-chat-stream flex-1 min-h-0 overflow-y-auto px-6 py-6"
+                  onWheel={() => {
+                    lastUserScrollInputAtRef.current = performance.now();
+                  }}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+                    isScrollPinnedRef.current =
+                      dist <= RUNTIME_GUARDS.scrollPinBottomTolerancePx;
+                  }}
+                >
+                  <div
+                    className="mx-auto flex flex-col gap-5 pb-16"
+                    style={{ maxWidth: maxProseWidth }}
+                  >
+                    {activeSession.mode === "code" && activeFolder && (
+                      <div className="flex items-center gap-2 text-[12.5px] text-ink-muted pb-2">
+                        <span>Started in {activeFolder.name}</span>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          className="bg-transparent border-0 p-0 text-[12.5px] text-ink-secondary underline cursor-pointer"
+                          onClick={() => {
+                            setSavedEnvs((prev) => ({ ...prev, [activeFolder.id]: true }));
+                            showToast(`Saved ${activeFolder.name} as environment`);
+                          }}
+                        >
+                          {savedEnvs[activeFolder.id]
+                            ? "Saved as environment"
+                            : "Save as environment"}
+                        </button>
+                      </div>
+                    )}
+
+                    {activeThread.map((msg) => {
+                      const parentKey = msg.parentId ?? "__root__";
+                      const siblings = activeSession.childrenByParent[parentKey] ?? [msg.id];
+                      const siblingIndex = Math.max(0, siblings.indexOf(msg.id));
+                      return (
+                        <MessageItem
+                          key={msg.id}
+                          message={msg}
+                          siblingCount={siblings.length}
+                          siblingIndex={siblingIndex}
+                          onSwitchBranch={(dir) => handleSwitchBranch(parentKey, dir)}
+                          onEditSave={handleEditSave}
+                          onRetry={handleRetry}
+                          onSpinOff={handleSpinOff}
+                          onCopyText={handleCopyText}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Bottom composer dock */}
+                <div className="shrink-0 px-6 pt-2 pb-4 bg-surface-1">
+                  <div className="mx-auto" style={{ maxWidth: maxProseWidth }}>
+                    <Composer
+                      variant={activeSession.mode === "code" ? "code" : "chat"}
+                      value={composerText}
+                      onChange={setComposerText}
+                      onSend={handleSend}
+                      onStop={stopStreaming}
+                      isStreaming={isStreaming}
+                      model={model}
+                      onModelChange={setModel}
+                      attachments={composerAttachments}
+                      onAddAttachment={handleAddAttachment}
+                      onRemoveAttachment={(id) =>
+                        setComposerAttachments((prev) => prev.filter((a) => a.id !== id))
+                      }
+                      activeFolder={activeFolder}
+                      codeFolders={codeFolders}
+                      onSelectFolder={(fid) => {
+                        setSelectedFolderId(fid);
+                        setSessions((prev) =>
+                          prev.map((s) =>
+                            s.id === activeSession.id ? { ...s, folderId: fid } : s
+                          )
+                        );
+                      }}
+                      environment={activeSession.environment ?? codeEnvironment}
+                      onEnvironmentChange={(env) => {
+                        setCodeEnvironment(env);
+                        setSessions((prev) =>
+                          prev.map((s) =>
+                            s.id === activeSession.id ? { ...s, environment: env } : s
+                          )
+                        );
+                      }}
+                      branch={activeSession.branch ?? activeFolder?.branch ?? "main"}
+                      permissionMode={permissionMode}
+                      onPermissionModeChange={setPermissionMode}
+                      autoMode={autoMode}
+                      onAutoModeChange={setAutoMode}
+                      contextPercent={activeSession.contextPercent ?? 4}
+                      contextLabel={activeSession.contextLabel ?? "11.2K / 272K (4%)"}
+                      costLabel={activeSession.costLabel ?? "$0.17"}
+                      textareaRef={composerTextareaRef}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {route.mode === "claude" && route.view === "projects" && (
+              <ProjectsView
+                projects={projects}
+                activeProjectId={route.projectId}
+                sessions={sessions}
+                onSelectProject={(projectId) =>
+                  navigate({ mode: "claude", view: "projects", projectId })
+                }
+                onTogglePinProject={(projectId) =>
+                  setProjects((prev) =>
+                    prev.map((p) =>
+                      p.id === projectId ? { ...p, pinned: !p.pinned } : p
+                    )
+                  )
+                }
+                onCreateProject={(name, folderPath) => {
+                  const next: ProjectItem = {
+                    id: `proj-${Date.now()}`,
+                    name,
+                    folderPath,
+                    updatedLabel: "Just now",
+                    pinned: false,
+                    description: "Workspace project synced with local folder context.",
+                    customInstructions: "Keep responses concise and structured.",
+                    files: [],
+                  };
+                  setProjects((prev) => [next, ...prev]);
+                  showToast(`Created project “${name}”`);
+                }}
+                onUpdateInstructions={(projectId, text) => {
+                  setProjects((prev) =>
+                    prev.map((p) =>
+                      p.id === projectId ? { ...p, customInstructions: text } : p
+                    )
+                  );
+                  showToast("Project instructions saved");
+                }}
+                onOpenSession={(sessionId) =>
+                  navigate({ mode: "claude", view: "chat", sessionId })
+                }
+                onStartProjectChat={(projectId) => {
+                  setWelcomeProjectId(projectId);
+                  navigate({ mode: "claude", view: "new" });
+                }}
+              />
+            )}
+
+            {route.mode === "claude" && route.view === "artifacts" && (
+              <ArtifactsView
+                artifacts={artifacts}
+                onCreateArtifact={(title) => {
+                  const next: ArtifactRecord = {
+                    id: `art-${Date.now()}`,
+                    title,
+                    kind: "document",
+                    updatedAt: formatShortTime(),
+                    sessionTitle: "New session",
+                    previewText:
+                      "Interactive artifact summary generated inside the classic parchment workspace.",
+                  };
+                  setArtifacts((prev) => [next, ...prev]);
+                  showToast(`Created artifact “${title}”`);
+                }}
+              />
+            )}
+
+            {route.mode === "claude" && route.view === "scheduled" && (
+              <ScheduledView
+                tasks={scheduledTasks}
+                onAddTask={(task) => {
+                  setScheduledTasks((prev) => [
+                    { ...task, id: `task-${Date.now()}` },
+                    ...prev,
+                  ]);
+                  showToast(`Scheduled “${task.title}”`);
+                }}
+                onToggleTask={(id) =>
+                  setScheduledTasks((prev) =>
+                    prev.map((t) => (t.id === id ? { ...t, enabled: !t.enabled } : t))
+                  )
+                }
+                onDeleteTask={(id) => {
+                  setScheduledTasks((prev) => prev.filter((t) => t.id !== id));
+                  showToast("Scheduled task removed");
+                }}
+              />
+            )}
+
+            {((route.mode === "claude" && route.view === "plugins") ||
+              (route.mode === "code" && route.view === "plugins")) && (
+              <PluginsView
+                plugins={plugins}
+                onAddPlugin={(kind) => {
+                  const next: PluginItem = {
+                    id: `plug-${Date.now()}`,
+                    name:
+                      kind === "connector"
+                        ? "Local Workspace Connector"
+                        : "Editorial Review Skill",
+                    kind,
+                    description:
+                      kind === "connector"
+                        ? "Read-only local workspace index for the prototype."
+                        : "Checks prose tone and semantic token usage.",
+                    status: "connected",
+                  };
+                  setPlugins((prev) => [next, ...prev]);
+                  showToast(`Added ${next.name}`);
+                }}
+              />
+            )}
+          </div>
+
+          {/* Right Activity panel (shown in Code mode by default, toggleable in any session) */}
+          {isSessionView && activityPanelOpen && (
+            <ActivityPanel
+              mode={mode}
+              session={activeSession ?? undefined}
+              folder={activeFolder}
+              savedEnvironment={Boolean(activeFolder && savedEnvs[activeFolder.id])}
+              onSaveEnvironment={() => {
+                if (!activeFolder) return;
+                setSavedEnvs((prev) => ({ ...prev, [activeFolder.id]: true }));
+                showToast(`Saved ${activeFolder.name} as environment`);
+              }}
+              onAddInstructions={() => {
+                setSettingsTab("code");
+                setSettingsOpen(true);
+              }}
+              onOpenMemory={() => {
+                setSettingsTab("your-claude");
+                setSettingsOpen(true);
+              }}
+            />
+          )}
+
+          {/* Optional right Side panel */}
+          {isSessionView && sidePanelOpen && (
+            <aside
+              aria-label="Side panel"
+              className="w-[300px] shrink-0 border-l border-border-token bg-surface-0 p-4 flex flex-col gap-3 overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-semibold text-ink-primary">Side panel</span>
+                <button
+                  type="button"
+                  className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                  aria-label="Close side panel"
+                  onClick={() => setSidePanelOpen(false)}
+                >
+                  <Icon name="x" size={14} />
+                </button>
+              </div>
+              <p className="text-[13px] text-ink-secondary leading-relaxed m-0">
+                Keep notes, reference snippets, or session context alongside the main conversation.
+              </p>
+              <div className="p-3 rounded-lg border border-border-token bg-surface-1 text-[12.5px] text-ink-secondary">
+                <div className="font-medium text-ink-primary mb-1">Active workspace</div>
+                <div className="font-mono text-ink-muted">
+                  {mode === "code"
+                    ? `${activeFolder?.path ?? "~/Workspace"} (${activeFolder?.branch ?? "main"})`
+                    : activeSession?.title}
+                </div>
+              </div>
+            </aside>
+          )}
+        </div>
+      </main>
+
+      {/* Modals */}
+      <CommandPalette
+        open={searchOpen}
+        initialTab={searchInitialTab}
+        sessions={sessions}
+        projects={projects}
+        artifacts={artifacts}
+        scheduledTasks={scheduledTasks}
+        codeFolders={codeFolders}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={navigate}
+      />
 
       <SettingsModal
         open={settingsOpen}
+        initialTab={settingsTab}
+        settings={settings}
+        onUpdate={updateSetting}
         onClose={() => setSettingsOpen(false)}
-        mode={mode}
-        onChangeMode={setMode}
-        fontMode={fontMode}
-        onChangeFontMode={(f) => {
-          setFontMode(f);
-          showToast(`Chat font: ${f}`);
-        }}
-        soundEnabled={soundEnabled}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
-        windowActiveOverride={windowActiveOverride}
-        onToggleWindowActiveOverride={() => setWindowActiveOverride((prev) => !prev)}
-        onDeleteAllChats={handleDeleteAllChats}
+        onShowToast={showToast}
       />
 
-      <CommandPalette
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        conversations={conversations}
-        onSelectConversation={(id) => {
-          stopStreaming(false);
-          setActiveConvId(id);
-          setView("chat");
-        }}
-      />
-
-      <ShareModal
-        open={shareOpen}
-        chatTitle={activeConversation?.title ?? "Chat"}
-        shareUrl={`https://claude.example/share/${activeConversation?.id ?? "draft"}`}
-        onClose={() => setShareOpen(false)}
-      />
-
-      <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
-
-      <div className={toastMsg ? "cds-toast show" : "cds-toast"} role="status" aria-live="polite">
-        {toastMsg ?? ""}
-      </div>
-
-      <div className="sr-only" role="status" aria-live="polite">
-        {liveStatus}
+      {/* Toast feedback */}
+      <div
+        className={`cds-toast ${toastMsg ? "show" : ""}`}
+        role="status"
+        aria-live="polite"
+      >
+        {toastMsg}
       </div>
     </div>
   );

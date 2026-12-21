@@ -99,9 +99,9 @@ export function playClassicChime(kind: "send" | "complete", volume = 0.3): void 
 
 export function getGreeting(): string {
   const h = new Date().getHours();
-  if (h < 12) return "Good morning, Wukong";
-  if (h < 18) return "Good afternoon, Wukong";
-  return "Good evening, Wukong";
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
 }
 
 export function formatShortTime(): string {

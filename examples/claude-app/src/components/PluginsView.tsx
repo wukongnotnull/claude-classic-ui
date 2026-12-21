@@ -1,0 +1,158 @@
+import { useMemo, useState } from "react";
+import type { PluginItem } from "../types";
+import { Icon } from "./Icons";
+import { PopoverMenu } from "./PopoverMenu";
+
+interface PluginsViewProps {
+  plugins: PluginItem[];
+  onAddPlugin: (kind: "connector" | "skill") => void;
+}
+
+export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
+  const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"all" | "connector" | "skill">("all");
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return plugins.filter((p) => {
+      if (typeFilter !== "all" && p.kind !== typeFilter) return false;
+      return (
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q)
+      );
+    });
+  }, [plugins, query, typeFilter]);
+
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto px-10 py-8">
+      <div className="max-w-[920px] mx-auto">
+        <h1 className="font-prose text-[26px] font-medium text-ink-primary mt-0 mb-5">
+          Plugins
+        </h1>
+
+        {/* Search + All/Connectors/Skills segmented + Filter + Add matching local Claude 19.39161.4 */}
+        <div className="flex flex-wrap items-center gap-2.5 mb-8">
+          <div className="relative flex-1 min-w-[220px]">
+            <Icon
+              name="magnifying-glass"
+              size={14}
+              className="text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              type="search"
+              className="cds-input w-full"
+              style={{ paddingLeft: 32, height: 34 }}
+              placeholder="Search"
+              aria-label="Search plugins"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="cds-segmented" role="radiogroup" aria-label="Type">
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "connector", label: "Connectors" },
+                { id: "skill", label: "Skills" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={typeFilter === opt.id}
+                aria-selected={typeFilter === opt.id}
+                className={`cds-segmented__btn ${typeFilter === opt.id ? "active" : ""}`}
+                onClick={() => setTypeFilter(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Filter"
+            title="Filter"
+            onClick={() => setTypeFilter("all")}
+          >
+            <Icon name="sliders-horizontal" size={15} />
+          </button>
+
+          <PopoverMenu<"connector" | "skill">
+            menuLabel="Add plugin"
+            alignRight
+            dropDown
+            mode="action"
+            options={[
+              { value: "connector", label: "Add local connector", icon: "link" },
+              { value: "skill", label: "Add custom skill", icon: "sparkle" },
+            ]}
+            onSelect={onAddPlugin}
+            renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+              <button
+                ref={triggerRef}
+                type="button"
+                className="cds-btn cds-btn--strong cds-btn--sm"
+                onClick={toggle}
+                {...ariaProps}
+              >
+                <span>Add</span>
+                <Icon name="caret-down" size={12} />
+              </button>
+            )}
+          />
+        </div>
+
+        <section aria-label="Your organization">
+          <h2 className="text-[14px] font-semibold text-ink-primary mt-0 mb-5">
+            Your organization
+          </h2>
+
+          {visible.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center max-w-[420px] mx-auto">
+              <Icon name="link" size={22} className="text-ink-muted mb-3" />
+              <p className="text-[14px] font-medium text-ink-primary mt-0 mb-2 leading-snug">
+                Your organization hasn’t provided plugins. Contact your organization
+                administrator to add them.
+              </p>
+              <p className="text-[12.5px] text-ink-muted m-0 leading-relaxed">
+                If they already have, you can see what the app found in Help → Troubleshooting →
+                Generate Diagnostic Report.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {visible.map((p) => (
+                <div
+                  key={p.id}
+                  className="p-4 rounded-xl border border-border-token bg-surface-0 flex items-start justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Icon
+                        name={p.kind === "connector" ? "link" : "sparkle"}
+                        size={15}
+                        className="text-ink-secondary shrink-0"
+                      />
+                      <span className="text-[14px] font-medium text-ink-primary truncate">
+                        {p.name}
+                      </span>
+                    </div>
+                    <p className="text-[13px] text-ink-secondary mt-1 mb-0">
+                      {p.description}
+                    </p>
+                  </div>
+                  <span className="cds-badge cds-badge--success shrink-0">{p.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

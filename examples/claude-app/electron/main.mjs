@@ -159,7 +159,8 @@ ipcMain.on("desktop:set-theme", (event, mode) => {
   }
 });
 
-app.setName("Claude");
+app.setName("Claude Classic Prototype");
+app.setPath("userData", path.join(app.getPath("appData"), "claude-classic-ui-prototype"));
 
 app.whenReady().then(() => {
   buildAppMenu();

@@ -1,256 +1,220 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { AppView, Conversation } from "../types";
-import { shouldBlockImeEnter } from "../utils/guards";
+import { DEFAULT_USER } from "../data/mockData";
+import type {
+  AppMode,
+  ChatSession,
+  CodeFolderGroup,
+  NavRoute,
+  ProjectItem,
+  ResolvedTheme,
+} from "../types";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
-
-interface FloatingMenuState {
-  convId: string;
-  x: number;
-  y: number;
-  triggerEl: HTMLElement | null;
-}
+import { PopoverMenu } from "./PopoverMenu";
 
 interface SidebarProps {
-  conversations: Conversation[];
-  activeConversationId: string | null;
-  activeView: AppView;
-  projectsCount: number;
+  mode: AppMode;
+  route: NavRoute;
+  sessions: ChatSession[];
+  projects: ProjectItem[];
+  codeFolders: CodeFolderGroup[];
   collapsed: boolean;
   hoverOpen: boolean;
-  onSetHoverOpen: (open: boolean) => void;
-  onToggleSidebar: () => void;
-  onNewChat: () => void;
-  onOpenSearch: () => void;
-  onOpenProjects: () => void;
-  onSelectConversation: (id: string) => void;
-  onToggleStar: (id: string) => void;
-  onRenameConversation: (id: string, title: string) => void;
-  onDeleteConversation: (id: string) => void;
-  onOpenSettings: () => void;
+  width: number;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  resolvedTheme: ResolvedTheme;
+  onWidthChange: (width: number) => void;
+  onToggleCollapse: () => void;
+  onHoverOpenChange: (open: boolean) => void;
+  onGoBack: () => void;
+  onGoForward: () => void;
+  onSwitchMode: (mode: AppMode) => void;
+  onNavigate: (route: NavRoute) => void;
+  onOpenSearch: (initialTab?: "all" | "sessions" | "code") => void;
+  onOpenSettings: (tab?: "appearance" | "code" | "desktop-app" | "account") => void;
+  onCreateProject: () => void;
+  onCreateScheduledTask: () => void;
+  onToggleFolderCollapse: (folderId: string) => void;
+  onTogglePinSession: (id: string) => void;
+  onTogglePinProject: (id: string) => void;
+  onRenameSession: (id: string, nextTitle: string) => void;
+  onDeleteSession: (id: string) => void;
+  onToggleThemeQuick: () => void;
 }
 
+interface FloatingMenuState {
+  kind: "session" | "project";
+  id: string;
+  x: number;
+  y: number;
+}
+
+const MENU_WIDTH = 168;
+const MENU_HEIGHT = 120;
+
 export function Sidebar({
-  conversations,
-  activeConversationId,
-  activeView,
-  projectsCount,
+  mode,
+  route,
+  sessions,
+  projects,
+  codeFolders,
   collapsed,
   hoverOpen,
-  onSetHoverOpen,
-  onToggleSidebar,
-  onNewChat,
+  width,
+  canGoBack,
+  canGoForward,
+  resolvedTheme,
+  onWidthChange,
+  onToggleCollapse,
+  onHoverOpenChange,
+  onGoBack,
+  onGoForward,
+  onSwitchMode,
+  onNavigate,
   onOpenSearch,
-  onOpenProjects,
-  onSelectConversation,
-  onToggleStar,
-  onRenameConversation,
-  onDeleteConversation,
   onOpenSettings,
+  onCreateProject,
+  onCreateScheduledTask,
+  onToggleFolderCollapse,
+  onTogglePinSession,
+  onTogglePinProject,
+  onRenameSession,
+  onDeleteSession,
+  onToggleThemeQuick,
 }: SidebarProps) {
+  const [pinnedOpen, setPinnedOpen] = useState(true);
+  const [recentsOpen, setRecentsOpen] = useState(true);
+  const [recentSort, setRecentSort] = useState<"recent" | "title">("recent");
   const [menuState, setMenuState] = useState<FloatingMenuState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
-  const [pendingDelete, setPendingDelete] = useState<Conversation | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
 
   const menuRef = useRef<HTMLDivElement | null>(null);
   const menuItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
-  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const renameCompositionEndRef = useRef(-1000);
-  const renameCancelledRef = useRef(false);
 
-  const starred = conversations.filter((c) => c.starred);
-  const today = conversations.filter((c) => !c.starred && c.group === "Today");
-  const prev7 = conversations.filter((c) => !c.starred && c.group === "Previous 7 Days");
-  const orderedIds = [...starred, ...today, ...prev7].map((c) => c.id);
+  const claudeSessions = useMemo(() => {
+    const list = sessions.filter((s) => s.mode === "claude");
+    if (recentSort === "title") {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return list;
+  }, [sessions, recentSort]);
 
-  // Focus first item when floating session menu opens + close on outside pointerdown
+  const pinnedProjects = useMemo(() => projects.filter((p) => p.pinned), [projects]);
+  const pinnedSessions = useMemo(
+    () => claudeSessions.filter((s) => s.pinned),
+    [claudeSessions]
+  );
+
+  const codeSessionsByFolder = useMemo(() => {
+    const map = new Map<string, ChatSession[]>();
+    for (const f of codeFolders) map.set(f.id, []);
+    for (const s of sessions) {
+      if (s.mode !== "code") continue;
+      const key = s.folderId || codeFolders[0]?.id;
+      if (!key) continue;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(s);
+    }
+    return map;
+  }, [sessions, codeFolders]);
+
   useEffect(() => {
     if (!menuState) return;
-    const raf = requestAnimationFrame(() => {
-      menuItemRefs.current[0]?.focus();
-    });
+    const raf = requestAnimationFrame(() => menuItemRefs.current[0]?.focus());
     const onPointerDown = (e: PointerEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuState(null);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMenuState(null);
+      }
+    };
     document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
     };
   }, [menuState]);
 
-  // Select all text when entering inline rename
   useEffect(() => {
-    if (!renamingId) return;
-    const raf = requestAnimationFrame(() => {
-      renameInputRef.current?.focus();
-      renameInputRef.current?.select();
-    });
-    return () => cancelAnimationFrame(raf);
+    if (renamingId) {
+      requestAnimationFrame(() => {
+        renameInputRef.current?.focus();
+        renameInputRef.current?.select();
+      });
+    }
   }, [renamingId]);
 
-  const openMenuAt = (convId: string, x: number, y: number, triggerEl: HTMLElement | null) => {
-    const menuWidth = 164;
-    const menuHeight = 112;
-    const clampedX = Math.max(8, Math.min(x, window.innerWidth - menuWidth - 8));
-    const clampedY = Math.max(8, Math.min(y, window.innerHeight - menuHeight - 8));
-    setMenuState({ convId, x: clampedX, y: clampedY, triggerEl });
+  const openFloatingMenu = (
+    kind: "session" | "project",
+    id: string,
+    x: number,
+    y: number
+  ) => {
+    const clampedX = Math.max(8, Math.min(x, window.innerWidth - MENU_WIDTH - 8));
+    const clampedY =
+      y + MENU_HEIGHT > window.innerHeight - 12 ? Math.max(8, y - MENU_HEIGHT - 8) : y;
+    setMenuState({ kind, id, x: clampedX, y: clampedY });
   };
 
-  const closeMenu = (restoreFocus: boolean) => {
-    const trigger = menuState?.triggerEl;
+  const openMenuFromRow = (
+    kind: "session" | "project",
+    id: string,
+    targetEl: HTMLElement
+  ) => {
+    const row = targetEl.closest(".cds-session-row") ?? targetEl;
+    const rect = row.getBoundingClientRect();
+    openFloatingMenu(kind, id, rect.right - MENU_WIDTH, rect.bottom + 4);
+  };
+
+  const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (collapsed) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = width;
+    const onMove = (ev: PointerEvent) => {
+      const next = Math.max(236, Math.min(380, Math.round(startW + (ev.clientX - startX))));
+      onWidthChange(next);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startRename = (s: ChatSession) => {
     setMenuState(null);
-    if (restoreFocus) {
-      requestAnimationFrame(() => trigger?.focus());
-    }
+    setRenamingId(s.id);
+    setRenameDraft(s.title);
   };
 
-  const startRename = (conv: Conversation) => {
-    renameCancelledRef.current = false;
-    setRenamingId(conv.id);
-    setRenameDraft(conv.title);
-    setMenuState(null);
-  };
-
-  const commitRename = (convId: string) => {
-    if (renameCancelledRef.current) {
-      renameCancelledRef.current = false;
-      return;
-    }
+  const commitRename = () => {
+    if (!renamingId) return;
     const trimmed = renameDraft.trim();
-    if (trimmed) {
-      onRenameConversation(convId, trimmed);
-    }
+    if (trimmed) onRenameSession(renamingId, trimmed);
     setRenamingId(null);
-    requestAnimationFrame(() => rowRefs.current[convId]?.focus());
   };
 
-  const cancelRename = (convId: string) => {
-    renameCancelledRef.current = true;
-    setRenamingId(null);
-    requestAnimationFrame(() => rowRefs.current[convId]?.focus());
-  };
-
-  const confirmDelete = () => {
-    if (!pendingDelete) return;
-    const idx = orderedIds.indexOf(pendingDelete.id);
-    const nextFocusId = orderedIds[idx + 1] ?? orderedIds[idx - 1] ?? null;
-    const delId = pendingDelete.id;
-    setPendingDelete(null);
-    onDeleteConversation(delId);
-    if (nextFocusId) {
-      requestAnimationFrame(() => rowRefs.current[nextFocusId]?.focus());
-    }
-  };
-
-  const activeMenuConv = menuState
-    ? conversations.find((c) => c.id === menuState.convId) ?? null
-    : null;
-
-  const renderGroup = (label: string, items: Conversation[]) => {
-    if (items.length === 0) return null;
-    return (
-      <div key={label}>
-        <div className="cds-sidebar-section">{label}</div>
-        {items.map((conv) => {
-          const isActive = activeView === "chat" && activeConversationId === conv.id;
-          const isRenaming = renamingId === conv.id;
-          const isMenuOpen = menuState?.convId === conv.id;
-
-          if (isRenaming) {
-            return (
-              <div key={conv.id} className="cds-session-row" data-active={isActive ? "true" : undefined}>
-                <input
-                  ref={renameInputRef}
-                  className="cds-session-rename"
-                  value={renameDraft}
-                  aria-label="Rename chat"
-                  onChange={(e) => setRenameDraft(e.target.value)}
-                  onCompositionEnd={(e) => {
-                    renameCompositionEndRef.current = e.timeStamp;
-                  }}
-                  onKeyDown={(e) => {
-                    if (shouldBlockImeEnter(e, renameCompositionEndRef)) return;
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      commitRename(conv.id);
-                    } else if (e.key === "Escape") {
-                      e.preventDefault();
-                      cancelRename(conv.id);
-                    }
-                  }}
-                  onBlur={() => commitRename(conv.id)}
-                />
-              </div>
-            );
-          }
-
-          return (
-            <div
-              key={conv.id}
-              ref={(el) => {
-                rowRefs.current[conv.id] = el;
-              }}
-              className="cds-session-row"
-              data-active={isActive ? "true" : undefined}
-              data-menu-open={isMenuOpen ? "true" : undefined}
-              aria-current={isActive ? "page" : undefined}
-              tabIndex={0}
-              onClick={() => {
-                onSelectConversation(conv.id);
-                if (collapsed) onSetHoverOpen(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectConversation(conv.id);
-                  if (collapsed) onSetHoverOpen(false);
-                }
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                openMenuAt(conv.id, e.clientX, e.clientY, e.currentTarget);
-              }}
-            >
-              <span className="cds-session-title">{conv.title}</span>
-              {conv.starred && (
-                <Icon name="star-fill" size={12} className="cds-session-star" />
-              )}
-              <button
-                type="button"
-                className="cds-session-more"
-                aria-label={`Chat options for ${conv.title}`}
-                aria-haspopup="menu"
-                aria-expanded={isMenuOpen}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (isMenuOpen) {
-                    closeMenu(true);
-                  } else {
-                    const rowRect = (e.currentTarget.closest(".cds-session-row") ?? e.currentTarget).getBoundingClientRect();
-                    const menuWidth = 164;
-                    const menuHeight = 112;
-                    const x = rowRect.right - menuWidth;
-                    const belowY = rowRect.bottom + 4;
-                    const aboveY = rowRect.top - menuHeight - 4;
-                    const y = belowY + menuHeight + 8 > window.innerHeight && aboveY >= 8 ? aboveY : belowY;
-                    openMenuAt(conv.id, x, y, e.currentTarget);
-                  }
-                }}
-              >
-                <Icon name="dots-three" size={16} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
+  const activeMenuSession =
+    menuState?.kind === "session"
+      ? sessions.find((s) => s.id === menuState.id) ?? null
+      : null;
+  const activeMenuProject =
+    menuState?.kind === "project"
+      ? projects.find((p) => p.id === menuState.id) ?? null
+      : null;
 
   return (
     <>
@@ -258,265 +222,811 @@ export function Sidebar({
         <div
           className="cds-sidebar-edge-trigger"
           aria-hidden="true"
-          onMouseEnter={() => onSetHoverOpen(true)}
+          onMouseEnter={() => onHoverOpenChange(true)}
         />
       )}
 
       <aside
         className="cds-sidebar"
-        aria-label="Chat sidebar"
+        aria-label="Sidebar"
         data-collapsed={collapsed ? "true" : "false"}
         data-hover-open={collapsed && hoverOpen ? "true" : "false"}
+        style={!collapsed ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
         onMouseLeave={() => {
-          if (collapsed && !menuState && !renamingId) {
-            onSetHoverOpen(false);
-          }
+          if (collapsed && hoverOpen) onHoverOpenChange(false);
         }}
       >
         <div className="cds-sidebar-inner">
-          <div className="cds-sidebar-top cds-desktop-drag-strip">
-            <div className="flex items-center gap-1 min-w-0">
-              <div className="cds-traffic-light-slot cds-no-drag" aria-hidden="true">
-                {!window.claudeDesktop?.isElectron && (
-                  <>
-                    <span className="cds-traffic-light cds-traffic-light--close" />
-                    <span className="cds-traffic-light cds-traffic-light--minimize" />
-                    <span className="cds-traffic-light cds-traffic-light--zoom" />
-                  </>
-                )}
-              </div>
-              <span className="font-serif text-[17px] font-medium tracking-[-0.01em] truncate">
-                Claude
-              </span>
+          {/* Top bar: traffic-light spacer + hide sidebar + back/forward + Claude/Code switcher */}
+          <div className="cds-sidebar-top cds-desktop-drag-strip gap-1">
+            <div className="flex items-center gap-0.5 min-w-0">
+              <div className="cds-traffic-light-slot" aria-hidden="true" />
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
+                aria-label={collapsed ? "Pin sidebar open" : "Hide sidebar"}
+                title={collapsed ? "Pin sidebar open" : "Hide sidebar"}
+                onClick={onToggleCollapse}
+              >
+                <Icon name="sidebar-simple" size={16} />
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
+                aria-label="Back"
+                title="Back"
+                disabled={!canGoBack}
+                onClick={onGoBack}
+              >
+                <Icon name="caret-left" size={14} />
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
+                aria-label="Forward"
+                title="Forward"
+                disabled={!canGoForward}
+                onClick={onGoForward}
+              >
+                <Icon name="caret-right" size={14} />
+              </button>
             </div>
-            <button
-              type="button"
-              className="cds-btn cds-btn--icon-sm cds-btn--ghost cds-no-drag"
-              aria-label={collapsed ? "Pin sidebar" : "Collapse sidebar"}
-              title={
-                collapsed
-                  ? "Pin sidebar open"
-                  : "Collapse sidebar (hover left edge to reveal)"
-              }
-              onClick={onToggleSidebar}
-            >
-              <Icon name="sidebar-simple" size={16} />
-            </button>
+
+            <div className="cds-segmented cds-no-drag" role="radiogroup" aria-label="Mode">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "claude"}
+                aria-selected={mode === "claude"}
+                aria-label="Claude"
+                title="Claude"
+                className={`cds-segmented__btn px-2 ${mode === "claude" ? "active" : ""}`}
+                onClick={() => onSwitchMode("claude")}
+              >
+                <Icon name="chat-circle" size={15} />
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mode === "code"}
+                aria-selected={mode === "code"}
+                aria-label="Code"
+                title="Code"
+                className={`cds-segmented__btn px-2 ${mode === "code" ? "active" : ""}`}
+                onClick={() => onSwitchMode("code")}
+              >
+                <Icon name="code" size={15} />
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            className="cds-new-chat-row cds-btn-squish"
-            onClick={() => {
-              onNewChat();
-              if (collapsed) onSetHoverOpen(false);
-            }}
-          >
-            <span className="cds-new-chat-badge">
-              <Icon name="plus" size={13} />
-            </span>
-            <span>New chat</span>
-          </button>
-
-          <div
-            className="cds-session-row"
-            role="button"
-            tabIndex={0}
-            onClick={onOpenSearch}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onOpenSearch();
-              }
-            }}
-          >
-            <Icon name="magnifying-glass" size={15} />
-            <span className="cds-session-title">Search chats</span>
-            <span className="cds-kbd">⌘K</span>
-          </div>
-
-          <div
-            className="cds-session-row"
-            role="button"
-            tabIndex={0}
-            data-active={activeView === "projects" ? "true" : undefined}
-            aria-current={activeView === "projects" ? "page" : undefined}
-            onClick={() => {
-              onOpenProjects();
-              if (collapsed) onSetHoverOpen(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onOpenProjects();
-                if (collapsed) onSetHoverOpen(false);
-              }
-            }}
-          >
-            <Icon name="squares-four" size={15} />
-            <span className="cds-session-title">Projects</span>
-            <span className="cds-tabular-nums text-[11px] text-ink-muted">{projectsCount}</span>
-          </div>
-
-          <div className="cds-sidebar-scroll cds-scrollable">
-            {conversations.length === 0 ? (
-              <div className="cds-empty-state">
-                <Icon name="chat-circle" size={22} />
-                <div className="cds-empty-state__title">No conversations yet</div>
-                <div className="cds-empty-state__hint">
-                  Click New chat to begin a conversation
-                </div>
-              </div>
-            ) : (
+          {/* Scrollable sidebar body */}
+          <div className="cds-sidebar-scroll">
+            {mode === "claude" ? (
               <>
-                {renderGroup("Starred", starred)}
-                {renderGroup("Today", today)}
-                {renderGroup("Previous 7 Days", prev7)}
+                <nav aria-label="Navigation" className="flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    data-active={
+                      route.mode === "claude" && route.view === "new" ? "true" : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "claude", view: "new" })}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="plus" size={15} className="shrink-0" />
+                      <span className="truncate">New</span>
+                    </span>
+                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    onClick={() => onOpenSearch("all")}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="magnifying-glass" size={15} className="shrink-0" />
+                      <span className="truncate">Search</span>
+                    </span>
+                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
+                  </button>
+
+                  <div
+                    className="cds-session-row"
+                    data-active={
+                      route.mode === "claude" && route.view === "projects" && !route.projectId
+                        ? "true"
+                        : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "claude", view: "projects" })}
+                  >
+                    <button
+                      type="button"
+                      className="flex items-center gap-2.5 flex-1 min-w-0 bg-transparent border-0 p-0 text-left text-inherit font-inherit cursor-pointer"
+                    >
+                      <Icon name="squares-four" size={15} className="shrink-0" />
+                      <span className="truncate">Projects</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cds-session-more"
+                      aria-label="Create project"
+                      title="Create project"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCreateProject();
+                      }}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    data-active={
+                      route.mode === "claude" && route.view === "artifacts" ? "true" : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "claude", view: "artifacts" })}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="cube" size={15} className="shrink-0" />
+                      <span className="truncate">Artifacts</span>
+                    </span>
+                  </button>
+
+                  <div
+                    className="cds-session-row"
+                    data-active={
+                      route.mode === "claude" && route.view === "scheduled" ? "true" : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "claude", view: "scheduled" })}
+                  >
+                    <button
+                      type="button"
+                      className="flex items-center gap-2.5 flex-1 min-w-0 bg-transparent border-0 p-0 text-left text-inherit font-inherit cursor-pointer"
+                    >
+                      <Icon name="clock" size={15} className="shrink-0" />
+                      <span className="truncate">Scheduled</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cds-session-more"
+                      aria-label="New task"
+                      title="New task"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCreateScheduledTask();
+                      }}
+                    >
+                      <Icon name="plus" size={14} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    data-active={
+                      route.mode === "claude" && route.view === "plugins" ? "true" : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "claude", view: "plugins" })}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="link" size={15} className="shrink-0" />
+                      <span className="truncate">Plugins</span>
+                    </span>
+                  </button>
+                </nav>
+
+                {/* Pinned section */}
+                {(pinnedProjects.length > 0 || pinnedSessions.length > 0) && (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      className="cds-sidebar-section flex items-center gap-1 bg-transparent border-0 cursor-pointer w-full text-left"
+                      onClick={() => setPinnedOpen((v) => !v)}
+                      aria-expanded={pinnedOpen}
+                    >
+                      <span>Pinned</span>
+                      <Icon name={pinnedOpen ? "caret-down" : "caret-right"} size={11} />
+                    </button>
+                    {pinnedOpen && (
+                      <div className="flex flex-col gap-0.5">
+                        {pinnedProjects.map((proj) => {
+                          const isActive =
+                            route.mode === "claude" &&
+                            route.view === "projects" &&
+                            route.projectId === proj.id;
+                          const isMenuOpen =
+                            menuState?.kind === "project" && menuState.id === proj.id;
+                          return (
+                            <div
+                              key={proj.id}
+                              className="cds-session-row"
+                              data-active={isActive ? "true" : undefined}
+                              data-menu-open={isMenuOpen ? "true" : undefined}
+                              onClick={() =>
+                                onNavigate({
+                                  mode: "claude",
+                                  view: "projects",
+                                  projectId: proj.id,
+                                })
+                              }
+                            >
+                              <span className="flex items-center gap-2 min-w-0 flex-1">
+                                <Icon name="book-open" size={14} className="shrink-0 text-ink-muted" />
+                                <span className="cds-session-title">{proj.name}</span>
+                              </span>
+                              <button
+                                type="button"
+                                className="cds-session-more"
+                                aria-label={`More options for ${proj.name}`}
+                                aria-haspopup="menu"
+                                aria-expanded={isMenuOpen}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openMenuFromRow("project", proj.id, e.currentTarget);
+                                }}
+                              >
+                                <Icon name="dots-three" size={14} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {pinnedSessions.map((s) => {
+                          const isActive =
+                            route.mode === "claude" &&
+                            route.view === "chat" &&
+                            route.sessionId === s.id;
+                          const isMenuOpen =
+                            menuState?.kind === "session" && menuState.id === s.id;
+                          return (
+                            <div
+                              key={s.id}
+                              className="cds-session-row"
+                              data-active={isActive ? "true" : undefined}
+                              data-menu-open={isMenuOpen ? "true" : undefined}
+                              onClick={() =>
+                                onNavigate({ mode: "claude", view: "chat", sessionId: s.id })
+                              }
+                            >
+                              <span className="flex items-center gap-2 min-w-0 flex-1">
+                                <Icon name="chat-circle" size={14} className="shrink-0 text-ink-muted" />
+                                <span className="cds-session-title">{s.title}</span>
+                              </span>
+                              <button
+                                type="button"
+                                className="cds-session-more"
+                                aria-label={`More options for ${s.title}`}
+                                aria-haspopup="menu"
+                                aria-expanded={isMenuOpen}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openMenuFromRow("session", s.id, e.currentTarget);
+                                }}
+                              >
+                                <Icon name="dots-three" size={14} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Recents section */}
+                <div className="mt-3">
+                  <div className="flex items-center justify-between pr-1">
+                    <button
+                      type="button"
+                      className="cds-sidebar-section flex items-center gap-1 bg-transparent border-0 cursor-pointer"
+                      onClick={() => setRecentsOpen((v) => !v)}
+                      aria-expanded={recentsOpen}
+                    >
+                      <span>Recents</span>
+                      <Icon name={recentsOpen ? "caret-down" : "caret-right"} size={11} />
+                    </button>
+
+                    <PopoverMenu<"recent" | "title">
+                      menuLabel="Filter and group recents"
+                      alignRight
+                      dropDown
+                      selectedValue={recentSort}
+                      options={[
+                        { value: "recent", label: "Sort by recent" },
+                        { value: "title", label: "Sort alphabetically" },
+                      ]}
+                      onSelect={(v) => setRecentSort(v)}
+                      renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                        <button
+                          ref={triggerRef}
+                          type="button"
+                          className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                          aria-label="Filter and group recents"
+                          title="Filter and group recents"
+                          onClick={toggle}
+                          {...ariaProps}
+                        >
+                          <Icon name="sliders-horizontal" size={13} />
+                        </button>
+                      )}
+                    />
+                  </div>
+
+                  {recentsOpen && (
+                    <div className="flex flex-col gap-0.5">
+                      {claudeSessions.map((s) => {
+                        const isActive =
+                          route.mode === "claude" &&
+                          route.view === "chat" &&
+                          route.sessionId === s.id;
+                        const isRenaming = renamingId === s.id;
+                        const isMenuOpen =
+                          menuState?.kind === "session" && menuState.id === s.id;
+
+                        return (
+                          <div
+                            key={s.id}
+                            className="cds-session-row"
+                            data-active={isActive ? "true" : undefined}
+                            data-menu-open={isMenuOpen ? "true" : undefined}
+                            onClick={() => {
+                              if (!isRenaming) {
+                                onNavigate({
+                                  mode: "claude",
+                                  view: "chat",
+                                  sessionId: s.id,
+                                });
+                              }
+                            }}
+                            onContextMenu={(e) => {
+                              e.preventDefault();
+                              openFloatingMenu("session", s.id, e.clientX, e.clientY);
+                            }}
+                          >
+                            {isRenaming ? (
+                              <input
+                                ref={renameInputRef}
+                                type="text"
+                                className="cds-session-rename"
+                                value={renameDraft}
+                                aria-label="Rename conversation"
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    commitRename();
+                                  } else if (e.key === "Escape") {
+                                    e.preventDefault();
+                                    setRenamingId(null);
+                                  }
+                                }}
+                                onBlur={commitRename}
+                              />
+                            ) : (
+                              <>
+                                <span className="cds-session-title">{s.title}</span>
+                                <button
+                                  type="button"
+                                  className="cds-session-more"
+                                  aria-label={`More options for ${s.title}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={isMenuOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openMenuFromRow("session", s.id, e.currentTarget);
+                                  }}
+                                >
+                                  <Icon name="dots-three" size={14} />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      <button
+                        type="button"
+                        className="cds-session-row w-full border-0 bg-transparent text-left text-ink-muted"
+                        onClick={() => onOpenSearch("sessions")}
+                      >
+                        <span>View all</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              /* Code mode sidebar */
+              <>
+                <nav aria-label="Navigation" className="flex flex-col gap-0.5">
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    data-active={
+                      route.mode === "code" && route.view === "new" ? "true" : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "code", view: "new" })}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="plus" size={15} className="shrink-0" />
+                      <span className="truncate">New</span>
+                    </span>
+                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    onClick={() => onOpenSearch("code")}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="magnifying-glass" size={15} className="shrink-0" />
+                      <span className="truncate">Search</span>
+                    </span>
+                    <span className="text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="cds-session-row w-full border-0 bg-transparent text-left"
+                    data-active={
+                      route.mode === "code" && route.view === "plugins" ? "true" : undefined
+                    }
+                    onClick={() => onNavigate({ mode: "code", view: "plugins" })}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon name="link" size={15} className="shrink-0" />
+                      <span className="truncate">Plugins</span>
+                    </span>
+                  </button>
+
+                  <PopoverMenu<"projects" | "artifacts" | "scheduled">
+                    menuLabel="More navigation items"
+                    mode="action"
+                    dropDown
+                    options={[
+                      { value: "projects", label: "Projects", icon: "squares-four" },
+                      { value: "artifacts", label: "Artifacts", icon: "cube" },
+                      { value: "scheduled", label: "Scheduled", icon: "clock" },
+                    ]}
+                    onSelect={(val) => onNavigate({ mode: "claude", view: val })}
+                    renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                      <button
+                        ref={triggerRef}
+                        type="button"
+                        className="cds-session-row w-full border-0 bg-transparent text-left"
+                        onClick={toggle}
+                        {...ariaProps}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon name="dots-three" size={15} className="shrink-0" />
+                          <span className="truncate">More</span>
+                        </span>
+                      </button>
+                    )}
+                  />
+                </nav>
+
+                {/* Folder-grouped Code sessions */}
+                <div className="mt-3 flex flex-col gap-2.5">
+                  {codeFolders.map((folder) => {
+                    const list = codeSessionsByFolder.get(folder.id) ?? [];
+                    const isCollapsed = Boolean(folder.collapsed);
+                    return (
+                      <div key={folder.id} className="flex flex-col gap-0.5">
+                        <div className="cds-session-row" style={{ height: 28 }}>
+                          <button
+                            type="button"
+                            className="flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0 text-left text-[11.5px] font-medium text-ink-muted"
+                            onClick={() => onToggleFolderCollapse(folder.id)}
+                            aria-expanded={!isCollapsed}
+                          >
+                            <span className="truncate">{folder.name}</span>
+                            <Icon
+                              name={isCollapsed ? "caret-right" : "caret-down"}
+                              size={11}
+                              className="shrink-0"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            className="cds-session-more"
+                            aria-label={`New session in ${folder.name}`}
+                            title={`New session in ${folder.name}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onNavigate({ mode: "code", view: "new", folderId: folder.id });
+                            }}
+                          >
+                            <Icon name="plus" size={13} />
+                          </button>
+                        </div>
+
+                        {!isCollapsed &&
+                          list.map((s) => {
+                            const isActive =
+                              route.mode === "code" &&
+                              route.view === "session" &&
+                              route.sessionId === s.id;
+                            const isMenuOpen =
+                              menuState?.kind === "session" && menuState.id === s.id;
+                            return (
+                              <div
+                                key={s.id}
+                                className="cds-session-row items-start py-2"
+                                style={{ height: "auto" }}
+                                data-active={isActive ? "true" : undefined}
+                                data-menu-open={isMenuOpen ? "true" : undefined}
+                                onClick={() =>
+                                  onNavigate({
+                                    mode: "code",
+                                    view: "session",
+                                    sessionId: s.id,
+                                  })
+                                }
+                                onContextMenu={(e) => {
+                                  e.preventDefault();
+                                  openFloatingMenu("session", s.id, e.clientX, e.clientY);
+                                }}
+                              >
+                                <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="truncate text-[13px] text-ink-primary font-medium">
+                                      {s.title}
+                                    </span>
+                                    {s.prBadge && (
+                                      <span
+                                        className={`cds-badge shrink-0 ${
+                                          s.prBadge.merged ? "cds-badge--success" : ""
+                                        }`}
+                                        style={{ height: 18, fontSize: 10.5, padding: "0 6px" }}
+                                      >
+                                        {s.prBadge.label}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="truncate text-[12px] text-ink-muted">
+                                    {s.summary}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="cds-session-more mt-0.5"
+                                  aria-label={`More options for ${s.title}`}
+                                  aria-haspopup="menu"
+                                  aria-expanded={isMenuOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openMenuFromRow("session", s.id, e.currentTarget);
+                                  }}
+                                >
+                                  <Icon name="dots-three" size={14} />
+                                </button>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    );
+                  })}
+                </div>
               </>
             )}
           </div>
 
+          {/* Footer account menu */}
           <div className="cds-sidebar-footer">
-            <div className="flex items-center gap-[9px] min-w-0">
-              <span className="cds-user-avatar w-[26px] h-[26px] text-[11px]">W</span>
-              <div className="min-w-0">
-                <div className="text-[12.5px] font-medium truncate">Wukong</div>
-                <div className="text-[11px] text-ink-muted">Pro Plan</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="cds-btn cds-btn--icon-sm cds-btn--ghost"
-              aria-label="Open Settings"
-              onClick={onOpenSettings}
-            >
-              <Icon name="gear" size={15} />
-            </button>
+            <PopoverMenu<"settings" | "appearance" | "code" | "theme">
+              menuLabel="Account menu"
+              mode="action"
+              options={[
+                {
+                  value: "settings",
+                  label: "Settings",
+                  description: "⌘,",
+                  icon: "gear",
+                },
+                {
+                  value: "appearance",
+                  label: "Appearance",
+                  icon: "sliders-horizontal",
+                },
+                {
+                  value: "code",
+                  label: "Claude Code settings",
+                  icon: "code",
+                },
+                {
+                  value: "theme",
+                  label:
+                    resolvedTheme === "light"
+                      ? "Switch to dark theme"
+                      : "Switch to light theme",
+                  icon: "eye",
+                  separatorBefore: true,
+                },
+              ]}
+              onSelect={(action) => {
+                if (action === "settings") onOpenSettings("account");
+                else if (action === "appearance") onOpenSettings("appearance");
+                else if (action === "code") onOpenSettings("code");
+                else if (action === "theme") onToggleThemeQuick();
+              }}
+              renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                <button
+                  ref={triggerRef}
+                  type="button"
+                  className="cds-session-row w-full border-0 bg-transparent text-left"
+                  aria-label={DEFAULT_USER.name}
+                  onClick={toggle}
+                  {...ariaProps}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="cds-user-avatar"
+                      style={{ width: 24, height: 24, fontSize: 11 }}
+                      aria-hidden="true"
+                    >
+                      {DEFAULT_USER.initials}
+                    </span>
+                    <span className="truncate text-[13px] font-medium text-ink-primary">
+                      {DEFAULT_USER.name}
+                    </span>
+                  </span>
+                  <Icon name="caret-down" size={13} className="text-ink-muted shrink-0" />
+                </button>
+              )}
+            />
           </div>
         </div>
+
+        {/* Resizable sidebar splitter */}
+        {!collapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar"
+            className="absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize"
+            onPointerDown={handleResizePointerDown}
+            onDoubleClick={() => onWidthChange(288)}
+          />
+        )}
       </aside>
 
+      {/* Floating context menu for session or pinned project */}
       {menuState &&
-        activeMenuConv &&
+        (activeMenuSession || activeMenuProject) &&
         createPortal(
           <div
             ref={menuRef}
             className="cds-popover-menu"
-            data-floating="true"
             role="menu"
-            aria-label="Chat options"
-            style={{ left: menuState.x, top: menuState.y }}
-            onKeyDown={(e) => {
-              const items = menuItemRefs.current.filter(Boolean) as HTMLButtonElement[];
-              const idx = items.indexOf(document.activeElement as HTMLButtonElement);
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                items[(idx + 1) % items.length]?.focus();
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                items[(idx - 1 + items.length) % items.length]?.focus();
-              } else if (e.key === "Home") {
-                e.preventDefault();
-                items[0]?.focus();
-              } else if (e.key === "End") {
-                e.preventDefault();
-                items[items.length - 1]?.focus();
-              } else if (e.key === "Escape") {
-                e.preventDefault();
-                e.stopPropagation();
-                closeMenu(true);
-              } else if (e.key === "Tab") {
-                closeMenu(false);
-              }
+            data-floating="true"
+            style={{
+              left: `${menuState.x}px`,
+              top: `${menuState.y}px`,
+              minWidth: `${MENU_WIDTH}px`,
             }}
           >
-            <button
-              ref={(el) => {
-                menuItemRefs.current[0] = el;
-              }}
-              type="button"
-              className="cds-popover-item"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => {
-                onToggleStar(activeMenuConv.id);
-                closeMenu(true);
-              }}
-            >
-              <span className="cds-popover-item-label">
-                <Icon name={activeMenuConv.starred ? "star-fill" : "star"} size={15} />
-                <span>{activeMenuConv.starred ? "Unstar" : "Star"}</span>
-              </span>
-            </button>
-
-            <button
-              ref={(el) => {
-                menuItemRefs.current[1] = el;
-              }}
-              type="button"
-              className="cds-popover-item"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => startRename(activeMenuConv)}
-            >
-              <span className="cds-popover-item-label">
-                <Icon name="pencil-simple" size={15} />
-                <span>Rename</span>
-              </span>
-            </button>
-
-            <div className="cds-popover-separator" role="separator" />
-
-            <button
-              ref={(el) => {
-                menuItemRefs.current[2] = el;
-              }}
-              type="button"
-              className="cds-popover-item"
-              role="menuitem"
-              data-danger="true"
-              tabIndex={-1}
-              onClick={() => {
-                setMenuState(null);
-                setPendingDelete(activeMenuConv);
-              }}
-            >
-              <span className="cds-popover-item-label">
-                <Icon name="trash" size={15} />
-                <span>Delete</span>
-              </span>
-            </button>
+            {activeMenuProject ? (
+              <button
+                ref={(el) => {
+                  menuItemRefs.current[0] = el;
+                }}
+                type="button"
+                role="menuitem"
+                className="cds-popover-item"
+                onClick={() => {
+                  onTogglePinProject(activeMenuProject.id);
+                  setMenuState(null);
+                }}
+              >
+                <span className="cds-popover-item-label">
+                  <Icon name={activeMenuProject.pinned ? "star-fill" : "star"} size={14} />
+                  <span>{activeMenuProject.pinned ? "Unpin" : "Pin"}</span>
+                </span>
+              </button>
+            ) : activeMenuSession ? (
+              <>
+                <button
+                  ref={(el) => {
+                    menuItemRefs.current[0] = el;
+                  }}
+                  type="button"
+                  role="menuitem"
+                  className="cds-popover-item"
+                  onClick={() => {
+                    onTogglePinSession(activeMenuSession.id);
+                    setMenuState(null);
+                  }}
+                >
+                  <span className="cds-popover-item-label">
+                    <Icon name={activeMenuSession.pinned ? "star-fill" : "star"} size={14} />
+                    <span>{activeMenuSession.pinned ? "Unpin" : "Pin"}</span>
+                  </span>
+                </button>
+                <button
+                  ref={(el) => {
+                    menuItemRefs.current[1] = el;
+                  }}
+                  type="button"
+                  role="menuitem"
+                  className="cds-popover-item"
+                  onClick={() => startRename(activeMenuSession)}
+                >
+                  <span className="cds-popover-item-label">
+                    <Icon name="pencil-simple" size={14} />
+                    <span>Rename</span>
+                  </span>
+                </button>
+                <div className="cds-popover-separator" role="separator" />
+                <button
+                  ref={(el) => {
+                    menuItemRefs.current[2] = el;
+                  }}
+                  type="button"
+                  role="menuitem"
+                  className="cds-popover-item"
+                  data-danger="true"
+                  onClick={() => {
+                    setDeleteTarget(activeMenuSession);
+                    setMenuState(null);
+                  }}
+                >
+                  <span className="cds-popover-item-label">
+                    <Icon name="trash" size={14} />
+                    <span>Delete</span>
+                  </span>
+                </button>
+              </>
+            ) : null}
           </div>,
           document.body
         )}
 
+      {/* Delete confirmation dialog */}
       <Dialog
-        open={Boolean(pendingDelete)}
-        onClose={() => setPendingDelete(null)}
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
         role="alertdialog"
-        ariaLabelledBy="delete-chat-title"
+        ariaLabel="Delete conversation"
         maxWidth={400}
       >
         <div className="cds-dialog-header">
-          <h2 id="delete-chat-title" className="cds-dialog-title">
-            Delete chat?
-          </h2>
+          <h3 className="cds-dialog-title">Delete conversation?</h3>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Close"
+            onClick={() => setDeleteTarget(null)}
+          >
+            <Icon name="x" size={15} />
+          </button>
         </div>
-        <div className="cds-dialog-body text-[13px] text-ink-secondary leading-[1.5]">
-          “{pendingDelete?.title}” will be permanently removed from this workspace.
+        <div className="cds-dialog-body">
+          <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
+            This removes <strong className="text-ink-primary">{deleteTarget?.title}</strong> from
+            this local prototype session.
+          </p>
         </div>
         <div className="cds-dialog-footer">
           <button
             type="button"
-            className="cds-btn cds-btn--sm cds-btn--ghost"
-            onClick={() => setPendingDelete(null)}
+            className="cds-btn cds-btn--secondary"
+            onClick={() => setDeleteTarget(null)}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="cds-btn cds-btn--sm cds-btn--danger cds-btn-squish"
-            onClick={confirmDelete}
+            className="cds-btn cds-btn--danger"
+            onClick={() => {
+              if (deleteTarget) onDeleteSession(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
           >
             Delete
           </button>
