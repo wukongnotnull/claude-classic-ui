@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_USER } from "../data/mockData";
 import type {
   AppMode,
@@ -7,11 +7,9 @@ import type {
   NamedGroup,
   NavRoute,
   ProjectItem,
-  ResolvedTheme,
 } from "../types";
 import { Icon } from "./Icons";
-import { NestedMenu, type MenuNode, type MenuPlacement } from "./NestedMenu";
-import { PopoverMenu } from "./PopoverMenu";
+import { MenuTrigger, NestedMenu, type MenuNode, type MenuPlacement } from "./NestedMenu";
 
 interface SidebarProps {
   mode: AppMode;
@@ -24,7 +22,6 @@ interface SidebarProps {
   width: number;
   canGoBack: boolean;
   canGoForward: boolean;
-  resolvedTheme: ResolvedTheme;
   onWidthChange: (width: number) => void;
   onToggleCollapse: () => void;
   onHoverOpenChange: (open: boolean) => void;
@@ -35,14 +32,66 @@ interface SidebarProps {
   onOpenSearch: (initialTab?: "all" | "sessions" | "code") => void;
   onOpenSettings: (tab?: "appearance" | "code" | "desktop-app" | "account") => void;
   onCreateProject: () => void;
-  onCreateScheduledTask: () => void;
+  onCreateScheduledTask: (kind: "claude" | "manual") => void;
+  onCreateSection: () => void;
+  onShowToast: (message: string) => void;
   onToggleFolderCollapse: (folderId: string) => void;
   sections: NamedGroup[];
+  groups: NamedGroup[];
   sessionMenu: (session: ChatSession) => MenuNode[];
   projectMenu: (project: ProjectItem) => MenuNode[];
   renameRequest: { id: string; nonce: number } | null;
   onRenameSession: (id: string, nextTitle: string) => void;
-  onToggleThemeQuick: () => void;
+}
+
+const ACTIVITY_WINDOWS = ["1d", "3d", "7d", "30d", "All"] as const;
+const RECENTS_DEFAULTS = {
+  status: "Active",
+  lastActivity: "All",
+  scheduled: "Shown",
+  groupBy: "None",
+  sortBy: "Last activity",
+};
+const CODE_VIEW_DEFAULTS = {
+  groupBy: "Folder",
+  sortBy: "Last updated",
+  lastActivity: "All",
+  metadata: true,
+  scheduled: true,
+  sideChats: true,
+  emptyGroups: true,
+  listsInFull: false,
+};
+
+/** Submenu of mutually exclusive options that shows the current value on its parent row. */
+function choice(
+  label: string,
+  options: readonly string[],
+  current: string,
+  onPick: (value: string) => void
+): MenuNode {
+  return {
+    id: label,
+    label,
+    hint: current,
+    children: options.map<MenuNode>((opt) => ({
+      id: `${label}-${opt}`,
+      label: opt,
+      checked: opt === current,
+      onSelect: () => onPick(opt),
+    })),
+  };
+}
+
+function groupSessions(list: ChatSession[], labelOf: (s: ChatSession) => string) {
+  const groups: { label: string; items: ChatSession[] }[] = [];
+  for (const s of list) {
+    const label = labelOf(s);
+    const group = groups.find((g) => g.label === label);
+    if (group) group.items.push(s);
+    else groups.push({ label, items: [s] });
+  }
+  return groups;
 }
 
 interface FloatingMenuState {
@@ -63,7 +112,6 @@ export function Sidebar({
   width,
   canGoBack,
   canGoForward,
-  resolvedTheme,
   onWidthChange,
   onToggleCollapse,
   onHoverOpenChange,
@@ -75,30 +123,60 @@ export function Sidebar({
   onOpenSettings,
   onCreateProject,
   onCreateScheduledTask,
+  onCreateSection,
+  onShowToast,
   onToggleFolderCollapse,
   sections,
+  groups,
   sessionMenu,
   projectMenu,
   renameRequest,
   onRenameSession,
-  onToggleThemeQuick,
 }: SidebarProps) {
   const [pinnedOpen, setPinnedOpen] = useState(true);
   const [recentsOpen, setRecentsOpen] = useState(true);
-  const [recentSort, setRecentSort] = useState<"recent" | "title">("recent");
+  const [recentsView, setRecentsView] = useState(RECENTS_DEFAULTS);
+  const [codeView, setCodeView] = useState(CODE_VIEW_DEFAULTS);
   const [menuState, setMenuState] = useState<FloatingMenuState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
 
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const groupNames = useMemo(
+    () => Object.fromEntries(groups.map((g) => [g.id, g.name])),
+    [groups]
+  );
 
   const claudeSessions = useMemo(() => {
-    const list = sessions.filter((s) => s.mode === "claude" && !s.archived);
-    if (recentSort === "title") {
-      return [...list].sort((a, b) => a.title.localeCompare(b.title));
-    }
-    return list;
-  }, [sessions, recentSort]);
+    const list = sessions.filter(
+      (s) =>
+        s.mode === "claude" &&
+        (recentsView.status === "All" || Boolean(s.archived) === (recentsView.status === "Archived"))
+    );
+    return recentsView.sortBy === "Name"
+      ? [...list].sort((a, b) => a.title.localeCompare(b.title))
+      : list;
+  }, [sessions, recentsView.status, recentsView.sortBy]);
+
+  const recentGroups = useMemo(
+    () =>
+      groupSessions(claudeSessions, (s) =>
+        recentsView.groupBy === "Date"
+          ? s.updatedAt.split(",")[0]
+          : recentsView.groupBy === "Unread"
+            ? s.unread
+              ? "Unread"
+              : "Read"
+            : recentsView.groupBy === "State"
+              ? s.archived
+                ? "Archived"
+                : "Active"
+              : recentsView.groupBy === "Custom groups"
+                ? (groupNames[s.groupId ?? ""] ?? "Ungrouped")
+                : ""
+      ),
+    [claudeSessions, recentsView.groupBy, groupNames]
+  );
 
   const morePage =
     route.view === "projects"
@@ -115,18 +193,23 @@ export function Sidebar({
     [claudeSessions]
   );
 
+  const codeSessions = useMemo(() => {
+    const list = sessions.filter((s) => s.mode === "code" && !s.archived);
+    return codeView.sortBy === "Name" ? [...list].sort((a, b) => a.title.localeCompare(b.title)) : list;
+  }, [sessions, codeView.sortBy]);
+
   const codeSessionsByFolder = useMemo(() => {
     const map = new Map<string, ChatSession[]>();
     for (const f of codeFolders) map.set(f.id, []);
-    for (const s of sessions) {
-      if (s.mode !== "code" || s.archived || s.sectionId) continue;
+    for (const s of codeSessions) {
+      if (s.sectionId) continue;
       const key = s.folderId || codeFolders[0]?.id;
       if (!key) continue;
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(s);
     }
     return map;
-  }, [sessions, codeFolders]);
+  }, [codeSessions, codeFolders]);
 
   useEffect(() => {
     if (renamingId) {
@@ -187,6 +270,113 @@ export function Sidebar({
     menuState?.kind === "project"
       ? projects.find((p) => p.id === menuState.id) ?? null
       : null;
+
+  const recentsMenu = (): MenuNode[] => {
+    const set = (key: keyof typeof RECENTS_DEFAULTS) => (value: string) =>
+      setRecentsView((prev) => ({ ...prev, [key]: value }));
+    return [
+      choice("Status", ["Active", "Archived", "All"], recentsView.status, set("status")),
+      choice("Last activity", ACTIVITY_WINDOWS, recentsView.lastActivity, set("lastActivity")),
+      choice("Scheduled", ["Shown", "Grouped", "Hidden"], recentsView.scheduled, set("scheduled")),
+      { type: "separator" },
+      choice("Group by", ["Date", "Unread", "State", "Custom groups", "None"], recentsView.groupBy, set("groupBy")),
+      choice("Sort by", ["Last activity", "Name"], recentsView.sortBy, set("sortBy")),
+    ];
+  };
+
+  const codeViewMenu = (): MenuNode[] => {
+    const set = (key: "groupBy" | "sortBy" | "lastActivity") => (value: string) =>
+      setCodeView((prev) => ({ ...prev, [key]: value }));
+    const toggle = (key: "metadata" | "scheduled" | "sideChats" | "emptyGroups" | "listsInFull", label: string): MenuNode => ({
+      id: key,
+      label,
+      switchOn: codeView[key],
+      onSelect: () => setCodeView((prev) => ({ ...prev, [key]: !prev[key] })),
+    });
+    const isDefault = JSON.stringify(codeView) === JSON.stringify(CODE_VIEW_DEFAULTS);
+    return [
+      choice("Group by", ["Date", "Status", "Folder", "Environment", "None"], codeView.groupBy, set("groupBy")),
+      choice("Sort by", ["Last updated", "Name"], codeView.sortBy, set("sortBy")),
+      choice("Last activity", ACTIVITY_WINDOWS, codeView.lastActivity, set("lastActivity")),
+      {
+        id: "show",
+        label: "Show",
+        children: [
+          toggle("metadata", "Metadata"),
+          { type: "separator" },
+          toggle("scheduled", "Scheduled"),
+          toggle("sideChats", "Side chats"),
+          toggle("emptyGroups", "Empty groups"),
+          toggle("listsInFull", "Lists in full"),
+          ...(sections.length
+            ? [
+                { type: "separator" } as MenuNode,
+                { type: "label", label: "Sections" } as MenuNode,
+                ...sections.map<MenuNode>((sec) => ({ id: `sec-${sec.id}`, label: sec.name, switchOn: true })),
+              ]
+            : []),
+        ],
+      },
+      { type: "separator" },
+      { id: "new-section", label: "New section", onSelect: onCreateSection },
+      { type: "separator" },
+      {
+        id: "reset",
+        label: "Reset to defaults",
+        disabled: isDefault,
+        onSelect: () => setCodeView(CODE_VIEW_DEFAULTS),
+      },
+      { id: "view-all", label: "View all", onSelect: () => onOpenSearch("code") },
+    ];
+  };
+
+  const groupAndSortButton = (suffix = "") => (
+    <MenuTrigger
+      label="Group and sort"
+      items={codeViewMenu}
+      placement="bottom-end"
+      renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+        <button
+          ref={triggerRef}
+          type="button"
+          className="cds-session-more"
+          aria-label={`Group and sort${suffix}`}
+          title="Group and sort"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggle();
+          }}
+          {...ariaProps}
+        >
+          <Icon name="funnel-simple" size={13} />
+        </button>
+      )}
+    />
+  );
+
+  const notInPrototype = (what: string) => () => onShowToast(`${what} is not part of this prototype`);
+  const accountMenu: MenuNode[] = [
+    { id: "settings", label: "Settings", icon: "gear", hint: "⌘,", onSelect: () => onOpenSettings("account") },
+    { id: "language", label: "Language", icon: "globe", onSelect: notInPrototype("Language selection") },
+    { id: "setup", label: "Setup", icon: "wrench", onSelect: notInPrototype("Setup") },
+    {
+      id: "help",
+      label: "Help",
+      icon: "question",
+      children: [
+        { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => onShowToast("⌘N New · ⌘K Search · ⌘, Settings") },
+        { id: "changelog", label: "View changelog", onSelect: notInPrototype("The changelog") },
+        { type: "separator" },
+        { id: "about", label: "About Anthropic", onSelect: notInPrototype("About Anthropic") },
+        { id: "tutorials", label: "Tutorials", onSelect: notInPrototype("Tutorials") },
+        { id: "courses", label: "Courses", onSelect: notInPrototype("Courses") },
+        { type: "separator" },
+        { id: "legal", label: "Legal", onSelect: notInPrototype("Legal") },
+      ],
+    },
+    { type: "separator" },
+    { id: "logout", label: "Log out", icon: "sign-out", onSelect: notInPrototype("Logging out") },
+  ];
 
   // Children follow their parent so nested (forked or "Nest under") sessions stay together.
   const orderNested = (list: ChatSession[]) => {
@@ -262,7 +452,9 @@ export function Sidebar({
               </span>
             )}
           </div>
-          <span className="truncate text-[12px] text-ink-muted">{s.summary}</span>
+          {codeView.metadata && (
+            <span className="truncate text-[12px] text-ink-muted">{s.summary}</span>
+          )}
         </div>
         <button
           type="button"
@@ -455,18 +647,30 @@ export function Sidebar({
                       <Icon name="clock" size={15} className="shrink-0" />
                       <span className="truncate">Scheduled</span>
                     </button>
-                    <button
-                      type="button"
-                      className="cds-session-more"
-                      aria-label="New task"
-                      title="New task"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onCreateScheduledTask();
-                      }}
-                    >
-                      <Icon name="plus" size={14} />
-                    </button>
+                    <MenuTrigger
+                      label="New task"
+                      placement="right-start"
+                      items={[
+                        { id: "claude", label: "Create with Claude", icon: "chat-circle", onSelect: () => onCreateScheduledTask("claude") },
+                        { id: "manual", label: "Set up manually", icon: "gear", onSelect: () => onCreateScheduledTask("manual") },
+                      ]}
+                      renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                        <button
+                          ref={triggerRef}
+                          type="button"
+                          className="cds-session-more"
+                          aria-label="New task"
+                          title="New task"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggle();
+                          }}
+                          {...ariaProps}
+                        >
+                          <Icon name="plus" size={14} />
+                        </button>
+                      )}
+                    />
                   </div>
 
                   <button
@@ -594,16 +798,10 @@ export function Sidebar({
                       <Icon name={recentsOpen ? "caret-down" : "caret-right"} size={11} />
                     </button>
 
-                    <PopoverMenu<"recent" | "title">
-                      menuLabel="Filter and group recents"
-                      alignRight
-                      dropDown
-                      selectedValue={recentSort}
-                      options={[
-                        { value: "recent", label: "Sort by recent" },
-                        { value: "title", label: "Sort alphabetically" },
-                      ]}
-                      onSelect={(v) => setRecentSort(v)}
+                    <MenuTrigger
+                      label="Filter and group recents"
+                      items={recentsMenu}
+                      placement="right-start"
                       renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                         <button
                           ref={triggerRef}
@@ -622,7 +820,10 @@ export function Sidebar({
 
                   {recentsOpen && (
                     <div className="flex flex-col gap-0.5">
-                      {claudeSessions.map((s) => {
+                      {recentGroups.map((group) => (
+                        <Fragment key={group.label}>
+                          {group.label && <div className="cds-sidebar-section">{group.label}</div>}
+                          {group.items.map((s) => {
                         const isActive =
                           route.mode === "claude" &&
                           route.view === "chat" &&
@@ -693,7 +894,9 @@ export function Sidebar({
                             )}
                           </div>
                         );
-                      })}
+                          })}
+                        </Fragment>
+                      ))}
 
                       <button
                         type="button"
@@ -754,22 +957,21 @@ export function Sidebar({
                     </span>
                   </button>
 
-                  <PopoverMenu<"projects" | "artifacts" | "scheduled">
-                    menuLabel="More navigation items"
-                    mode="action"
-                    dropDown
-                    options={[
-                      { value: "projects", label: "Projects", icon: "stack" },
-                      { value: "artifacts", label: "Artifacts", icon: "shapes" },
-                      { value: "scheduled", label: "Scheduled", icon: "clock" },
+                  <MenuTrigger
+                    label="More navigation items"
+                    placement="right-start"
+                    items={[
+                      { id: "scheduled", label: "Scheduled", icon: "clock", onSelect: () => onNavigate({ mode: "code", view: "scheduled" }) },
+                      { type: "separator" },
+                      { id: "edit-sidebar", label: "Edit sidebar…", onSelect: notInPrototype("Editing the sidebar") },
                     ]}
-                    onSelect={(val) => onNavigate({ mode: "code", view: val })}
                     renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                       <button
                         ref={triggerRef}
                         type="button"
                         className="cds-session-row w-full border-0 text-left"
                         data-active={morePage ? "true" : undefined}
+                        aria-label={morePage ?? "More"}
                         onClick={toggle}
                         {...ariaProps}
                       >
@@ -782,57 +984,86 @@ export function Sidebar({
                   />
                 </nav>
 
-                {/* Folder-grouped Code sessions */}
+                {/* Code sessions, grouped as chosen in Group and sort */}
                 <div className="mt-3 flex flex-col gap-2.5">
                   {sections.map((section) => (
                     <div key={section.id} className="flex flex-col gap-0.5">
                       <div className="cds-session-row" style={{ height: 28 }}>
-                        <span className="truncate text-[11.5px] font-medium text-ink-muted">
+                        <span className="truncate flex-1 text-[11.5px] font-medium text-ink-muted">
                           {section.name}
                         </span>
+                        {groupAndSortButton(`, ${section.name}`)}
                       </div>
-                      {orderNested(
-                        sessions.filter((x) => x.mode === "code" && !x.archived && x.sectionId === section.id)
-                      ).map(renderCodeSession)}
+                      {orderNested(codeSessions.filter((x) => x.sectionId === section.id)).map(
+                        renderCodeSession
+                      )}
                     </div>
                   ))}
-                  {codeFolders.map((folder) => {
-                    const list = codeSessionsByFolder.get(folder.id) ?? [];
-                    const isCollapsed = Boolean(folder.collapsed);
-                    return (
-                      <div key={folder.id} className="flex flex-col gap-0.5">
-                        <div className="cds-session-row" style={{ height: 28 }}>
-                          <button
-                            type="button"
-                            className="flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0 text-left text-[11.5px] font-medium text-ink-muted"
-                            onClick={() => onToggleFolderCollapse(folder.id)}
-                            aria-expanded={!isCollapsed}
-                          >
-                            <span className="truncate">{folder.name}</span>
-                            <Icon
-                              name={isCollapsed ? "caret-right" : "caret-down"}
-                              size={11}
-                              className="shrink-0"
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            className="cds-session-more"
-                            aria-label={`New session in ${folder.name}`}
-                            title={`New session in ${folder.name}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onNavigate({ mode: "code", view: "new", folderId: folder.id });
-                            }}
-                          >
-                            <Icon name="plus" size={13} />
-                          </button>
-                        </div>
 
-                        {!isCollapsed && orderNested(list).map(renderCodeSession)}
-                      </div>
-                    );
-                  })}
+                  {codeView.groupBy === "Folder"
+                    ? codeFolders.map((folder) => {
+                        const list = codeSessionsByFolder.get(folder.id) ?? [];
+                        const isCollapsed = Boolean(folder.collapsed);
+                        if (!list.length && !codeView.emptyGroups) return null;
+                        return (
+                          <div key={folder.id} className="flex flex-col gap-0.5">
+                            <div className="cds-session-row" style={{ height: 28 }}>
+                              <button
+                                type="button"
+                                className="flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0 text-left text-[11.5px] font-medium text-ink-muted"
+                                onClick={() => onToggleFolderCollapse(folder.id)}
+                                aria-expanded={!isCollapsed}
+                              >
+                                <span className="truncate">{folder.name}</span>
+                                <Icon
+                                  name={isCollapsed ? "caret-right" : "caret-down"}
+                                  size={11}
+                                  className="shrink-0"
+                                />
+                              </button>
+                              {groupAndSortButton()}
+                              <button
+                                type="button"
+                                className="cds-session-more"
+                                aria-label={`New session in ${folder.name}`}
+                                title={`New session in ${folder.name}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onNavigate({ mode: "code", view: "new", folderId: folder.id });
+                                }}
+                              >
+                                <Icon name="plus" size={13} />
+                              </button>
+                            </div>
+                            {!isCollapsed && orderNested(list).map(renderCodeSession)}
+                          </div>
+                        );
+                      })
+                    : groupSessions(
+                        codeSessions.filter((x) => !x.sectionId),
+                        (x) =>
+                          codeView.groupBy === "Date"
+                            ? x.updatedAt.split(",")[0]
+                            : codeView.groupBy === "Status"
+                              ? x.prBadge
+                                ? x.prBadge.merged
+                                  ? "Merged"
+                                  : "In review"
+                                : "No pull request"
+                              : codeView.groupBy === "Environment"
+                                ? (x.environment ?? "Local")
+                                : ""
+                      ).map((group) => (
+                        <div key={group.label} className="flex flex-col gap-0.5">
+                          <div className="cds-session-row" style={{ height: 28 }}>
+                            <span className="truncate flex-1 text-[11.5px] font-medium text-ink-muted">
+                              {group.label || "Sessions"}
+                            </span>
+                            {groupAndSortButton()}
+                          </div>
+                          {orderNested(group.items).map(renderCodeSession)}
+                        </div>
+                      ))}
                 </div>
               </>
             )}
@@ -840,43 +1071,12 @@ export function Sidebar({
 
           {/* Footer account menu */}
           <div className="cds-sidebar-footer">
-            <PopoverMenu<"settings" | "appearance" | "code" | "theme">
-              menuLabel="Account menu"
-              mode="action"
-              block
-              options={[
-                {
-                  value: "settings",
-                  label: "Settings",
-                  description: "⌘,",
-                  icon: "gear",
-                },
-                {
-                  value: "appearance",
-                  label: "Appearance",
-                  icon: "sliders-horizontal",
-                },
-                {
-                  value: "code",
-                  label: "Claude Code settings",
-                  icon: "code",
-                },
-                {
-                  value: "theme",
-                  label:
-                    resolvedTheme === "light"
-                      ? "Switch to dark theme"
-                      : "Switch to light theme",
-                  icon: "eye",
-                  separatorBefore: true,
-                },
-              ]}
-              onSelect={(action) => {
-                if (action === "settings") onOpenSettings("account");
-                else if (action === "appearance") onOpenSettings("appearance");
-                else if (action === "code") onOpenSettings("code");
-                else if (action === "theme") onToggleThemeQuick();
-              }}
+            <MenuTrigger
+              label="Account"
+              header={DEFAULT_USER.name}
+              placement="top-start"
+              minWidth={208}
+              items={accountMenu}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                 <button
                   ref={triggerRef}

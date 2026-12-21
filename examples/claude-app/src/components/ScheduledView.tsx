@@ -9,7 +9,7 @@ interface ScheduledViewProps {
   onAddTask: (task: Omit<ScheduledTaskItem, "id">) => void;
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
-  onSetUpManually: () => void;
+  onNewTask: (kind: "claude" | "manual") => void;
 }
 
 export function ScheduledView({
@@ -17,7 +17,7 @@ export function ScheduledView({
   onAddTask,
   onToggleTask,
   onDeleteTask,
-  onSetUpManually,
+  onNewTask,
 }: ScheduledViewProps) {
   const [tab, setTab] = useState<"yours" | "templates">("yours");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -185,19 +185,16 @@ export function ScheduledView({
               )}
             />
 
-            <PopoverMenu<"manual" | "template">
+            <PopoverMenu<"claude" | "manual">
               menuLabel="New task"
               alignRight
               dropDown
               mode="action"
               options={[
-                { value: "manual", label: "Set up manually", icon: "plus" },
-                { value: "template", label: "Browse templates", icon: "list-bullets" },
+                { value: "claude", label: "Create with Claude", icon: "chat-circle" },
+                { value: "manual", label: "Set up manually", icon: "gear" },
               ]}
-              onSelect={(v) => {
-                if (v === "manual") onSetUpManually();
-                else setTab("templates");
-              }}
+              onSelect={onNewTask}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                 <button
                   ref={triggerRef}
@@ -226,7 +223,7 @@ export function ScheduledView({
                 <button
                   type="button"
                   className="cds-btn cds-btn--secondary cds-btn--sm"
-                  onClick={onSetUpManually}
+                  onClick={() => onNewTask("manual")}
                 >
                   Set up manually
                 </button>

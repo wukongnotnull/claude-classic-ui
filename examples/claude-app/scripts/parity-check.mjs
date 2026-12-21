@@ -282,6 +282,62 @@ check("Menus: pinned project", async (page) => {
   expectList(await rootItems(page), ["Unpin", "Edit details", "Archive", "Delete"], "pinned project menu");
 });
 
+check("Menus: Claude sidebar popups", async (page) => {
+  const aside = page.locator("aside");
+  await aside.locator(".cds-session-row", { hasText: "Scheduled" }).hover();
+  await aside.getByRole("button", { name: "New task" }).click();
+  expectList(await rootItems(page), ["Create with Claude", "Set up manually"], "New task");
+  await page.keyboard.press("Escape");
+
+  await aside.getByText("Recents", { exact: true }).hover();
+  await aside.getByRole("button", { name: "Filter and group recents" }).click();
+  expectList(await rootItems(page), ["Status", "Last activity", "Scheduled", "Group by", "Sort by"], "Recents filter");
+  await rootItem(page, /^Status/).hover();
+  expectList(await subItems(page, "Status"), ["Active", "Archived", "All"], "Status");
+  await rootItem(page, /^Scheduled/).hover();
+  expectList(await subItems(page, "Scheduled"), ["Shown", "Grouped", "Hidden"], "Scheduled");
+  await rootItem(page, /^Group by/).hover();
+  expectList(await subItems(page, "Group by"), ["Date", "Unread", "State", "Custom groups", "None"], "Group by");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  await aside.getByRole("button", { name: "Alex", exact: true }).click();
+  expectList(await rootItems(page), ["Settings", "Language", "Setup", "Help", "Log out"], "Account");
+  await rootItem(page, /^Help/).hover();
+  expectList(await subItems(page, "Help"), ["Keyboard shortcuts", "View changelog", "About Anthropic", "Tutorials", "Courses", "Legal"], "Help");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  await aside.locator(".cds-session-row", { hasText: "Projects" }).hover();
+  await aside.getByRole("button", { name: "Create project" }).click();
+  const dialog = page.getByRole("dialog", { name: "Create a project" });
+  await dialog.getByLabel("What are you working on?").fill("Parity notes");
+  await dialog.getByLabel("What are you trying to achieve?").waitFor();
+  await dialog.getByRole("button", { name: "Use a folder" }).waitFor();
+  await dialog.getByRole("button", { name: "Create project", exact: true }).click();
+  await page.getByRole("main").getByText("Parity notes").first().waitFor({ timeout: 2000 });
+});
+
+check("Menus: Code sidebar popups", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const aside = page.locator("aside");
+  await aside.getByRole("button", { name: "More", exact: true }).click();
+  expectList(await rootItems(page), ["Scheduled", "Edit sidebar…"], "More");
+  await page.keyboard.press("Escape");
+
+  await aside.locator(".cds-session-row", { hasText: "editorial-docs" }).first().hover();
+  await aside.getByRole("button", { name: "Group and sort" }).first().click();
+  expectList(await rootItems(page), ["Group by", "Sort by", "Last activity", "Show", "New section", "Reset to defaults", "View all"], "Group and sort");
+  await rootItem(page, /^Last activity/).hover();
+  expectList(await subItems(page, "Last activity"), ["1d", "3d", "7d", "30d", "All"], "Last activity");
+  await rootItem(page, /^Show/).hover();
+  expectList((await subItems(page, "Show")).slice(0, 5), ["Metadata", "Scheduled", "Side chats", "Empty groups", "Lists in full"], "Show");
+  await rootItem(page, /^Group by/).hover();
+  expectList(await subItems(page, "Group by"), ["Date", "Status", "Folder", "Environment", "None"], "Group by");
+  await page.getByRole("menu", { name: "Group by" }).getByRole("menuitemradio", { name: "None" }).click();
+  expect((await aside.getByRole("button", { name: /^New session in/ }).count()) === 0, "folder headings remain after Group by None");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

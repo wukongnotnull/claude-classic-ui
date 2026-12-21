@@ -11,7 +11,7 @@ interface ProjectsViewProps {
   sessions: ChatSession[];
   onSelectProject: (projectId?: string) => void;
   onTogglePinProject: (projectId: string) => void;
-  onCreateProject: (name: string, folderPath: string) => void;
+  onRequestCreateProject: () => void;
   onUpdateInstructions: (projectId: string, text: string) => void;
   onOpenSession: (sessionId: string) => void;
   onStartProjectChat: (projectId: string) => void;
@@ -23,7 +23,7 @@ export function ProjectsView({
   sessions,
   onSelectProject,
   onTogglePinProject,
-  onCreateProject,
+  onRequestCreateProject,
   onUpdateInstructions,
   onOpenSession,
   onStartProjectChat,
@@ -31,9 +31,6 @@ export function ProjectsView({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"recent" | "name">("recent");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newPath, setNewPath] = useState("~/Workspace/");
   const [editingInstructions, setEditingInstructions] = useState(false);
   const [instructionsDraft, setInstructionsDraft] = useState("");
 
@@ -284,7 +281,7 @@ export function ProjectsView({
             <button
               type="button"
               className="cds-btn cds-btn--strong cds-btn--sm"
-              onClick={() => setCreateOpen(true)}
+              onClick={onRequestCreateProject}
             >
               <span>New project</span>
             </button>
@@ -313,7 +310,7 @@ export function ProjectsView({
                   </span>
                   <span className="text-[12px] text-ink-muted truncate mt-0.5 flex items-center gap-1.5">
                     <span>{project.updatedLabel}</span>
-                    <Icon name="folder" size={12} className="shrink-0" />
+                    {project.folderPath && <Icon name="folder" size={12} className="shrink-0" />}
                     <span className="truncate">{project.folderPath}</span>
                   </span>
                 </span>
@@ -333,70 +330,6 @@ export function ProjectsView({
           ))}
         </div>
       </div>
-
-      {/* Create project dialog */}
-      <Dialog
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        ariaLabel="Create project"
-        maxWidth={440}
-      >
-        <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">New project</h3>
-          <button
-            type="button"
-            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
-            onClick={() => setCreateOpen(false)}
-          >
-            <Icon name="x" size={15} />
-          </button>
-        </div>
-        <div className="cds-dialog-body flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-ink-secondary">Project name</span>
-            <input
-              type="text"
-              className="cds-input"
-              placeholder="e.g. Q1 Architecture Notes"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-ink-secondary">Folder path</span>
-            <input
-              type="text"
-              className="cds-input font-mono text-[12.5px]"
-              value={newPath}
-              onChange={(e) => setNewPath(e.target.value)}
-            />
-          </label>
-        </div>
-        <div className="cds-dialog-footer">
-          <button
-            type="button"
-            className="cds-btn cds-btn--secondary"
-            onClick={() => setCreateOpen(false)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="cds-btn cds-btn--strong"
-            disabled={!newName.trim()}
-            onClick={() => {
-              if (!newName.trim()) return;
-              onCreateProject(newName.trim(), newPath.trim() || "~/Workspace/project");
-              setNewName("");
-              setNewPath("~/Workspace/");
-              setCreateOpen(false);
-            }}
-          >
-            Create project
-          </button>
-        </div>
-      </Dialog>
     </div>
   );
 }

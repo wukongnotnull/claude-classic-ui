@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityPanel } from "./components/ActivityPanel";
 import { ArtifactsView } from "./components/ArtifactsView";
 import { CommandPalette } from "./components/CommandPalette";
+import { CreateProjectDialog } from "./components/CreateProjectDialog";
 import { Dialog } from "./components/Dialog";
 import { Composer } from "./components/Composer";
 import { Icon, IconSprite, SparkIcon } from "./components/Icons";
@@ -84,6 +85,7 @@ export default function App() {
   const [groups, setGroups] = useState<NamedGroup[]>([]);
   const [renameRequest, setRenameRequest] = useState<{ id: string; nonce: number } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
 
   // Layout & panels
   const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -717,6 +719,31 @@ export default function App() {
       },
     });
 
+  const handleCreateScheduledTask = (kind: "claude" | "manual") => {
+    if (kind === "manual") {
+      navigate({ mode, view: "scheduled-new" });
+      return;
+    }
+    setComposerText("Help me set up a scheduled task.");
+    navigate({ mode, view: "new" });
+  };
+
+  const handleCreateProject = (name: string, description: string, folderPath?: string) => {
+    const project: ProjectItem = {
+      id: `proj-${Date.now()}`,
+      name,
+      folderPath: folderPath ?? "",
+      updatedLabel: "Just now",
+      pinned: false,
+      description,
+      customInstructions: "",
+      files: [],
+    };
+    setProjects((prev) => [project, ...prev]);
+    showToast(`Created project “${name}”`);
+    navigate({ mode, view: "projects" });
+  };
+
   const canGoBack = navState.index > 0;
   const canGoForward = navState.index < navState.entries.length - 1;
   const maxProseWidth = settings.transcriptWidth === "wide" ? "920px" : "740px";
@@ -744,7 +771,6 @@ export default function App() {
         width={sidebarWidth}
         canGoBack={canGoBack}
         canGoForward={canGoForward}
-        resolvedTheme={resolvedTheme}
         onWidthChange={setSidebarWidth}
         onToggleCollapse={() => {
           setManualCollapsed((v) => !v);
@@ -770,22 +796,24 @@ export default function App() {
           setSettingsTab(tab ?? "appearance");
           setSettingsOpen(true);
         }}
-        onCreateProject={() => navigate({ mode: "claude", view: "projects" })}
-        onCreateScheduledTask={() => navigate({ mode, view: "scheduled-new" })}
+        onCreateProject={() => setCreateProjectOpen(true)}
+        onCreateScheduledTask={handleCreateScheduledTask}
+        onCreateSection={() =>
+          setSections((prev) => [...prev, { id: `section-${Date.now()}`, name: `Section ${prev.length + 1}` }])
+        }
+        onShowToast={showToast}
         onToggleFolderCollapse={(folderId) =>
           setCodeFolders((prev) =>
             prev.map((f) => (f.id === folderId ? { ...f, collapsed: !f.collapsed } : f))
           )
         }
         sections={sections}
+        groups={groups}
         sessionMenu={sessionMenu}
         projectMenu={projectMenu}
         renameRequest={renameRequest}
         onRenameSession={(id, title) =>
           setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title } : s)))
-        }
-        onToggleThemeQuick={() =>
-          updateSetting("theme", resolvedTheme === "light" ? "dark" : "light")
         }
       />
 
@@ -1046,20 +1074,7 @@ export default function App() {
                     )
                   )
                 }
-                onCreateProject={(name, folderPath) => {
-                  const next: ProjectItem = {
-                    id: `proj-${Date.now()}`,
-                    name,
-                    folderPath,
-                    updatedLabel: "Just now",
-                    pinned: false,
-                    description: "Workspace project synced with local folder context.",
-                    customInstructions: "Keep responses concise and structured.",
-                    files: [],
-                  };
-                  setProjects((prev) => [next, ...prev]);
-                  showToast(`Created project “${name}”`);
-                }}
+                onRequestCreateProject={() => setCreateProjectOpen(true)}
                 onUpdateInstructions={(projectId, text) => {
                   setProjects((prev) =>
                     prev.map((p) =>
@@ -1130,7 +1145,7 @@ export default function App() {
                   setScheduledTasks((prev) => prev.filter((t) => t.id !== id));
                   showToast("Scheduled task removed");
                 }}
-                onSetUpManually={() => navigate({ mode, view: "scheduled-new" })}
+                onNewTask={handleCreateScheduledTask}
               />
             )}
 
@@ -1251,6 +1266,12 @@ export default function App() {
           setSettingsOpen(false);
           navigate({ mode, view: "plugins" });
         }}
+      />
+
+      <CreateProjectDialog
+        open={createProjectOpen}
+        onClose={() => setCreateProjectOpen(false)}
+        onCreate={handleCreateProject}
       />
 
       <Dialog
