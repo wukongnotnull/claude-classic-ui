@@ -1157,6 +1157,10 @@ export default function App() {
         onUpdate={updateSetting}
         onClose={() => setSettingsOpen(false)}
         onShowToast={showToast}
+        onOpenPlugins={() => {
+          setSettingsOpen(false);
+          navigate({ mode, view: "plugins" });
+        }}
       />
 
       {/* Toast feedback */}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { APP_VERSION_LABEL, DEFAULT_USER } from "../data/mockData";
+import { APP_VERSION_LABEL } from "../data/mockData";
 import type {
   AppSettingsState,
   FontMode,
@@ -10,7 +10,17 @@ import type {
 } from "../types";
 import { Dialog } from "./Dialog";
 import { Icon, type IconName } from "./Icons";
-import { PopoverMenu } from "./PopoverMenu";
+import { SelectControl, SettingRow, ToggleSwitch } from "./SettingsControls";
+import {
+  AccountPanel,
+  DeveloperPanel,
+  ImportExportPanel,
+  NotificationsPanel,
+  PluginsPanel,
+  PrivacyPanel,
+  UsagePanel,
+  YourClaudePanel,
+} from "./SettingsPanels";
 
 interface SettingsModalProps {
   open: boolean;
@@ -19,6 +29,7 @@ interface SettingsModalProps {
   onUpdate: <K extends keyof AppSettingsState>(key: K, value: AppSettingsState[K]) => void;
   onClose: () => void;
   onShowToast: (msg: string) => void;
+  onOpenPlugins: () => void;
 }
 
 interface NavGroup {
@@ -91,111 +102,6 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-function SettingRow({
-  title,
-  badge,
-  description,
-  control,
-}: {
-  title: string;
-  badge?: string;
-  description?: string;
-  control: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3.5 border-b border-border-token last:border-b-0">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-[13.5px] font-medium text-ink-primary">{title}</span>
-          {badge && (
-            <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-0 border border-border-token text-ink-muted">
-              {badge}
-            </span>
-          )}
-        </div>
-        {description && (
-          <p className="text-[12.5px] text-ink-secondary mt-0.5 mb-0 leading-relaxed">
-            {description}
-          </p>
-        )}
-      </div>
-      <div className="shrink-0">{control}</div>
-    </div>
-  );
-}
-
-function ToggleSwitch({
-  checked,
-  label,
-  disabled,
-  onChange,
-}: {
-  checked: boolean;
-  label: string;
-  disabled?: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className="relative inline-flex items-center w-9 h-5 rounded-full border border-border-token transition-colors cursor-pointer disabled:opacity-40"
-      style={{
-        background: checked ? "var(--cds-clay-emphasized)" : "var(--cds-segmented-track)",
-      }}
-    >
-      <span
-        className="inline-block w-3.5 h-3.5 rounded-full transition-transform"
-        style={{
-          background: "var(--cds-surface-2)",
-          transform: checked ? "translateX(18px)" : "translateX(2px)",
-        }}
-      />
-    </button>
-  );
-}
-
-function SelectControl<T extends string>({
-  value,
-  options,
-  ariaLabel,
-  onChange,
-}: {
-  value: T;
-  options: readonly T[];
-  ariaLabel: string;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <PopoverMenu<T>
-      menuLabel={ariaLabel}
-      alignRight
-      dropDown
-      selectedValue={value}
-      options={options.map((opt) => ({ value: opt, label: opt }))}
-      onSelect={onChange}
-      renderTrigger={({ toggle, triggerRef, ariaProps }) => (
-        <button
-          ref={triggerRef}
-          type="button"
-          className="cds-btn cds-btn--secondary cds-btn--sm justify-between"
-          style={{ minWidth: 148, height: 30, fontSize: 12.5 }}
-          aria-label={ariaLabel}
-          onClick={toggle}
-          {...ariaProps}
-        >
-          <span className="truncate">{value}</span>
-          <Icon name="caret-down" size={12} className="text-ink-muted shrink-0" />
-        </button>
-      )}
-    />
-  );
-}
-
 export function SettingsModal({
   open,
   initialTab = "appearance",
@@ -203,10 +109,10 @@ export function SettingsModal({
   onUpdate,
   onClose,
   onShowToast,
+  onOpenPlugins,
 }: SettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [search, setSearch] = useState("");
-  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -231,7 +137,6 @@ export function SettingsModal({
         open={open}
         onClose={onClose}
         ariaLabel="Settings"
-        nestedOpen={confirmClearOpen}
         maxWidth={840}
       >
         <div
@@ -284,7 +189,7 @@ export function SettingsModal({
                       <button
                         key={item.id}
                         type="button"
-                        className="cds-session-row w-full border-0 bg-transparent text-left text-[13px]"
+                        className="cds-session-row w-full border-0 text-left text-[13px]"
                         style={{ height: 32 }}
                         data-active={activeTab === item.id ? "true" : undefined}
                         aria-current={activeTab === item.id ? "page" : undefined}
@@ -874,6 +779,18 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
+                    title="Space Claude uses on this computer"
+                    control={
+                      <button
+                        type="button"
+                        className="cds-btn cds-btn--secondary cds-btn--xs"
+                        onClick={() => onShowToast("Storage breakdown is not part of this prototype")}
+                      >
+                        Manage
+                      </button>
+                    }
+                  />
+                  <SettingRow
                     title="Storage folder"
                     description={`Your artifacts and scheduled tasks are stored at ${settings.storageFolder}.`}
                     control={
@@ -902,253 +819,24 @@ export function SettingsModal({
                 </div>
               )}
 
-              {activeTab === "account" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">Account</h3>
-                  <SettingRow
-                    title={DEFAULT_USER.name}
-                    description={`${DEFAULT_USER.email} · ${DEFAULT_USER.plan} plan`}
-                    control={
-                      <span className="cds-user-avatar" aria-hidden="true">
-                        {DEFAULT_USER.initials}
-                      </span>
-                    }
-                  />
-                  <SettingRow
-                    title="Active sessions"
-                    description="This local macOS desktop prototype session."
-                    control={
-                      <span className="text-[12.5px] text-ink-muted">macOS Desktop</span>
-                    }
-                  />
-                </div>
-              )}
-
-              {activeTab === "usage" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">Usage</h3>
-                  <SettingRow
-                    title="Current window usage"
-                    description="Resets every 5 hours."
-                    control={
-                      <span className="text-[13px] font-mono tabular-nums text-ink-primary">
-                        14% used
-                      </span>
-                    }
-                  />
-                  <SettingRow
-                    title="Weekly code sessions"
-                    description="Tracked locally for this prototype."
-                    control={
-                      <span className="text-[13px] font-mono tabular-nums text-ink-secondary">
-                        4 sessions
-                      </span>
-                    }
-                  />
-                </div>
-              )}
-
-              {activeTab === "your-claude" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    Your Claude
-                  </h3>
-                  <SettingRow
-                    title="Personal preferences"
-                    description="Guide tone, formatting, and domain context across new conversations."
-                    control={
-                      <button
-                        type="button"
-                        className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("Preferences synced")}
-                      >
-                        Edit
-                      </button>
-                    }
-                  />
-                  <SettingRow
-                    title="Memory"
-                    description="Remember helpful context across chats on this computer."
-                    control={
-                      <ToggleSwitch
-                        checked={settings.autoMemory}
-                        label="Memory"
-                        onChange={(v) => onUpdate("autoMemory", v)}
-                      />
-                    }
-                  />
-                </div>
-              )}
-
+              {activeTab === "account" && <AccountPanel />}
+              {activeTab === "usage" && <UsagePanel />}
+              {activeTab === "your-claude" && <YourClaudePanel onShowToast={onShowToast} />}
               {activeTab === "notifications" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    Notifications
-                  </h3>
-                  <SettingRow
-                    title="Subtle sound effects"
-                    description="Synthesized Web Audio chime when responses finish (≤ 30% volume)."
-                    control={
-                      <ToggleSwitch
-                        checked={settings.soundEnabled}
-                        label="Subtle sound effects"
-                        onChange={(v) => onUpdate("soundEnabled", v)}
-                      />
-                    }
-                  />
-                </div>
+                <NotificationsPanel
+                  soundEnabled={settings.soundEnabled}
+                  onSoundEnabledChange={(v) => onUpdate("soundEnabled", v)}
+                />
               )}
-
-              {activeTab === "privacy" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">Privacy</h3>
-                  <SettingRow
-                    title="Local prototype data"
-                    description="All sessions in this prototype stay in browser/Electron memory only."
-                    control={
-                      <button
-                        type="button"
-                        className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => setConfirmClearOpen(true)}
-                      >
-                        Reset demo…
-                      </button>
-                    }
-                  />
-                </div>
-              )}
-
-              {activeTab === "plugins" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">Plugins</h3>
-                  <SettingRow
-                    title="Organization plugins"
-                    description="Manage connectors and skills from the Plugins workspace view."
-                    control={
-                      <span className="text-[12.5px] text-ink-muted">0 configured</span>
-                    }
-                  />
-                </div>
-              )}
-
-              {activeTab === "import-export" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    Import & export
-                  </h3>
-                  <SettingRow
-                    title="Export local conversations"
-                    description="Download sanitized prototype conversations as JSON."
-                    control={
-                      <button
-                        type="button"
-                        className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("Exported sanitized JSON snapshot")}
-                      >
-                        Export
-                      </button>
-                    }
-                  />
-                </div>
-              )}
-
-              {activeTab === "developer" && (
-                <div>
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    Developer
-                  </h3>
-                  <SettingRow
-                    title="Window focus state preview"
-                    description="Preview classic-ui [data-window-active='false'] terracotta softening."
-                    control={
-                      <div className="cds-segmented" role="radiogroup" aria-label="Window focus state">
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={settings.windowActiveOverride}
-                          aria-selected={settings.windowActiveOverride}
-                          className={`cds-segmented__btn ${settings.windowActiveOverride ? "active" : ""}`}
-                          onClick={() => onUpdate("windowActiveOverride", true)}
-                        >
-                          Active
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={!settings.windowActiveOverride}
-                          aria-selected={!settings.windowActiveOverride}
-                          className={`cds-segmented__btn ${!settings.windowActiveOverride ? "active" : ""}`}
-                          onClick={() => onUpdate("windowActiveOverride", false)}
-                        >
-                          Inactive
-                        </button>
-                      </div>
-                    }
-                  />
-                  <SettingRow
-                    title="Diagnostic report"
-                    description="Generate local runtime metadata for troubleshooting."
-                    control={
-                      <button
-                        type="button"
-                        className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("Diagnostic report ready")}
-                      >
-                        Generate
-                      </button>
-                    }
-                  />
-                </div>
-              )}
+              {activeTab === "privacy" && <PrivacyPanel />}
+              {activeTab === "plugins" && <PluginsPanel onOpenPlugins={onOpenPlugins} />}
+              {activeTab === "import-export" && <ImportExportPanel onShowToast={onShowToast} />}
+              {activeTab === "developer" && <DeveloperPanel onShowToast={onShowToast} />}
             </div>
           </div>
         </div>
       </Dialog>
 
-      {/* Nested confirmation dialog to verify parent blur */}
-      <Dialog
-        open={confirmClearOpen}
-        onClose={() => setConfirmClearOpen(false)}
-        role="alertdialog"
-        ariaLabel="Reset prototype state"
-        maxWidth={400}
-      >
-        <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Reset local prototype?</h3>
-          <button
-            type="button"
-            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
-            onClick={() => setConfirmClearOpen(false)}
-          >
-            <Icon name="x" size={15} />
-          </button>
-        </div>
-        <div className="cds-dialog-body">
-          <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
-            This only resets in-memory demo state for this prototype window.
-          </p>
-        </div>
-        <div className="cds-dialog-footer">
-          <button
-            type="button"
-            className="cds-btn cds-btn--secondary"
-            onClick={() => setConfirmClearOpen(false)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="cds-btn cds-btn--danger"
-            onClick={() => {
-              setConfirmClearOpen(false);
-              onShowToast("Prototype data kept clean");
-            }}
-          >
-            Confirm
-          </button>
-        </div>
-      </Dialog>
     </>
   );
 }
