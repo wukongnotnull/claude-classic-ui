@@ -10,6 +10,7 @@ import { shouldBlockImeEnter } from "../utils/guards";
 import { AttachmentTile } from "./AttachmentTile";
 import { Icon } from "./Icons";
 import { PopoverMenu } from "./PopoverMenu";
+import { ToggleSwitch } from "./SettingsControls";
 
 interface ComposerProps {
   variant: "welcome" | "chat" | "code";
@@ -481,24 +482,18 @@ export function Composer({
                   {...ariaProps}
                 >
                   <span>{permissionMode}</span>
-                  <Icon name="caret-down" size={11} />
                 </button>
               )}
             />
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={autoMode}
-              aria-label="Switch to Auto"
-              title={autoMode ? "Auto mode enabled" : "Switch to Auto"}
-              className={`cds-btn cds-btn--xs ${
-                autoMode ? "cds-btn--strong" : "cds-btn--ghost"
-              }`}
-              onClick={() => onAutoModeChange?.(!autoMode)}
-            >
-              <span>Auto</span>
-            </button>
+            <span className="inline-flex items-center gap-1.5">
+              {!autoMode && <Icon name="x" size={12} className="text-ink-muted" />}
+              <ToggleSwitch
+                checked={autoMode}
+                label="Switch to Auto"
+                onChange={(next) => onAutoModeChange?.(next)}
+              />
+            </span>
           </div>
         </div>
       )}

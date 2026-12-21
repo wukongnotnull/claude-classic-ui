@@ -919,6 +919,7 @@ export default function App() {
                           onRetry={handleRetry}
                           onSpinOff={handleSpinOff}
                           onCopyText={handleCopyText}
+                          actionsOnHover={mode === "code"}
                         />
                       );
                     })}

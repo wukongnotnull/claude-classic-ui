@@ -160,6 +160,20 @@ check("P1 command palette size and selection", async (page) => {
   expect(bg !== "rgba(0, 0, 0, 0)", "selected row has no background");
 });
 
+check("P1 Code mode footer and hover actions", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const auto = page.getByRole("switch", { name: "Switch to Auto" });
+  const size = await box(auto);
+  expect(size.width > size.height * 1.5, "Auto is not a switch track");
+  await page.mouse.move(800, 20);
+  await page.waitForTimeout(300);
+  const actions = page.getByRole("toolbar", { name: "Message actions" }).last();
+  expect((await actions.evaluate((el) => getComputedStyle(el).opacity)) === "0", "actions visible without hover");
+  await page.locator(".cds-assistant-block").last().hover();
+  await page.waitForTimeout(300);
+  expect((await actions.evaluate((el) => getComputedStyle(el).opacity)) === "1", "actions hidden on hover");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

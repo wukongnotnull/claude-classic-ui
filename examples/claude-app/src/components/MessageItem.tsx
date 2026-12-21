@@ -14,6 +14,7 @@ interface MessageItemProps {
   onRetry: (messageId: string) => void;
   onSpinOff: (message: MessageNode) => void;
   onCopyText: (text: string) => void;
+  actionsOnHover?: boolean;
 }
 
 export function MessageItem({
@@ -25,6 +26,7 @@ export function MessageItem({
   onRetry,
   onSpinOff,
   onCopyText,
+  actionsOnHover,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(message.content);
@@ -273,7 +275,7 @@ export function MessageItem({
       {!message.isStreaming && (
         <div
           className="cds-message-actions mt-2"
-          data-visible="true"
+          data-visible={actionsOnHover ? undefined : "true"}
           role="toolbar"
           aria-label="Message actions"
         >
