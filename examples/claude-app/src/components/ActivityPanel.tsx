@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { AppMode, ChatSession, CodeFolderGroup } from "../types";
+import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
+import { MenuTrigger, type MenuNode } from "./NestedMenu";
 
 interface ActivityPanelProps {
   mode: AppMode;
@@ -8,8 +10,8 @@ interface ActivityPanelProps {
   folder?: CodeFolderGroup;
   savedEnvironment: boolean;
   onSaveEnvironment: () => void;
-  onAddInstructions: () => void;
-  onOpenMemory: () => void;
+  onOpenMemorySettings: () => void;
+  onNotice: (message: string) => void;
 }
 
 export function ActivityPanel({
@@ -18,10 +20,22 @@ export function ActivityPanel({
   folder,
   savedEnvironment,
   onSaveEnvironment,
-  onAddInstructions,
-  onOpenMemory,
+  onOpenMemorySettings,
+  onNotice,
 }: ActivityPanelProps) {
   const [envExpanded, setEnvExpanded] = useState(true);
+  const [dialog, setDialog] = useState<"instructions" | "memory" | null>(null);
+  const [scope, setScope] = useState<"Everyone on this project" | "Only me">("Everyone on this project");
+  const [instructions, setInstructions] = useState("");
+  const folderName = folder?.name ?? "workspace";
+  const folderPath = folder?.path ?? "~/Workspace";
+  const branch = session?.branch ?? folder?.branch ?? "main";
+  const notInPrototype = (what: string) => () => onNotice(`${what} is not part of this prototype`);
+  const copy = (text: string, message: string) => () => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    onNotice(message);
+  };
+  const SEP: MenuNode = { type: "separator" };
 
   if (mode === "claude") {
     return (
@@ -75,41 +89,82 @@ export function ActivityPanel({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 text-ink-primary min-w-0">
-                <Icon name="folder" size={15} className="text-ink-secondary shrink-0" />
-                <span className="truncate font-medium">
-                  {folder?.name ?? "workspace"}
-                </span>
-                <span className="truncate text-ink-muted text-[12.5px]">
-                  · {folder?.path ?? "~/Workspace"}
-                </span>
-              </div>
+              <MenuTrigger
+                label={`${folderName} ${folderPath}`}
+                items={[
+                  { id: "finder", label: "Show in Finder", onSelect: notInPrototype("Showing folders in Finder") },
+                  { id: "github", label: "Open repository on GitHub", onSelect: notInPrototype("Opening GitHub") },
+                  SEP,
+                  { id: "copy-path", label: "Copy path", onSelect: copy(folderPath, "Path copied") },
+                  { id: "change", label: "Change folder…", onSelect: notInPrototype("Changing the folder here") },
+                  { id: "add", label: "Add folder…", onSelect: notInPrototype("Adding folders") },
+                  SEP,
+                  { id: "terminal-pane", label: "Open in terminal pane", onSelect: notInPrototype("The terminal pane") },
+                  SEP,
+                  {
+                    id: "open-in",
+                    label: "Open in",
+                    children: [
+                      { id: "finder2", label: "Finder", onSelect: notInPrototype("Opening Finder") },
+                      { id: "terminal", label: "Terminal", onSelect: notInPrototype("Opening Terminal") },
+                    ],
+                  },
+                ]}
+                renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                  <button
+                    ref={triggerRef}
+                    type="button"
+                    className="flex items-center gap-2 min-w-0 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary font-inherit"
+                    aria-label={`${folderName} ${folderPath}`}
+                    onClick={toggle}
+                    {...ariaProps}
+                  >
+                    <Icon name="folder" size={15} className="text-ink-secondary shrink-0" />
+                    <span className="truncate font-medium">{folderName}</span>
+                    <span className="truncate text-ink-muted text-[12.5px]">· {folderPath}</span>
+                  </button>
+                )}
+              />
 
-              {mode === "code" && (
-                <div className="flex items-center gap-2 text-ink-primary font-mono text-[12.5px]">
-                  <Icon name="git-branch" size={14} className="text-ink-secondary shrink-0" />
-                  <span>{session?.branch ?? folder?.branch ?? "main"}</span>
-                </div>
-              )}
+              <MenuTrigger
+                label={branch}
+                items={[
+                  { id: "copy", label: "Copy branch name", onSelect: copy(branch, "Branch name copied") },
+                  SEP,
+                  { id: "terminal", label: "Open in terminal", onSelect: notInPrototype("Opening Terminal") },
+                ]}
+                renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                  <button
+                    ref={triggerRef}
+                    type="button"
+                    className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary font-mono text-[12.5px]"
+                    aria-label={branch}
+                    onClick={toggle}
+                    {...ariaProps}
+                  >
+                    <Icon name="git-branch" size={14} className="text-ink-secondary shrink-0" />
+                    <span>{branch}</span>
+                  </button>
+                )}
+              />
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-ink-primary">
+              <button
+                type="button"
+                className="flex items-center justify-between gap-2 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary font-inherit"
+                aria-label="Instructions Add"
+                onClick={() => setDialog("instructions")}
+              >
+                <span className="inline-flex items-center gap-2">
                   <Icon name="file-text" size={15} className="text-ink-secondary" />
                   <span>Instructions</span>
                 </span>
-                <button
-                  type="button"
-                  className="cds-btn cds-btn--ghost cds-btn--xs text-ink-secondary"
-                  onClick={onAddInstructions}
-                >
-                  Add
-                </button>
-              </div>
+                <span className="text-[12px] text-ink-secondary">{instructions ? "Edit" : "Add"}</span>
+              </button>
 
               <button
                 type="button"
                 className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary hover:text-ink-secondary"
-                onClick={onOpenMemory}
+                onClick={() => setDialog("memory")}
               >
                 <Icon name="globe" size={15} className="text-ink-secondary" />
                 <span>Memory</span>
@@ -119,6 +174,122 @@ export function ActivityPanel({
         </section>
 
       </div>
+
+      <Dialog
+        open={dialog === "instructions"}
+        onClose={() => setDialog(null)}
+        ariaLabel={`Instructions for ${folderName}`}
+        maxWidth={680}
+      >
+        <div className="cds-dialog-header">
+          <h3 className="cds-dialog-title">Instructions for {folderName}</h3>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Close"
+            onClick={() => setDialog(null)}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <div className="cds-dialog-body flex flex-col gap-2.5">
+          <div className="cds-segmented self-start" role="radiogroup" aria-label="Who these instructions apply to">
+            {(["Everyone on this project", "Only me"] as const).map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                role="radio"
+                aria-checked={scope === opt}
+                aria-selected={scope === opt}
+                className={`cds-segmented__btn ${scope === opt ? "active" : ""}`}
+                onClick={() => setScope(opt)}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+          <p className="text-[12.5px] text-ink-secondary m-0">
+            {scope === "Only me" ? "Kept on this computer." : "Shared with teammates once committed."}
+          </p>
+          <div className="relative">
+            <textarea
+              className="cds-input w-full resize-none py-2.5 leading-relaxed"
+              style={{ height: 220 }}
+              aria-label="Instructions"
+              placeholder="What should Claude always know about this project?"
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+            />
+            <button
+              type="button"
+              className="cds-btn cds-btn--secondary cds-btn--xs absolute right-2.5 bottom-3"
+              onClick={() =>
+                setInstructions("Keep changes small and explain trade-offs. Run the checks before saying a task is done.")
+              }
+            >
+              Draft for me
+            </button>
+          </div>
+          <div className="flex items-center justify-between text-[12px] text-ink-secondary">
+            <span>
+              <span className="font-mono">CLAUDE.md</span>
+              <span className="ml-2">Created when you save</span>
+            </span>
+            <span>Personal instructions ›</span>
+          </div>
+        </div>
+        <div className="cds-dialog-footer">
+          <button
+            type="button"
+            className="cds-btn cds-btn--strong cds-btn--sm"
+            disabled={!instructions.trim()}
+            onClick={() => {
+              setDialog(null);
+              onNotice("Instructions saved");
+            }}
+          >
+            Save
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog open={dialog === "memory"} onClose={() => setDialog(null)} ariaLabel="Memory" maxWidth={520}>
+        <div className="cds-dialog-header">
+          <h3 className="cds-dialog-title">Memory</h3>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Close"
+            onClick={() => setDialog(null)}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <div className="cds-dialog-body text-[13px] text-ink-secondary" style={{ minHeight: 260 }}>
+          <p className="mt-0 mb-5 leading-relaxed">
+            Shared with Claude Code in your terminal and IDE for this folder or repository.
+          </p>
+          <div className="text-[12px] mb-1.5">Saved by Claude</div>
+          <p className="m-0 text-ink-primary leading-relaxed">
+            Notes appear here as Claude works. You can also ask it to remember something.
+          </p>
+        </div>
+        <div className="cds-dialog-footer justify-start text-[12px] text-ink-secondary">
+          <span>
+            Auto memory is on.{" "}
+            <button
+              type="button"
+              className="bg-transparent border-0 p-0 underline underline-offset-2 cursor-pointer text-inherit font-inherit"
+              onClick={() => {
+                setDialog(null);
+                onOpenMemorySettings();
+              }}
+            >
+              Change in Settings
+            </button>
+          </span>
+        </div>
+      </Dialog>
     </aside>
   );
 }

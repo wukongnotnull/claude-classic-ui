@@ -381,6 +381,73 @@ check("Menus: page toolbars", async (page) => {
   expect(await page.getByRole("menuitem", { name: "Remove" }).isDisabled(), "Remove should be disabled");
 });
 
+check("Menus: Claude composer", async (page) => {
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Add files, connectors, and more" }).click();
+  expectList(await rootItems(page), ["Upload", "Add files", "Add folder", "Plugins"], "chat Add");
+  await page.keyboard.press("Escape");
+  await page.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "New", exact: true }).click();
+  await main.getByRole("button", { name: "Add files, connectors, and more" }).click();
+  expectList(await rootItems(page), ["Upload", "Add files", "Add folder", "Plugins", "Memory"], "welcome Add");
+  await page.keyboard.press("Escape");
+  await main.getByRole("button", { name: "Project or folder" }).click();
+  await page.getByRole("textbox", { name: "Search projects" }).waitFor();
+  const items = await rootItems(page);
+  expect(items[0] === "Filter and sort", `picker starts with ${items[0]}`);
+  expectList(items.slice(-2), ["New project", "Add folder"], "picker tail");
+});
+
+check("Menus: Code composer and Activity panel", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const main = page.getByRole("main");
+  const open = async (name, exact = false) => main.getByRole("button", { name, exact }).first().click();
+  await open("Add", true);
+  expectList(await rootItems(page), ["Add files or photos", "Add folder", "Slash commands", "Connectors", "Plugins", "Permission mode"], "session Add");
+  await page.keyboard.press("Escape");
+  await open(/^Folder:/);
+  expectList(await rootItems(page), ["Show in Finder", "Open repository on GitHub", "Copy path", "Change folder…", "Add folder…", "Open in terminal pane"], "Folder");
+  await page.keyboard.press("Escape");
+  await open(/^Environment:/);
+  expectList(await rootItems(page), ["New session"], "Environment");
+  await page.keyboard.press("Escape");
+  await open(/^Branch:/);
+  expectList(await rootItems(page), ["Switch branch", "Copy branch name"], "Branch");
+  await page.keyboard.press("Escape");
+  await open(/^Context /);
+  await page.getByRole("dialog", { name: "Context" }).getByText("Auto-compact at").waitFor();
+  await page.keyboard.press("Escape");
+
+  const panel = page.getByRole("complementary", { name: "Activity panel" });
+  await panel.getByRole("button", { name: /^desktop-shell-lab/ }).click();
+  expectList((await rootItems(page)).slice(-2), ["Open in terminal pane", "Open in"], "Activity folder");
+  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "main", exact: true }).click();
+  expectList(await rootItems(page), ["Copy branch name", "Open in terminal"], "Activity branch");
+  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "Instructions Add" }).click();
+  const instr = page.getByRole("dialog", { name: "Instructions for desktop-shell-lab" });
+  await instr.getByRole("radio", { name: "Everyone on this project" }).waitFor();
+  await instr.getByRole("radio", { name: "Only me" }).waitFor();
+  await instr.getByRole("button", { name: "Draft for me" }).waitFor();
+  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "Memory", exact: true }).click();
+  await page.getByRole("dialog", { name: "Memory" }).getByText("Saved by Claude").waitFor();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "New", exact: true }).click();
+  await open("Add", true);
+  expectList(await rootItems(page), ["Add files or photos", "Add folder", "Import GitHub issue", "Slash commands", "Plugins", "Permission mode"], "new Add");
+  await page.keyboard.press("Escape");
+  await open(/^Environment:/);
+  await page.getByRole("textbox", { name: "Search", exact: true }).waitFor();
+  const env = await rootItems(page);
+  expect(env[0] === "Start from scratch", `Environment picker starts with ${env[0]}`);
+  expectList(env.slice(-3), ["Folders", "Environments", "Open a folder"], "Environment picker tail");
+  await page.keyboard.press("Escape");
+  await open(/^Runs on:/);
+  expectList(await rootItems(page), ["Local", "Other machines", "Branch", "Worktree"], "Runs on");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

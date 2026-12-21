@@ -37,6 +37,8 @@ interface NestedMenuProps {
   anchor: { left: number; top: number; right: number; bottom: number };
   placement?: MenuPlacement;
   header?: string;
+  /** Adds a filter field above the root items. */
+  searchPlaceholder?: string;
   minWidth?: number;
   onClose: (restoreFocus: boolean) => void;
 }
@@ -272,6 +274,7 @@ export function NestedMenu({
   anchor,
   placement = "bottom-start",
   header,
+  searchPlaceholder,
   minWidth = 168,
   onClose,
 }: NestedMenuProps) {
@@ -338,7 +341,14 @@ export function NestedMenu({
         visibility: pos ? "visible" : "hidden",
       }}
     >
-      <Panel label={label} items={items} header={header} isRoot onClose={onClose} />
+      <Panel
+        label={label}
+        items={items}
+        header={header}
+        searchPlaceholder={searchPlaceholder}
+        isRoot
+        onClose={onClose}
+      />
     </div>,
     document.body
   );
@@ -349,6 +359,7 @@ interface MenuTriggerProps {
   items: MenuNode[] | (() => MenuNode[]);
   placement?: MenuPlacement;
   header?: string;
+  searchPlaceholder?: string;
   minWidth?: number;
   renderTrigger: (props: {
     open: boolean;
@@ -359,7 +370,15 @@ interface MenuTriggerProps {
 }
 
 /** Button-anchored NestedMenu. */
-export function MenuTrigger({ label, items, placement, header, minWidth, renderTrigger }: MenuTriggerProps) {
+export function MenuTrigger({
+  label,
+  items,
+  placement,
+  header,
+  searchPlaceholder,
+  minWidth,
+  renderTrigger,
+}: MenuTriggerProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closedAtRef = useRef(0);
@@ -381,6 +400,7 @@ export function MenuTrigger({ label, items, placement, header, minWidth, renderT
           anchor={rect}
           placement={placement}
           header={header}
+          searchPlaceholder={searchPlaceholder}
           minWidth={minWidth}
           onClose={(restoreFocus) => {
             closedAtRef.current = performance.now();

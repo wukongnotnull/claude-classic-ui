@@ -912,14 +912,19 @@ export default function App() {
               <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-6 pb-16">
                 <div className="w-full" style={{ maxWidth: 680 }}>
                   <div className="flex items-center justify-center gap-3 mb-7">
-                    <SparkIcon size={32} />
+                    {mode === "claude" && <SparkIcon size={32} />}
                     <h1 className="font-prose text-[34px] font-normal tracking-tight text-ink-primary m-0">
-                      {getGreeting()}
+                      {mode === "code" ? "What’s up next?" : getGreeting()}
                     </h1>
                   </div>
 
                   <Composer
                     variant={mode === "code" ? "code" : "welcome"}
+                    stage="new"
+                    onNotice={showToast}
+                    onNavigatePlugins={() => navigate({ mode, view: "plugins" })}
+                    onRequestCreateProject={() => setCreateProjectOpen(true)}
+                    onNewSession={() => navigate({ mode, view: "new" })}
                     value={composerText}
                     onChange={setComposerText}
                     onSend={handleSend}
@@ -1016,6 +1021,10 @@ export default function App() {
                   <div className="mx-auto" style={{ maxWidth: maxProseWidth }}>
                     <Composer
                       variant={activeSession.mode === "code" ? "code" : "chat"}
+                      onNotice={showToast}
+                      onNavigatePlugins={() => navigate({ mode, view: "plugins" })}
+                      onRequestCreateProject={() => setCreateProjectOpen(true)}
+                      onNewSession={() => navigate({ mode, view: "new" })}
                       value={composerText}
                       onChange={setComposerText}
                       onSend={handleSend}
@@ -1204,14 +1213,11 @@ export default function App() {
                 setSavedEnvs((prev) => ({ ...prev, [activeFolder.id]: true }));
                 showToast(`Saved ${activeFolder.name} as environment`);
               }}
-              onAddInstructions={() => {
+              onOpenMemorySettings={() => {
                 setSettingsTab("code");
                 setSettingsOpen(true);
               }}
-              onOpenMemory={() => {
-                setSettingsTab("your-claude");
-                setSettingsOpen(true);
-              }}
+              onNotice={showToast}
             />
           )}
 
