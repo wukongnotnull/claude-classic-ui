@@ -10,9 +10,10 @@ export type PermissionMode = "Accept edits" | "Ask before edits" | "Plan mode";
 export type NavRoute =
   | { mode: "claude"; view: "new" }
   | { mode: "claude"; view: "chat"; sessionId: string }
-  | { mode: "claude"; view: "projects"; projectId?: string }
-  | { mode: "claude"; view: "artifacts" }
-  | { mode: "claude"; view: "scheduled" }
+  | { mode: AppMode; view: "projects"; projectId?: string }
+  | { mode: AppMode; view: "artifacts" }
+  | { mode: AppMode; view: "scheduled" }
+  | { mode: AppMode; view: "scheduled-new" }
   | { mode: "claude"; view: "plugins" }
   | { mode: "claude"; view: "recents" }
   | { mode: "code"; view: "new"; folderId?: string }

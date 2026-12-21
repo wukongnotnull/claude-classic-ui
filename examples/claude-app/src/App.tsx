@@ -9,6 +9,7 @@ import { PluginsView } from "./components/PluginsView";
 import { PopoverMenu } from "./components/PopoverMenu";
 import { ProjectsView } from "./components/ProjectsView";
 import { RecentsView } from "./components/RecentsView";
+import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
@@ -680,7 +681,7 @@ export default function App() {
           setSettingsOpen(true);
         }}
         onCreateProject={() => navigate({ mode: "claude", view: "projects" })}
-        onCreateScheduledTask={() => navigate({ mode: "claude", view: "scheduled" })}
+        onCreateScheduledTask={() => navigate({ mode, view: "scheduled-new" })}
         onToggleFolderCollapse={(folderId) =>
           setCodeFolders((prev) =>
             prev.map((f) => (f.id === folderId ? { ...f, collapsed: !f.collapsed } : f))
@@ -722,6 +723,22 @@ export default function App() {
                   <Icon name="sidebar-simple" size={16} />
                 </button>
               </>
+            )}
+
+            {route.view === "scheduled-new" && (
+              <nav aria-label="Breadcrumb" className="flex items-center gap-2 min-w-0 text-[13.5px] cds-no-drag">
+                <button
+                  type="button"
+                  className="bg-transparent border-0 p-0 cursor-pointer text-ink-secondary hover:text-ink-primary font-inherit"
+                  onClick={() => navigate({ mode, view: "scheduled" })}
+                >
+                  Scheduled tasks
+                </button>
+                <span aria-hidden="true" className="text-ink-muted">/</span>
+                <span className="text-ink-primary truncate" aria-current="page">
+                  New local scheduled task
+                </span>
+              </nav>
             )}
 
             {isSessionView && activeSession && (
@@ -955,13 +972,13 @@ export default function App() {
               </>
             )}
 
-            {route.mode === "claude" && route.view === "projects" && (
+            {route.view === "projects" && (
               <ProjectsView
                 projects={projects}
                 activeProjectId={route.projectId}
                 sessions={sessions}
                 onSelectProject={(projectId) =>
-                  navigate({ mode: "claude", view: "projects", projectId })
+                  navigate({ mode, view: "projects", projectId })
                 }
                 onTogglePinProject={(projectId) =>
                   setProjects((prev) =>
@@ -1015,7 +1032,7 @@ export default function App() {
               />
             )}
 
-            {route.mode === "claude" && route.view === "artifacts" && (
+            {route.view === "artifacts" && (
               <ArtifactsView
                 artifacts={artifacts}
                 onCreateArtifact={(title) => {
@@ -1034,7 +1051,7 @@ export default function App() {
               />
             )}
 
-            {route.mode === "claude" && route.view === "scheduled" && (
+            {route.view === "scheduled" && (
               <ScheduledView
                 tasks={scheduledTasks}
                 onAddTask={(task) => {
@@ -1052,6 +1069,19 @@ export default function App() {
                 onDeleteTask={(id) => {
                   setScheduledTasks((prev) => prev.filter((t) => t.id !== id));
                   showToast("Scheduled task removed");
+                }}
+                onSetUpManually={() => navigate({ mode, view: "scheduled-new" })}
+              />
+            )}
+
+            {route.view === "scheduled-new" && (
+              <ScheduledTaskForm
+                folders={codeFolders.map((f) => f.name)}
+                onCancel={() => navigate({ mode, view: "scheduled" })}
+                onCreate={(task) => {
+                  setScheduledTasks((prev) => [{ ...task, id: `task-${Date.now()}` }, ...prev]);
+                  showToast(`Scheduled “${task.title}”`);
+                  navigate({ mode, view: "scheduled" });
                 }}
               />
             )}

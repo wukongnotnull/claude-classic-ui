@@ -104,6 +104,15 @@ export function Sidebar({
     return list;
   }, [sessions, recentSort]);
 
+  const morePage =
+    route.view === "projects"
+      ? "Projects"
+      : route.view === "artifacts"
+        ? "Artifacts"
+        : route.view === "scheduled" || route.view === "scheduled-new"
+          ? "Scheduled"
+          : null;
+
   const pinnedProjects = useMemo(() => projects.filter((p) => p.pinned), [projects]);
   const pinnedSessions = useMemo(
     () => claudeSessions.filter((s) => s.pinned),
@@ -379,7 +388,7 @@ export function Sidebar({
                   <div
                     className="cds-session-row"
                     data-active={
-                      route.mode === "claude" && route.view === "scheduled" ? "true" : undefined
+                      route.view === "scheduled" || route.view === "scheduled-new" ? "true" : undefined
                     }
                     onClick={() => onNavigate({ mode: "claude", view: "scheduled" })}
                   >
@@ -696,18 +705,19 @@ export function Sidebar({
                       { value: "artifacts", label: "Artifacts", icon: "cube" },
                       { value: "scheduled", label: "Scheduled", icon: "clock" },
                     ]}
-                    onSelect={(val) => onNavigate({ mode: "claude", view: val })}
+                    onSelect={(val) => onNavigate({ mode: "code", view: val })}
                     renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                       <button
                         ref={triggerRef}
                         type="button"
                         className="cds-session-row w-full border-0 text-left"
+                        data-active={morePage ? "true" : undefined}
                         onClick={toggle}
                         {...ariaProps}
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon name="dots-three" size={15} className="shrink-0" />
-                          <span className="truncate">More</span>
+                          <span className="truncate">{morePage ?? "More"}</span>
                         </span>
                       </button>
                     )}

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { SCHEDULED_TEMPLATES } from "../data/mockData";
 import type { ScheduledTaskItem } from "../types";
-import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { PopoverMenu } from "./PopoverMenu";
 
@@ -10,6 +9,7 @@ interface ScheduledViewProps {
   onAddTask: (task: Omit<ScheduledTaskItem, "id">) => void;
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
+  onSetUpManually: () => void;
 }
 
 export function ScheduledView({
@@ -17,16 +17,13 @@ export function ScheduledView({
   onAddTask,
   onToggleTask,
   onDeleteTask,
+  onSetUpManually,
 }: ScheduledViewProps) {
   const [tab, setTab] = useState<"yours" | "templates">("yours");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filterEnabled, setFilterEnabled] = useState<"all" | "enabled">("all");
   const [sortBy, setSortBy] = useState<"recent" | "title">("recent");
-  const [manualOpen, setManualOpen] = useState(false);
-  const [draftTitle, setDraftTitle] = useState("");
-  const [draftDesc, setDraftDesc] = useState("");
-  const [draftSchedule, setDraftSchedule] = useState("Weekdays at 9:00 AM");
 
   const visibleTasks = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -198,7 +195,7 @@ export function ScheduledView({
                 { value: "template", label: "Browse templates", icon: "sparkle" },
               ]}
               onSelect={(v) => {
-                if (v === "manual") setManualOpen(true);
+                if (v === "manual") onSetUpManually();
                 else setTab("templates");
               }}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -231,7 +228,7 @@ export function ScheduledView({
                 <button
                   type="button"
                   className="cds-btn cds-btn--secondary cds-btn--sm"
-                  onClick={() => setManualOpen(true)}
+                  onClick={onSetUpManually}
                 >
                   Set up manually
                 </button>
@@ -332,87 +329,6 @@ export function ScheduledView({
           ))}
         </div>
       </div>
-
-      {/* Manual task setup dialog */}
-      <Dialog
-        open={manualOpen}
-        onClose={() => setManualOpen(false)}
-        ariaLabel="Set up scheduled task"
-        maxWidth={460}
-      >
-        <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">New scheduled task</h3>
-          <button
-            type="button"
-            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
-            onClick={() => setManualOpen(false)}
-          >
-            <Icon name="x" size={15} />
-          </button>
-        </div>
-        <div className="cds-dialog-body flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-ink-secondary">Task name</span>
-            <input
-              type="text"
-              className="cds-input"
-              placeholder="e.g. Morning standup digest"
-              value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-ink-secondary">Prompt</span>
-            <textarea
-              className="cds-user-edit-input"
-              rows={3}
-              placeholder="What should Claude run on this schedule?"
-              value={draftDesc}
-              onChange={(e) => setDraftDesc(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-ink-secondary">Cadence</span>
-            <input
-              type="text"
-              className="cds-input"
-              value={draftSchedule}
-              onChange={(e) => setDraftSchedule(e.target.value)}
-            />
-          </label>
-        </div>
-        <div className="cds-dialog-footer">
-          <button
-            type="button"
-            className="cds-btn cds-btn--secondary"
-            onClick={() => setManualOpen(false)}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="cds-btn cds-btn--strong"
-            disabled={!draftTitle.trim()}
-            onClick={() => {
-              if (!draftTitle.trim()) return;
-              onAddTask({
-                title: draftTitle.trim(),
-                description: draftDesc.trim() || "Custom scheduled prompt.",
-                schedule: draftSchedule.trim() || "Daily at 9:00 AM",
-                icon: "clock",
-                enabled: true,
-              });
-              setDraftTitle("");
-              setDraftDesc("");
-              setManualOpen(false);
-              setTab("yours");
-            }}
-          >
-            Create task
-          </button>
-        </div>
-      </Dialog>
     </div>
   );
 }

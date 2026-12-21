@@ -83,8 +83,9 @@ check("P0-4 Code mode scheduled task form", async (page) => {
   const more = nav.getByRole("button", { name: "Scheduled", exact: true });
   await more.waitFor({ timeout: 2000 });
   expect((await more.getAttribute("data-active")) === "true", "More does not show the active sub-page");
-  await page.getByRole("main").getByRole("button", { name: "New task" }).click();
   const main = page.getByRole("main");
+  await main.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("menuitem", { name: "Set up manually" }).click();
   await main.getByText("New local scheduled task").waitFor({ timeout: 2000 });
   await main.getByText("Local scheduled tasks only run while your computer is awake and online.").waitFor();
   const create = main.getByRole("button", { name: "Create", exact: true });
