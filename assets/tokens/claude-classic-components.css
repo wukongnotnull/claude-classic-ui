@@ -3,7 +3,7 @@
    Requires: ./claude-classic.css & ./claude-classic-prose.css
    Covers all 5 classic modules:
      1. Dual-Mode Sidebar (Pinned / Hover-Edge Floating) & Desktop Titlebar
-     2. Left-Aligned Full-Width User Block + Avatar & 300px Collapse Mask
+     2. Right-Aligned User Bubble (85% max) & 300px Collapse Mask
      3. 20px Composer, Thinking Accordion & MCP Decision Card
      4. Artifacts Split-Pane Resizer (4px deadzone / 50-50 snap / iframe shield)
      5. Projects Space, Attachment Mid-Truncation, Settings Dialog & Banners
@@ -46,6 +46,7 @@
 .cds-btn--secondary:hover { background: var(--cds-fill-secondary-hover); }
 .cds-btn--ghost     { background: transparent; color: var(--cds-text-secondary); }
 .cds-btn--ghost:hover { background: var(--cds-fill-ghost-hover); color: var(--cds-text-primary); }
+.cds-btn--ghost[aria-pressed="true"] { background: var(--cds-fill-ghost-selected); color: var(--cds-text-primary); }
 .cds-btn--danger    { background: var(--cds-fill-danger); color: var(--cds-text-on-brand); }
 
 /* Segmented Control (9999px track, 1px-2px inset) */
@@ -160,7 +161,8 @@
   user-select: none;
   transition: background-color 140ms var(--cds-ease-swift), color 140ms ease;
 }
-.cds-session-row:hover {
+.cds-session-row:hover,
+.cds-session-row[data-menu-open="true"] {
   background: var(--cds-fill-ghost-hover);
   color: var(--cds-text-primary);
 }
@@ -171,7 +173,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. Left-Aligned Full-Width User Block + Avatar & 300px Fade Collapse
+   3. Right-Aligned User Bubble (85% max) & 300px Fade Collapse
    -------------------------------------------------------------------------- */
 .cds-user-block-wrap {
   width: 100%;
@@ -285,6 +287,15 @@
 .cds-thinking__inner {
   min-height: 0;
   overflow: hidden;
+}
+.cds-thinking-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--cds-dur-base) var(--cds-ease-swift);
+}
+.cds-thinking[data-open="false"] .cds-thinking-chevron {
+  transform: rotate(-90deg);
 }
 
 /* MCP Tool Authorization Decision Card */
@@ -432,7 +443,7 @@
   inset: 0;
   z-index: 80;
   background: var(--cds-backdrop);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(0.5px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -452,6 +463,83 @@
 }
 .cds-dialog[data-nested-dialog-open="true"] {
   filter: blur(2px);
+}
+.cds-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: var(--cds-ring-hairline) solid var(--cds-border);
+  flex-shrink: 0;
+}
+.cds-dialog-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cds-text-primary);
+}
+.cds-dialog-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.cds-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 18px;
+  flex-shrink: 0;
+}
+
+/* App Shell Outer Layout */
+.cds-app-shell {
+  position: relative;
+  display: flex;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--cds-surface-1);
+  color: var(--cds-text-primary);
+}
+
+/* Pill Tabs (multi-project switcher / view tabs) */
+.cds-pill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cds-pill-tab {
+  border: var(--cds-ring-hairline) solid var(--cds-border);
+  background: var(--cds-surface-2);
+  color: var(--cds-text-secondary);
+  border-radius: var(--cds-radius-pill);
+  height: var(--cds-h-control--sm);
+  padding: 0 12px;
+  font-family: var(--cds-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 140ms var(--cds-ease-swift), color 140ms ease, border-color 140ms ease;
+}
+.cds-pill-tab:hover {
+  color: var(--cds-text-primary);
+  border-color: var(--cds-border-strong);
+}
+.cds-pill-tab[aria-selected="true"],
+.cds-pill-tab[data-active="true"] {
+  background: var(--cds-fill-ghost-selected);
+  color: var(--cds-text-primary);
+  border-color: var(--cds-border-strong);
+}
+.cds-pill-tab:focus-visible {
+  outline: 0;
+  box-shadow: var(--cds-focus-shadow);
 }
 
 /* Rate-Limit / Error Resilience Banner */
@@ -1058,6 +1146,13 @@
   .cds-tooltip,
   .cds-toast,
   .cds-dialog,
+  .cds-composer,
+  .cds-sidebar,
+  .cds-thinking__grid,
+  .cds-thinking-chevron,
+  .cds-popover-menu,
+  .cds-split-resizer,
+  .cds-pill-tab,
   .cds-user-block-wrap,
   .cds-assistant-block {
     animation: none !important;
@@ -1174,14 +1269,17 @@
 }
 .cds-session-row:hover .cds-session-more,
 .cds-session-row:focus-within .cds-session-more,
+.cds-session-row[data-menu-open="true"] .cds-session-more,
 .cds-session-more[aria-expanded="true"] {
   display: inline-flex;
 }
-.cds-session-more:hover { background: var(--cds-fill-secondary-hover); color: var(--cds-text-primary); }
+.cds-session-more:hover,
+.cds-session-row[data-menu-open="true"] .cds-session-more { background: var(--cds-fill-secondary-hover); color: var(--cds-text-primary); }
 .cds-session-more:focus-visible { outline: 0; box-shadow: var(--cds-focus-shadow); }
 .cds-session-star { color: var(--cds-text-muted); }
 .cds-session-row:hover .cds-session-star,
-.cds-session-row:focus-within .cds-session-star { display: none; }
+.cds-session-row:focus-within .cds-session-star,
+.cds-session-row[data-menu-open="true"] .cds-session-star { display: none; }
 .cds-session-rename {
   flex: 1;
   min-width: 0;
@@ -1200,7 +1298,13 @@
   position: fixed;
   bottom: auto;
   z-index: 70;
-  min-width: 168px;
+  min-width: 164px;
+  padding: 4px;
+  border-radius: var(--cds-panel-radius);
+}
+.cds-popover-menu[data-floating="true"] .cds-popover-item {
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
 }
 .cds-popover-item-label {
   display: inline-flex;

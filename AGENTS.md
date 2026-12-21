@@ -14,10 +14,10 @@
 
 ## 事实源
 
-- `assets/tokens/claude-classic.css` 是令牌唯一真源。改完运行 `npm run build:tokens`，不要手改 `claude-classic.tokens.json` 与 `tailwind.classic.config.js`。
+- `assets/tokens/claude-classic.css` 是令牌唯一真源。改完运行 `npm run build:tokens`，不要手改 `claude-classic.tokens.json`、`tailwind.classic.config.js` 与 `tailwind.classic.v4.css`。
 - CSS 无法表达的运行时常量（弹簧、提示音、守卫阈值）放在 `assets/tokens/claude-classic.runtime.json`。
 - 所有组件样式写在 `assets/tokens/claude-classic-components.css`。预览页的 `<style>` 只放页面脚手架（`.preview-*`、`.gallery-*`、`.spec-*` 等），自检会拦截组件选择器。
-- 图标放 `assets/icons/`（Phosphor，MIT）。增删后运行 `node scripts/build-icons.mjs` 重新内联到预览页。不用 unicode 字符充当图标。
+- 图标放 `assets/icons/`（Phosphor，MIT，以及原创 `claude-classic-spark.svg`）。增删后运行 `node scripts/build-icons.mjs` 重新生成 `assets/icons/sprite.svg` 并内联到预览页。不用 unicode 字符充当图标。
 - 新增或修改任何数值时，同步更新 [references/provenance.md](references/provenance.md) 的来源等级。没有截图或运行时取证的数值不得标“实测”。
 
 ## 新增组件

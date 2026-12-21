@@ -205,3 +205,18 @@ export function playClassicChime(kind: "send" | "complete", volume = 0.3) {
 - 严格设置 `sandbox="allow-scripts"`，**严禁包含 `allow-same-origin`**；
 - 宿主与 `iframe` 通信必须校验 `event.origin` 与消息通道；
 - 触发下载、剪贴板或外链跳转前必须校验 `navigator.userActivation.isActive`。
+
+---
+
+## 7. 超长用户消息折叠（300px 阈值测量与 Popover 方向避让）
+
+用户气泡正文高度超过 `300px`（`layout.userBlockCollapseThresholdPx`）时挂 `data-collapsed="true"` 触发底部 `3rem` 渐隐遮罩并显示 `Show more` / `Show less` 按钮；留约 `8px` 迟滞避免单行误差反复抖动：
+
+```ts
+export function shouldCollapseUserBlock(contentEl: HTMLElement, thresholdPx = 300): boolean {
+  return contentEl.scrollHeight > thresholdPx + 8;
+}
+```
+
+- React 应在 `useLayoutEffect` 中测量，编辑态（`data-editing="true"`）不折叠。
+- `.cds-popover-menu` 默认向上弹出（适配底部停靠输入框）。在 Welcome 页或 Projects 页等输入框靠近视口上沿的场景，若触发器距视口顶部小于 `240px`，给菜单加 `.drop-down` 改为向下弹出，避免被视口上沿裁切。

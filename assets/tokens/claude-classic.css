@@ -35,11 +35,6 @@
   --cds-traffic-minimize: #febc2e;
   --cds-traffic-zoom: #28c840;
 
-  /* macOS window controls (desktop shell only) */
-  --cds-traffic-close: #ff5f57;
-  --cds-traffic-minimize: #febc2e;
-  --cds-traffic-zoom: #28c840;
-
   /* Prismatic illustration accents (do not use for structural chrome) */
   --cds-fig: #c46686;
   --cds-sky: #6a9bcc;
@@ -81,10 +76,10 @@
   --cds-surface-2: var(--warm-000);          /* #ffffff Cards / Attachments */
   --cds-surface-3: var(--warm-000);          /* #ffffff 20px Composer / Floating */
   --cds-surface-popover: var(--warm-000);
-  --cds-bg-user-message: var(--warm-150);    /* #f0eee6 Left-aligned warm user block */
+  --cds-bg-user-message: var(--warm-150);    /* #f0eee6 Right-aligned warm user bubble */
   --cds-avatar-bg: var(--warm-800);          /* #262624 */
   --cds-avatar-text: var(--warm-050);        /* #faf9f5 */
-  --cds-backdrop: rgba(20, 20, 19, 0.36);
+  --cds-backdrop: rgba(20, 20, 19, 0.08);
   --cds-selection-bg: rgba(31, 30, 29, 0.14);
   --cds-tooltip-bg: var(--warm-950);
   --cds-tooltip-text: var(--warm-050);
@@ -298,7 +293,7 @@
   --cds-bg-user-message: var(--warm-950);    /* #141413 Recessed slate user block */
   --cds-avatar-bg: var(--cds-oat);           /* #e3dacc */
   --cds-avatar-text: var(--warm-950);        /* #141413 */
-  --cds-backdrop: rgba(0, 0, 0, 0.56);
+  --cds-backdrop: rgba(0, 0, 0, 0.18);
   --cds-selection-bg: rgba(255, 255, 255, 0.20);
   --cds-tooltip-bg: var(--warm-700);
 
@@ -536,6 +531,7 @@ html {
 .cds-spark-icon {
   display: inline-block;
   color: var(--cds-clay);
+  fill: currentColor;
   flex-shrink: 0;
 }
 .cds-spark-icon[data-state="generating"] {

@@ -74,6 +74,8 @@
 | Cmd+K 搜索、会话菜单与重命名、消息编辑态、分支导航、引用药丸与来源列表、`+` 附件菜单、分享弹窗、空态与错误态 | 全部 P1 组件，由 P0 原语组合 |
 | `900px` | 侧栏自动收起的窗口宽度断点 |
 | `.cds-btn--strong`（墨色底的强调按钮） | Save、Copy link 等非 Claude 动作的确认按钮，避免占用陶土色 |
+| `.cds-app-shell`、`.cds-dialog-header / title / body / footer`、`.cds-thinking-chevron`、`.cds-pill-tabs / .cds-pill-tab`、`.cds-btn--ghost[aria-pressed="true"]` | 框架落地补齐的布局骨架、弹窗分区、思考折叠箭头旋转、多项目切换与赞踩激活态原语 |
+| 弹窗遮罩 `rgba(20, 20, 19, 0.08)` / `rgba(0, 0, 0, 0.18)` 与 `blur(0.5px)` | 极轻透磨砂遮罩，保留弹窗聚焦层次同时保证底层文字清晰可读（用户决定） |
 
 ## 如何升级等级
 

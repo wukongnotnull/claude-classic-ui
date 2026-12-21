@@ -64,8 +64,9 @@ claude-classic-ui/
 │   │   ├── claude-classic-components.css   # Layer 3：全部 .cds-* 组件与桌面壳
 │   │   ├── claude-classic.runtime.json     # CSS 无法表达的运行时常量（弹簧、提示音、守卫阈值）
 │   │   ├── claude-classic.tokens.json      # 生成物：机器可读令牌
-│   │   └── tailwind.classic.config.js      # 生成物：Tailwind 主题扩展
-│   ├── icons/                              # Phosphor 图标（MIT）
+│   │   ├── tailwind.classic.config.js      # 生成物：Tailwind v3 主题扩展
+│   │   └── tailwind.classic.v4.css         # 生成物：Tailwind v4 @theme 桥接
+│   ├── icons/                              # Phosphor 图标（MIT）、claude-classic-spark.svg 与生成的 sprite.svg
 │   └── preview/
 │       ├── design-system-preview.html      # 整体场景预览
 │       └── component-gallery.html          # 组件画廊

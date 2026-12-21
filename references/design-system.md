@@ -133,7 +133,7 @@
 
 ### 模块一：双态侧边栏（固定 / 边缘悬浮抽屉）与经典顶栏
 - **固定态（Pinned）**：左侧 `288px` 常驻，`--cds-surface-0`，右侧 `0.5px` 发丝分割线。顶部含 `+ New chat`（陶土圆形图标）、`Projects` 入口；下方按 `Starred` → `Today` → `Previous 7 Days` 分组展示 `38px` 舒适行高会话。
-- **收起悬浮态（Collapsed + Hover-Edge Floating）**：点击收起后主画布居中释放全部视野；左侧保留 `14px` 透明感应带，鼠标贴近左边缘时侧栏以 `16px` 圆角、`--cds-shadow-floating-sidebar` 悬浮卡片形式平滑滑出（`260ms cubic-bezier(0.16, 1, 0.3, 1)`），移开后优雅收回。
+- **收起悬浮态（Collapsed + Hover-Edge Floating）**：点击收起后主画布居中释放全部视野；左侧保留 `14px` 透明感应带，鼠标贴近左边缘时侧栏以 `16px` 圆角、`--cds-shadow-floating-sidebar` 悬浮卡片形式平滑滑出（`260ms cubic-bezier(0.16, 1, 0.3, 1)`），移开后优雅收回。悬浮层（`z-index: 40`）滑出时会盖住顶栏展开钮，因此侧栏顶部的切换按钮在收起态应切换为“钉回侧栏（Pin sidebar）”；在 `< 900px` 窄屏下点击侧栏按钮应切换悬浮抽屉（`data-hover-open`），不要强行固定 `288px` 挤压 `380px` 最小聊天栏。
 
 ### 模块二：经典会话流、Markdown 正文与 20px 输入框
 - **右对齐用户气泡（`.cds-user-block`）**：贴阅读版心右缘，宽度随内容、最宽 `85%`，`18px` 圆角、无边框暖灰底（浅 `#F0EEE6` / 暗 `#141413`），不带头像；超 `300px` 自动折叠并附底部 `3rem` 透明遮罩 + `Show more`。气泡下方右对齐一行：时间、Retry、Edit、Copy 图标，悬停或聚焦时显现。编辑态下气泡展开为整行。
@@ -153,7 +153,7 @@
 - **附件磁贴与灯箱**：`120×120px` 卡片磁贴，右上角 `-7px` 悬浮 `20px` 圆形移除钮；长文件名采用**双向中间截断**（`.cds-mid-truncate` 永远完整保留 `.tsx`/`.pdf` 扩展名）；图片附件点击可唤起居中高清灯箱。
 
 ### 模块五：Settings 设置弹窗与边界容灾态
-- **经典 Settings 模态框**：`16px` 圆角、`--cds-shadow-popover` 双环投影、背景 `blur(4px)`；内含 `Appearance`（浅色暖羊皮纸 / 深色暖炭灰）、`Chat font`（Default 衬线 / Match system 无衬线 / Dyslexic friendly）、`Host platform`（Web / macOS Desktop 预览）、`Sound effects`（Web Audio 纯代码轻提示音开关）与 `MCP Servers` 状态清单；支持嵌套弹窗时对父弹窗施加 `blur(2px)` 虚化。
+- **经典 Settings 模态框**：`16px` 圆角、`--cds-shadow-popover` 双环投影、极轻磨砂遮罩（`blur(0.5px)`，极低不透明度保持底层文字清晰可读）；内含 `Appearance`（浅色暖羊皮纸 / 深色暖炭灰）、`Chat font`（Default 衬线 / Match system 无衬线 / Dyslexic friendly）、`Host platform`（Web / macOS Desktop 预览）、`Sound effects`（Web Audio 纯代码轻提示音开关）与 `MCP Servers` 状态清单；支持嵌套弹窗时对父弹窗施加 `blur(2px)` 虚化。
 - **边界容灾态**：429 速率限制 / 503 过载退避重试横幅（含等宽倒计时，指数退避最多自动重试 3 次）、网络断开提示条、105° 倾角级联骨架屏（`2s linear infinite`，级联偏移 `90ms`）。
 
 ---
@@ -186,6 +186,6 @@
 
 目录结构与安装方式见 [README.md](../README.md)；接入步骤见 [SKILL.md](../SKILL.md) 的工作流；每个组件的标记结构见 [组件画廊](../assets/preview/component-gallery.html)。
 
-- `claude-classic.css` 是令牌唯一真源；`claude-classic.tokens.json` 与 `tailwind.classic.config.js` 由 `scripts/build-tokens.mjs` 生成。
-- 图标为 Phosphor regular（MIT），位于 `assets/icons/`，`256` 网格，用 `.cds-icon` 继承文字颜色。
+- `claude-classic.css` 是令牌唯一真源；`claude-classic.tokens.json`、`tailwind.classic.config.js` 与 `tailwind.classic.v4.css` 由 `scripts/build-tokens.mjs` 生成。
+- 图标为 Phosphor regular（MIT）加原创 12 瓣星芒 `claude-classic-spark.svg`，位于 `assets/icons/`；`scripts/build-icons.mjs` 会生成独立的 `assets/icons/sprite.svg` 并同步内联到预览页，用 `.cds-icon` / `.cds-spark-icon` 继承文字颜色。
 - Tooltip（`.cds-tooltip`）与 Popover、Dialog 并列为三种浮层原语；同屏最多两层浮层高度。

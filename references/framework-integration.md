@@ -23,19 +23,47 @@
 - 单文件组件里不要给 `.cds-*` 写 `scoped` 覆盖；三层 CSS 在入口全局引入一次。
 - 弹窗用 `<Teleport to="body">`。
 
+## 图标与 12 瓣星芒
+
+`assets/icons/sprite.svg`（由 `node scripts/build-icons.mjs` 生成）已打包全部 41 枚 Phosphor 图标（`#ph-*`）与原创 12 瓣陶土星芒（`#claude-classic-spark`，单文件源码也在 `assets/icons/claude-classic-spark.svg`），符号不带硬编码 `fill`，统一由 `.cds-icon` 与 `.cds-spark-icon` 的 `fill: currentColor` 继承颜色。
+
+- **Vite / React / Vue（推荐内联注入）**：直接用 `?raw` 读取 `sprite.svg` 在应用根节点挂一次，随后任意组件即可写 `<svg className="cds-icon"><use href="#ph-copy" /></svg>` 或 `<svg className="cds-spark-icon"><use href="#claude-classic-spark" /></svg>`，离线与本地文件协议均可用。
+- **静态资源托管**：也可复制到 `public/sprite.svg`，通过 `<use href="/sprite.svg#ph-copy" />` 引用（注意同源限制，`file://` 协议不可用）。
+
 ## Tailwind CSS
 
-- 把 `assets/tokens/tailwind.classic.config.js` 的 `theme.extend` 合并进项目配置，并照常引入三层 CSS。该文件是生成物。
+### Tailwind CSS v4（`@tailwindcss/vite` / CSS-first）
+
+直接复制 `assets/tokens/tailwind.classic.v4.css`（生成物，包含 `@custom-variant dark` 与 `@theme inline` 映射），并用 CSS `@layer` 包裹三层样式表，避免无层组件规则压过 Tailwind 的 `@layer utilities`，也避免 `claude-classic.css` 中 `--radius-xs`..`--radius-2xl` 覆盖 Tailwind v4 默认命名空间：
+
+```css
+@import "tailwindcss";
+@import "./styles/claude-classic.css" layer(base);
+@import "./styles/claude-classic-prose.css" layer(components);
+@import "./styles/claude-classic-components.css" layer(components);
+@import "./styles/tailwind.classic.v4.css";
+```
+
+- `claude-classic-prose.css` 已显式声明 `.cds-prose ul / ol` 的 `list-style-type`，在 Tailwind Preflight 下不会丢失 Markdown 列表符号。
+- 可直接使用 `bg-surface-1`、`text-ink-muted`、`rounded-composer`、`shadow-composer`、`font-prose` 等语义类，且在 `[data-mode="dark"]` 与 `.dark` 下自动响应。
+
+### Tailwind CSS v3
+
+- 把 `assets/tokens/tailwind.classic.config.js` 的 `theme.extend` 合并进项目配置，并照常引入三层 CSS。该文件同样是生成物。
+
+### 通用约束
+
 - 颜色、圆角、阴影类都映射到 `var(--cds-*)`，例如 `bg-surface-1`、`rounded-composer`、`shadow-composer`。
 - 不要用 `rounded-xl`、`bg-white`、`bg-black`、`text-black/60` 这类绕过令牌的写法；`opacity` 修饰的文字色违反铁律 4。
 - 校验脚本目前只检查 CSS 规则，查不到 JSX 里的 Tailwind 类名，这部分靠评审。
 
 ## Electron
 
-- 窗口：`titleBarStyle: 'hiddenInset'`，并设置 `trafficLightPosition`，让红绿灯落在 `74px` 避让区内；窗口最小尺寸参考 `claude-classic.runtime.json` 的 `layout.windowMin`。
-- 根元素设 `data-platform="macos-desktop"`。`.cds-desktop-drag-strip` 已带 `-webkit-app-region: drag`，其中的按钮加 `.cds-no-drag`。
+- 窗口：`titleBarStyle: 'hiddenInset'`，并设置 `trafficLightPosition`（如 `{ x: 16, y: 16 }`），让红绿灯垂直居中落在 `45px` 顶栏与 `74px` 避让区内；窗口默认与最小尺寸参考 `claude-classic.runtime.json` 的 `layout.windowDefault` / `windowMin`；初始 `backgroundColor` 设为 `#FAF9F5`，并在切换明暗主题时同步更新 `BrowserWindow.setBackgroundColor`（`#FAF9F5` / `#262624`）与 `nativeTheme.themeSource`，避免白屏闪烁。
+- 根元素设 `data-platform="macos-desktop"`。侧栏顶栏（`.cds-sidebar-top`）、聊天顶栏（`.cds-chat-header`）和 Artifacts 顶栏（`.cds-artifact-header`）都应挂 `.cds-desktop-drag-strip`，其中的可点击按钮与选择器加 `.cds-no-drag`。
+- **红绿灯避让（展开态与收起态都要留位）**：桌面壳里的红绿灯由系统绘制，不要渲染 `.cds-traffic-light`（它只用于网页示意），只保留空的 `.cds-traffic-light-slot` 占位。**侧栏收起后，聊天顶栏 `.cds-chat-header-left` 同样要在展开按钮前放一个 `.cds-traffic-light-slot`**，防止展开按钮和标题撞进左上角红绿灯底下；监听 `enter-full-screen` / `leave-full-screen` 在全屏时把 `--cds-traffic-light-spacer` 归零，非全屏时按 `Math.round(74 / Math.min(zoom, 1))` 逆缩放。
 - 监听 `BrowserWindow` 的 `focus` / `blur`，经 IPC 更新根元素的 `data-window-active`。
-- 桌面壳里的红绿灯由系统绘制，不要渲染 `.cds-traffic-light`；它只用于网页里的示意。
+- macOS 下自定义菜单至少保留标准 `Edit`（`undo` / `redo` / `cut` / `copy` / `paste` / `selectAll`）角色，否则输入框里 `Cmd+C/V/A/Z` 会失效。
 - Artifact 预览的 iframe 保持 `sandbox` 且不含 `allow-same-origin`。
 
 ## Tauri

@@ -134,11 +134,11 @@ export function auditContent(rel, content) {
     if (opacity && TEXT_SELECTOR.test(subject) && !STATE_SELECTOR.test(selector)) {
       issues.push(`${rel}: "${selector}" weakens text with opacity ${opacity[1]}; use --cds-text-secondary / --cds-text-muted`);
     }
-    if (CLAY_VALUE.test(body) && !CLAY_ALLOWED_SELECTOR.test(selector)) {
+    const visible = body.split(";").filter((d) => !/^\s*--/.test(d) && !/mask/i.test(d)).join(";");
+    if (CLAY_VALUE.test(visible) && !CLAY_ALLOWED_SELECTOR.test(selector)) {
       warnings.push(`${rel}: "${selector}" uses clay outside Claude actions (spark, send, thinking pulse, drag highlight, focus ring, selected menu item, one primary CTA such as New chat)`);
     }
     if (usesTokens) {
-      const visible = body.split(";").filter((d) => !/^\s*--/.test(d) && !/mask/i.test(d)).join(";");
       bareHex += (visible.match(HEX) || []).length;
     }
   }
@@ -349,8 +349,10 @@ function auditTarget(targetDir) {
     }
     if (!TEXT_EXTS.has(ext)) continue;
     const content = fs.readFileSync(file, "utf8");
+    const baseName = path.basename(file);
     if (content.includes("--cds-surface-1") || content.includes("claude-classic.css")) usesClassicTokens = true;
     if (content.includes("--cds-font-prose") || content.includes("cds-prose") || content.includes("claude-classic-prose.css")) bindsProseFont = true;
+    if (baseName === "claude-classic.css" || baseName === "tailwind.classic.v4.css") continue;
     const result = auditContent(rel, content);
     issues.push(...result.issues);
     warnings.push(...result.warnings);

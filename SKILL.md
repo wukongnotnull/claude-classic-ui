@@ -10,7 +10,7 @@ description: >-
 license: MIT
 metadata:
   author: wukongnotnull
-  version: "3.1.0"
+  version: "3.2.0"
 ---
 
 # claude-classic-ui
@@ -63,8 +63,8 @@ metadata:
    @import "./claude-classic-prose.css";      /* Layer 2: Markdown 正文与暖调语法高亮 */
    @import "./claude-classic-components.css"; /* Layer 3: 全部 .cds-* 组件与桌面壳 */
    ```
-   `claude-classic.css` 是令牌唯一真源。`claude-classic.tokens.json` 与 `tailwind.classic.config.js` 是生成物，不要手改。
-3. **装配组件**：照 [组件画廊](./assets/preview/component-gallery.html) 的标记结构使用 `.cds-*` 类，不要另写同类样式。图标从 `assets/icons/` 取。
+   Tailwind CSS v4 项目请按 `@layer` 引入并叠加生成的 `tailwind.classic.v4.css`（详见 [references/framework-integration.md](./references/framework-integration.md)）。`claude-classic.css` 是令牌唯一真源；`claude-classic.tokens.json`、`tailwind.classic.config.js` 与 `tailwind.classic.v4.css` 是生成物，不要手改。
+3. **装配组件与图标**：照 [组件画廊](./assets/preview/component-gallery.html) 的标记结构使用 `.cds-*` 类，不要另写同类样式。图标与 12 瓣星芒直接复用 `assets/icons/sprite.svg`（或单文件 `assets/icons/*.svg`，含 `claude-classic-spark.svg`）。
 4. **植入交互守卫与键盘行为**：按 [references/interaction-guards.md](./references/interaction-guards.md) 与 [references/a11y.md](./references/a11y.md) 实现。
 5. **交付前校验**：
    ```bash

@@ -129,3 +129,19 @@ test("prose links are ink with an underline, not blue", async (t) => {
   const tile = await light(page, ".cds-attachment-tile").boundingBox();
   assert.deepEqual([Math.round(tile.width), Math.round(tile.height)], [120, 120]);
 });
+
+test("ships layout/dialog/chevron/tab primitives and honors reduced motion on interactive containers", async (t) => {
+  const css = read("assets/tokens/claude-classic-components.css");
+  for (const cls of [".cds-app-shell", ".cds-dialog-header", ".cds-dialog-body", ".cds-dialog-footer", ".cds-thinking-chevron", ".cds-pill-tabs", ".cds-pill-tab"]) {
+    assert.ok(css.includes(cls), `components.css should define ${cls}`);
+  }
+  assert.match(css, /\.cds-btn--ghost\[aria-pressed="true"\]/, "ghost toggle buttons should have pressed state styling");
+  assert.match(css, /\.cds-session-row\[data-menu-open="true"\]/, "session row should stay highlighted while its floating menu is open");
+  assert.match(css, /\.cds-popover-menu\[data-floating="true"\][^}]*border-radius:\s*var\(--cds-panel-radius\)/s, "floating context menu should use compact 10px panel radius");
+
+  const page = await open(t);
+  if (!page) return;
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const composerDur = await light(page, ".cds-composer").evaluate((el) => getComputedStyle(el).transitionDuration);
+  assert.ok(composerDur.split(",").every((d) => parseFloat(d) <= 0.001), `expected reduced-motion transition <= 0.001s, got ${composerDur}`);
+});

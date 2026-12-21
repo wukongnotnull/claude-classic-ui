@@ -56,3 +56,25 @@ test("no value is borrowed from upstream newer-version volumes", () => {
   assert.equal(json.tokens.light["--cds-artifact-min-width"], "420px");
   assert.equal(json.tokens.light["--cds-attachment-tile-size"], "120px");
 });
+
+test("generates Tailwind v4 CSS theme with dark variant and non-circular tokens", () => {
+  const { files } = buildTokens(ROOT);
+  const v4 = files["assets/tokens/tailwind.classic.v4.css"];
+  assert.ok(v4, "should generate assets/tokens/tailwind.classic.v4.css");
+  assert.match(v4, /@custom-variant\s+dark\s*\(/);
+  assert.match(v4, /@theme\s+inline\s*\{/);
+  assert.match(v4, /--color-surface-1:\s*var\(--cds-surface-1\);/);
+  assert.match(v4, /--radius-composer:\s*var\(--cds-radius-composer\);/);
+  assert.doesNotMatch(v4, /--radius-card:\s*var\(--radius-card\)/, "must not self-reference --radius-card");
+});
+
+test("core and prose CSS have no duplicate declarations, stale alignment comments, or Preflight-vulnerable lists", () => {
+  const core = fs.readFileSync(path.join(ROOT, "assets/tokens/claude-classic.css"), "utf8");
+  const prose = fs.readFileSync(path.join(ROOT, "assets/tokens/claude-classic-prose.css"), "utf8");
+  const comp = fs.readFileSync(path.join(ROOT, "assets/tokens/claude-classic-components.css"), "utf8");
+  assert.equal((core.match(/--cds-traffic-close\s*:/g) || []).length, 1, "no duplicate --cds-traffic-close");
+  assert.doesNotMatch(core, /Left-aligned warm user block/i);
+  assert.doesNotMatch(comp, /Left-Aligned Full-Width User Block/i);
+  assert.match(prose, /\.cds-prose\s+ul\s*\{[^}]*list-style-type:\s*disc/s);
+  assert.match(prose, /\.cds-prose\s+ol\s*\{[^}]*list-style-type:\s*decimal/s);
+});

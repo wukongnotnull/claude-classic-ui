@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { auditContent, previewStyleProblems } from "../scripts/verify-classic-ui.mjs";
@@ -81,4 +83,17 @@ test("the skill's own layers use clay only where iron rule 2 allows", () => {
   assert.equal(warns('.cds-popover-item[data-selected="true"] { background: var(--cds-clay-light); }').match(/clay/i), null);
   assert.match(warns(".cds-popover-item { color: var(--cds-clay); }"), /clay/i, "only the selected item may use clay");
   assert.match(warns(".cds-quota-fill { background: var(--cds-clay); }"), /clay/i);
+});
+
+test("auditing a downstream project does not false-positive on copied Skill token sheets", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cds-audit-"));
+  fs.mkdirSync(path.join(tmp, "src/styles"), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "assets/tokens/claude-classic.css"), path.join(tmp, "src/styles/claude-classic.css"));
+  fs.copyFileSync(path.join(ROOT, "assets/tokens/claude-classic-prose.css"), path.join(tmp, "src/styles/claude-classic-prose.css"));
+  fs.copyFileSync(path.join(ROOT, "assets/tokens/claude-classic-components.css"), path.join(tmp, "src/styles/claude-classic-components.css"));
+  fs.writeFileSync(path.join(tmp, "src/index.css"), '@import "./styles/claude-classic.css";\n.app { background: var(--cds-surface-1); }\n');
+  const out = execFileSync("sh", ["-c", `node scripts/verify-classic-ui.mjs "${tmp}" 2>&1`], { cwd: ROOT, encoding: "utf8" });
+  assert.match(out, /PASS/);
+  assert.doesNotMatch(out, /WARN:/, `unexpected warnings on copied Skill CSS:\n${out}`);
+  assert.equal(warns(":root { --brand: #c6613f; }").match(/clay/i), null, "token definitions in :root are not clay UI misuse");
 });

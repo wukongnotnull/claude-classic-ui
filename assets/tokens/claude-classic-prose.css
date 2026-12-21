@@ -55,11 +55,20 @@
   text-decoration-thickness: 1.5px;
 }
 
-/* Lists */
+/* Lists (explicit list-style-type preserves markers under Tailwind Preflight / CSS resets) */
 .cds-prose ul,
 .cds-prose ol {
   margin: 0.4em 0 0.95em;
   padding-left: 1.5em;
+}
+.cds-prose ul {
+  list-style-type: disc;
+}
+.cds-prose ul ul {
+  list-style-type: circle;
+}
+.cds-prose ol {
+  list-style-type: decimal;
 }
 .cds-prose li {
   margin: 0.32em 0;
