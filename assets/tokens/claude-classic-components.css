@@ -125,6 +125,12 @@
   opacity: 0;
   pointer-events: none;
 }
+[data-platform="macos-desktop"] .cds-sidebar[data-collapsed="true"] {
+  top: var(--cds-titlebar-height);
+}
+.cds-sidebar[data-collapsed="true"] .cds-traffic-light-slot {
+  display: none !important;
+}
 .cds-sidebar[data-collapsed="true"][data-hover-open="true"] {
   transform: translateX(0);
   opacity: 1;
@@ -319,6 +325,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+[data-pane-snapping="true"] .cds-artifact-pane {
+  transition: width 260ms var(--cds-ease-swift);
 }
 
 /* --------------------------------------------------------------------------

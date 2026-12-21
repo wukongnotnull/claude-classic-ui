@@ -62,7 +62,7 @@
 
 ### 2.3 代码块与暖调语法高亮色板
 
-浅色模式下代码块柔和融入暖羊皮纸画布，深色模式下自然沉入暖炭黑；完整 CSS 定义见 [claude-classic-prose.css](file:///Users/wukong/Documents/claude-classic-ui/tokens/claude-classic-prose.css)：
+浅色模式下代码块柔和融入暖羊皮纸画布，深色模式下自然沉入暖炭黑；完整 CSS 定义见 [claude-classic-prose.css](../assets/tokens/claude-classic-prose.css)：
 
 | 语法令牌 | 浅色（暖纸底 `#F5F4ED`） | 深色（暖炭底 `#141413`） | 语义 |
 | :--- | :--- | :--- | :--- |
@@ -164,25 +164,33 @@
 
 ---
 
-## 7. 资产目录与快速接入
+## 7. Skill 资产目录与快速接入
 
-```
+```text
 claude-classic-ui/
-├── DESIGN-SYSTEM.md                     # 本规范手册
-├── AGENTS.md                            # AI 编程助手装配铁律与质量门禁
-├── tokens/
-│   ├── claude-classic.tokens.json       # 全量结构化令牌真源 (v2.0)
-│   ├── claude-classic.css               # Layer 1: 核心令牌、明暗双模、三档字体、窗口失焦、滚动条与动效
-│   ├── claude-classic-prose.css         # Layer 2: 完整 Markdown 正文与暖调语法高亮
-│   ├── claude-classic-components.css    # Layer 3: 5 大模块组件原语与桌面壳样式
-│   └── tailwind.classic.config.js       # Tailwind 主题扩展配置
-└── preview/
-    └── design-system-preview.html       # 零构建全场景可交互预览（浏览器直接打开）
+├── SKILL.md                                # Skill 入口（YAML frontmatter + 铁律 + 工作流）
+├── README.md                               # 安装与使用说明
+├── LICENSE                                 # MIT 许可证
+├── AGENTS.md                               # 仓库协作铁律
+├── references/
+│   ├── design-system.md                    # 本规范手册
+│   └── interaction-guards.md               # 必装交互物理与守卫参考代码
+├── assets/
+│   ├── tokens/
+│   │   ├── claude-classic.tokens.json      # 全量结构化令牌真源 (v2.0)
+│   │   ├── claude-classic.css              # Layer 1: 核心令牌、明暗、三档字体、窗口失焦、滚动条与动效
+│   │   ├── claude-classic-prose.css        # Layer 2: 完整 Markdown 正文与暖调语法高亮
+│   │   ├── claude-classic-components.css   # Layer 3: 5 大模块组件原语与桌面壳样式
+│   │   └── tailwind.classic.config.js      # Tailwind 主题扩展配置
+│   └── preview/
+│       └── design-system-preview.html      # 零构建全场景可交互预览（浏览器直接打开）
+└── scripts/
+    └── verify-classic-ui.mjs               # Skill 自检与目标项目审计脚本
 ```
 
 ```css
 /* 按顺序引入三层样式即可零框架开箱使用 */
-@import "./tokens/claude-classic.css";
-@import "./tokens/claude-classic-prose.css";
-@import "./tokens/claude-classic-components.css";
+@import "./assets/tokens/claude-classic.css";
+@import "./assets/tokens/claude-classic-prose.css";
+@import "./assets/tokens/claude-classic-components.css";
 ```

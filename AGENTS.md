@@ -9,7 +9,7 @@
 1. **只用纯正老版经典暖纸色板，严禁混入冷白/纯黑**
    - 浅色主画布必须是暖羊皮纸 `#FAF9F5`（`var(--cds-surface-1)`），侧栏 `#F5F4ED`（`var(--cds-surface-0)`），用户消息块 `#F0EEE6`（`var(--cds-bg-user-message)`）；**绝不用纯白 `#FFFFFF` 做页面背景**。
    - 深色主画布必须是暖炭灰 `#262624`（`var(--cds-surface-1)`），侧栏 `#1F1E1D`（`var(--cds-surface-0)`），输入框/卡片 `#30302E`（`var(--cds-surface-3)`），用户消息块 `#141413`；**绝不用死黑 `#000000` 或冷黑 `#0B0B0B`/`#151515`**。
-   - 禁止在组件内散落硬编码 HEX，一律引用 [tokens/claude-classic.css](tokens/claude-classic.css) 中的 `var(--cds-*)` 语义令牌。
+   - 禁止在组件内散落硬编码 HEX，一律引用 [assets/tokens/claude-classic.css](assets/tokens/claude-classic.css) 中的 `var(--cds-*)` 语义令牌。
 
 2. **陶土色克制使用，只归 Claude 动作**
    - `#D97757`（`--cds-clay`）与 `#C6613F`（`--brand` / `--cds-fill-brand`）仅用于品牌星芒、发送按钮、Thinking 脉冲、拖拽高亮与单视图至多一个主 CTA。
@@ -19,7 +19,7 @@
    - 聊天输入框圆角固定 **`20px`**（`--cds-radius-composer`），严禁缩成 `12px`。
    - 用户消息采用 **左对齐全宽版心暖灰块**（`18px` 圆角、左侧 `28px` 首字母圆头像、超 `300px` 渐隐折叠），**不要改成右对齐窄气泡**。
    - AI 助手回复必须 **零边框、零背景色** 直接落在画布上，正文默认绑定 `var(--cds-font-prose)` 以支持三档字体切换（`[data-font="default" | "system" | "dyslexic"]`）。
-   - 代码块在浅色模式下使用暖纸底 `#F5F4ED` + 暖调语法高亮，深色模式下使用暖炭底 `#141413`（见 [tokens/claude-classic-prose.css](tokens/claude-classic-prose.css)）。
+   - 代码块在浅色模式下使用暖纸底 `#F5F4ED` + 暖调语法高亮，深色模式下使用暖炭底 `#141413`（见 [assets/tokens/claude-classic-prose.css](assets/tokens/claude-classic-prose.css)）。
    - 左侧边栏默认宽 `288px`、条目高 `38px`，收起后必须支持左边缘 `14px` 悬浮滑出浮层抽屉。
 
 4. **单闭合边框原则（The 1-Border Rule）**
@@ -54,10 +54,12 @@
 ## 3. 样式与令牌消费顺序
 
 ```css
-@import "./tokens/claude-classic.css";            /* Layer 1: 核心令牌、明暗、字体、失焦、滚动条、关键帧 */
-@import "./tokens/claude-classic-prose.css";      /* Layer 2: 完整 Markdown 正文与暖调语法高亮 */
-@import "./tokens/claude-classic-components.css"; /* Layer 3: 5 大模块组件原语与桌面壳 */
+@import "./assets/tokens/claude-classic.css";            /* Layer 1: 核心令牌、明暗、字体、失焦、滚动条、关键帧 */
+@import "./assets/tokens/claude-classic-prose.css";      /* Layer 2: 完整 Markdown 正文与暖调语法高亮 */
+@import "./assets/tokens/claude-classic-components.css"; /* Layer 3: 5 大模块组件原语与桌面壳 */
 ```
+
+对外分发与按需加载入口见 [SKILL.md](SKILL.md)；提交前执行 `node scripts/verify-classic-ui.mjs` 必须全部通过。
 
 ---
 
