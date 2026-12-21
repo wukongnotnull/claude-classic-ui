@@ -446,9 +446,6 @@ export default function App() {
       folderId: mode === "code" ? activeFolder?.id : undefined,
       branch: mode === "code" ? activeFolder?.branch ?? "main" : undefined,
       environment: mode === "code" ? codeEnvironment : undefined,
-      contextPercent: mode === "code" ? 3 : undefined,
-      contextLabel: mode === "code" ? "8.1K / 272K (3%)" : undefined,
-      costLabel: mode === "code" ? "$0.04" : undefined,
       updatedAt: formatShortTime(),
       nodes: { [userMsgId]: userNode },
       childrenByParent: { __root__: [userMsgId] },
@@ -967,9 +964,6 @@ export default function App() {
                       onPermissionModeChange={setPermissionMode}
                       autoMode={autoMode}
                       onAutoModeChange={setAutoMode}
-                      contextPercent={activeSession.contextPercent ?? 4}
-                      contextLabel={activeSession.contextLabel ?? "11.2K / 272K (4%)"}
-                      costLabel={activeSession.costLabel ?? "$0.17"}
                       textareaRef={composerTextareaRef}
                     />
                   </div>

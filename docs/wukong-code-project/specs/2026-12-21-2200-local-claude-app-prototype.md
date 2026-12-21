@@ -13,7 +13,7 @@ Rebuild `examples/claude-app/` so its information architecture, modules, and UX 
     - Views: `New` welcome view (spark + greeting + minimal 20px composer + bottom-outside `Project or folder` & `Default model`), `Chat` session view (title + `...`, `Activity panel` & `Side panel` toggles, right-aligned user bubble, borderless assistant prose, `Copy` / `Spin off a new task` / `Retry` + timestamp, compact reply composer, dismissible provider error notice), `Search` command palette (`⌘K` with 6 type tabs `All / Artifacts / Sessions / Code / Projects / Scheduled`, `Recents` & `Actions`, full keyboard footer), `Projects` list + detail view, `Artifacts` view (search, list/grid toggle, `New artifact`, empty state + starter chip), `Scheduled tasks` view (`Yours` / `Templates`, toolbar, empty state + wavy divider + 6 official preset template cards), `Plugins` view (search, `All / Connectors / Skills` segmented filter, `Add`, `Your organization` empty state).
   - **Code mode**:
     - Sidebar: compact nav (`New`, `Search`, `Plugins`, `More`) + collapsible folder-grouped session tree with 2-line items (title + latest summary) and PR status badges (`Merged`, `PR #...`).
-    - Workspace: `Started in <folder> · Save as environment` banner, 3-tier Code composer (status bar with repo/branch/context ring/cost + `+ Type / for commands ↑` + footer meta bar with folder/Local/branch, `Default model`, `Accept edits ×`, `Auto` toggle, context popup), and toggleable right `Activity panel` (`Environment`: Local/Save, path, branch, Instructions, Memory).
+    - Workspace: `Started in <folder> · Save as environment` banner, 2-tier Code composer (`+ Type / for commands ↑` + footer meta bar with folder/Local/branch, `Default model`, `Accept edits ×`, `Auto` toggle), and toggleable right `Activity panel` (`Environment`: Local/Save, path, branch, Instructions, Memory).
   - **Two-column Settings dialog (`⌘,`)**:
     - Left searchable navigation across 4 groups (11 tabs): `Account`, `Usage` | `Appearance`, `Your Claude`, `Notifications`, `Privacy` | `Plugins`, `Code` | `Desktop app`, `Import & export`, `Developer`.
     - Interactive controls in `Appearance` (Theme System/Light/Dark, Interface font, Response font mapped to classic 3-mode font switch, Transcript width Narrow/Wide, Zoom, Accessibility toggles), `Code`, and `Desktop app` (version `19.39161.4`).
@@ -78,3 +78,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
 - Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (20 checks).
+
+### Correction 2026-12-22 — no status strip above the Code composer
+
+The repo / branch / Context / Cost strip above the Code composer is not a built-in Claude feature (user decision; on the observed machine it came from a custom status line). It is removed together with its demo data.

@@ -270,9 +270,6 @@ Terracotta (\`--cds-clay\`) stays reserved for the brand spark, primary send act
     folderId: "folder-desktop-shell",
     branch: "main",
     environment: "Local",
-    contextPercent: 4,
-    contextLabel: "11.2K / 272K (4%)",
-    costLabel: "$0.17",
     updatedAt: "Today, 9:12 PM",
     nodes: {
       "c1-1": {
@@ -308,9 +305,6 @@ Terracotta (\`--cds-clay\`) stays reserved for the brand spark, primary send act
     branch: "main",
     environment: "Local",
     prBadge: { label: "Merged", merged: true },
-    contextPercent: 18,
-    contextLabel: "48.9K / 272K (18%)",
-    costLabel: "$0.42",
     updatedAt: "Yesterday",
     nodes: {
       "c2-1": {
@@ -353,9 +347,6 @@ npm run build:tokens && npm run verify
     branch: "feat/search-palette",
     environment: "Local",
     prBadge: { label: "PR #142", merged: false },
-    contextPercent: 12,
-    contextLabel: "32.6K / 272K (12%)",
-    costLabel: "$0.29",
     updatedAt: "Nov 18",
     nodes: {
       "c3-1": {
@@ -391,9 +382,6 @@ npm run build:tokens && npm run verify
     folderId: "folder-desktop-shell",
     branch: "main",
     environment: "Local",
-    contextPercent: 9,
-    contextLabel: "24.5K / 272K (9%)",
-    costLabel: "$0.21",
     updatedAt: "Nov 15",
     nodes: {
       "c4-1": {

@@ -38,9 +38,6 @@ interface ComposerProps {
   onPermissionModeChange?: (mode: PermissionMode) => void;
   autoMode?: boolean;
   onAutoModeChange?: (next: boolean) => void;
-  contextPercent?: number;
-  contextLabel?: string;
-  costLabel?: string;
   textareaRef?: React.RefObject<HTMLTextAreaElement | null>;
 }
 
@@ -76,9 +73,6 @@ export function Composer({
   onPermissionModeChange,
   autoMode = false,
   onAutoModeChange,
-  contextPercent = 4,
-  contextLabel = "11.2K / 272K (4%)",
-  costLabel = "$0.17",
   textareaRef: externalRef,
 }: ComposerProps) {
   const internalRef = useRef<HTMLTextAreaElement | null>(null);
@@ -117,43 +111,6 @@ export function Composer({
 
   return (
     <div className="w-full flex flex-col gap-2">
-      {/* Code mode top session status strip */}
-      {variant === "code" && (
-        <div
-          className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-border-token bg-surface-0 text-[12px] text-ink-secondary"
-          aria-label="Session status"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-2 border border-border-token text-ink-primary font-medium truncate">
-              <Icon name="code" size={12} />
-              <span className="truncate">{activeFolder?.name ?? "workspace"}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 font-mono text-ink-secondary shrink-0">
-              <Icon name="git-branch" size={12} />
-              <span>{branch}</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4 shrink-0 tabular-nums">
-            <span className="inline-flex items-center gap-1.5" title={contextLabel}>
-              <span
-                className="inline-block w-3 h-3 rounded-full border-2 border-border-token"
-                style={{
-                  background: `conic-gradient(var(--cds-clay) ${contextPercent * 3.6}deg, transparent 0deg)`,
-                }}
-                aria-hidden="true"
-              />
-              <span className="text-ink-muted">Context</span>
-              <span className="text-ink-primary font-medium">{contextPercent}%</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="text-ink-muted">Cost</span>
-              <span className="text-ink-primary font-medium">{costLabel}</span>
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* Main 20px classic composer */}
       <div
         className="cds-composer"

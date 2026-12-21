@@ -82,9 +82,6 @@ export interface ChatSession {
   branch?: string;
   environment?: "Local" | "Cloud";
   prBadge?: { label: string; merged?: boolean };
-  contextPercent?: number;
-  contextLabel?: string;
-  costLabel?: string;
   updatedAt: string;
   nodes: Record<string, MessageNode>;
   childrenByParent: Record<string, string[]>;

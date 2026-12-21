@@ -205,6 +205,14 @@ check("P2 icon meaning and hover-only filter", async (page) => {
   expect(new Set(templateIcons).size === 6, `template icons are not distinct: ${templateIcons.join(",")}`);
 });
 
+check("Code composer has no status strip above it", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  await page.getByRole("textbox", { name: "Prompt" }).waitFor();
+  expect((await page.getByLabel("Session status").count()) === 0, "status strip is still rendered");
+  const text = await page.getByRole("main").innerText();
+  expect(!/Cost\s*\$/.test(text), "Cost readout is still rendered");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
