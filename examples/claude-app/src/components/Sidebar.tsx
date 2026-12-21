@@ -97,7 +97,7 @@ export function Sidebar({
   const renameInputRef = useRef<HTMLInputElement | null>(null);
 
   const claudeSessions = useMemo(() => {
-    const list = sessions.filter((s) => s.mode === "claude");
+    const list = sessions.filter((s) => s.mode === "claude" && !s.archived);
     if (recentSort === "title") {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
@@ -631,7 +631,10 @@ export function Sidebar({
                       <button
                         type="button"
                         className="cds-session-row w-full border-0 text-left text-ink-muted"
-                        onClick={() => onOpenSearch("sessions")}
+                        data-active={
+                          route.mode === "claude" && route.view === "recents" ? "true" : undefined
+                        }
+                        onClick={() => onNavigate({ mode: "claude", view: "recents" })}
                       >
                         <span>View all</span>
                       </button>

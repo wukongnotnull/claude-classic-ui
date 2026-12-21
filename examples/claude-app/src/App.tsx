@@ -8,6 +8,7 @@ import { MessageItem } from "./components/MessageItem";
 import { PluginsView } from "./components/PluginsView";
 import { PopoverMenu } from "./components/PopoverMenu";
 import { ProjectsView } from "./components/ProjectsView";
+import { RecentsView } from "./components/RecentsView";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
@@ -998,6 +999,19 @@ export default function App() {
                   setWelcomeProjectId(projectId);
                   navigate({ mode: "claude", view: "new" });
                 }}
+              />
+            )}
+
+            {route.mode === "claude" && route.view === "recents" && (
+              <RecentsView
+                sessions={sessions}
+                onOpenSession={(sessionId) => navigate({ mode: "claude", view: "chat", sessionId })}
+                onNewSession={() => navigate({ mode: "claude", view: "new" })}
+                onSetArchived={(ids, archived) =>
+                  setSessions((prev) =>
+                    prev.map((s) => (ids.includes(s.id) ? { ...s, archived } : s))
+                  )
+                }
               />
             )}
 

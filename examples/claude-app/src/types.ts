@@ -14,6 +14,7 @@ export type NavRoute =
   | { mode: "claude"; view: "artifacts" }
   | { mode: "claude"; view: "scheduled" }
   | { mode: "claude"; view: "plugins" }
+  | { mode: "claude"; view: "recents" }
   | { mode: "code"; view: "new"; folderId?: string }
   | { mode: "code"; view: "session"; sessionId: string }
   | { mode: "code"; view: "plugins" };
@@ -74,6 +75,7 @@ export interface ChatSession {
   title: string;
   summary: string;
   pinned?: boolean;
+  archived?: boolean;
   projectId?: string;
   folderId?: string;
   branch?: string;
