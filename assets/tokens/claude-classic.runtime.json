@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "name": "claude-classic-ui design tokens",
+    "version": "2.1.0",
+    "source": "https://github.com/Caho1/open-claude-ui"
+  },
+  "springs": {
+    "bouncy": {
+      "stiffness": 600,
+      "damping": 30,
+      "mass": 1,
+      "zeta": 0.612,
+      "overshootPct": 8.8
+    },
+    "snappy": {
+      "stiffness": 320,
+      "damping": 28,
+      "mass": 1,
+      "zeta": 0.783,
+      "overshootPct": 1.9
+    },
+    "heavySnap": {
+      "stiffness": 1200,
+      "damping": 80,
+      "mass": 0.1,
+      "zeta": 3.652,
+      "overshootPct": 0
+    }
+  },
+  "audio": {
+    "defaultVolume": 0.3,
+    "sendToneHz": [
+      440,
+      587.33
+    ],
+    "completeChordHz": [
+      523.25,
+      659.25
+    ],
+    "durationSec": 0.14
+  },
+  "guards": {
+    "webkitImePostCompositionWindowMs": 500,
+    "scrollPinCooldownMs": 150,
+    "scrollPinBottomTolerancePx": 40,
+    "pointerDragDeadzonePx": 4,
+    "copyCheckDecayMs": 2500,
+    "rateLimitRetryMinMs": 5000,
+    "rateLimitRetryMaxMs": 600000,
+    "rateLimitMaxAutoRetries": 3
+  },
+  "layout": {
+    "windowDefault": {
+      "width": 1200,
+      "height": 800
+    },
+    "windowMin": {
+      "width": 600,
+      "height": 400
+    },
+    "sidebarHoverTriggerWidthPx": 14,
+    "userAvatarSizePx": 28,
+    "userBlockCollapseThresholdPx": 300,
+    "artifactDefaultRatio": 0.5,
+    "artifactCollapseThresholdPx": 240
+  }
+}

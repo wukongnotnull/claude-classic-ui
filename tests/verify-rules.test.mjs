@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { auditContent } from "../scripts/verify-classic-ui.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const fails = (css, file = "app.css") => auditContent(file, css).issues.join("\n");
+const warns = (css, file = "app.css") => auditContent(file, css).warnings.join("\n");
+
+test("composer radius must be 20px", () => {
+  assert.match(fails(".chat-composer { border-radius: 12px; }"), /composer.*20px/i);
+  assert.equal(fails(".chat-composer { border-radius: 20px; }"), "");
+  assert.equal(fails(".chat-composer { border-radius: var(--cds-radius-composer); }"), "");
+  assert.equal(fails(".composer-toolbar button { border-radius: 8px; }"), "", "descendants of the composer are not the composer");
+});
+
+test("user block is an 18px left-aligned block with a 28px avatar", () => {
+  assert.match(fails(".user-message { border-radius: 8px; }"), /18px/);
+  assert.match(fails(".user-message { margin-left: auto; }"), /right-aligned/i);
+  assert.match(fails(".user-bubble { align-self: flex-end; }"), /right-aligned/i);
+  assert.match(fails(".user-avatar { width: 32px; height: 32px; }"), /28px/);
+  assert.equal(fails(".user-message { border-radius: 18px; } .user-avatar { width: 28px; height: 28px; }"), "");
+});
+
+test("text must not be weakened with opacity", () => {
+  assert.match(fails(".hint-text { opacity: 0.6; }"), /opacity/);
+  assert.match(fails(".row .label { color: var(--cds-text-primary); opacity: .5 }"), /opacity/);
+  assert.equal(fails(".hint-text { color: var(--cds-text-muted); }"), "");
+  assert.equal(fails(".fade-enter { opacity: 0; }"), "", "transition states are not text weakening");
+  assert.equal(fails(".label:disabled { opacity: 0.5; }"), "", "disabled controls may dim");
+});
+
+test("cold white and dead black page backgrounds are rejected", () => {
+  assert.match(fails("body { background: #000; }"), /background/);
+  assert.match(fails(".app { background-color: #0B0B0B; }"), /background/);
+  assert.equal(fails("body { background: var(--cds-surface-1); }"), "");
+});
+
+test("bare hex next to cds tokens is reported", () => {
+  assert.match(warns(".card { background: var(--cds-surface-2); color: #333333; }"), /hex/i);
+  assert.equal(warns(".card { background: var(--cds-surface-2); color: var(--cds-text-primary); }"), "");
+  assert.equal(warns(":root { --my-token: #333333; } .card { color: var(--cds-text-primary); }"), "", "token definitions may hold hex");
+});
+
+test("clay is reserved for Claude actions", () => {
+  assert.match(warns(".nav-link { color: var(--cds-clay); }"), /clay/i);
+  assert.match(warns(".nav-link { color: #D97757; }"), /clay/i);
+  assert.equal(warns(".send-button { background: var(--cds-fill-brand); }").match(/clay/i), null);
+  assert.equal(warns(".cds-btn--primary { background: var(--cds-fill-brand); }").match(/clay/i), null);
+});
+
+test("existing hard rules still hold", () => {
+  assert.match(fails('<iframe sandbox="allow-scripts allow-same-origin"></iframe>', "a.html"), /allow-same-origin/);
+  assert.match(warns("<select><option>a</option></select>", "a.html"), /select/);
+});
+
+test("css-rule checks skip script files", () => {
+  assert.equal(fails("const composer = { borderRadius: 12 }; // .composer { border-radius: 12px; }", "a.ts"), "");
+});
+
+test("skill self-check passes", () => {
+  const out = execFileSync("node", ["scripts/verify-classic-ui.mjs"], { cwd: ROOT, encoding: "utf8" });
+  assert.match(out, /PASS/);
+});

@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildTokens, checkGenerated } from "./build-tokens.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +66,86 @@ function checkRelativeMarkdownLinks(mdPath, errors) {
   }
 }
 
+const CSS_RULE_EXTS = new Set([".css", ".scss", ".html", ".vue", ".svelte"]);
+const TEXT_EXTS = new Set([...CSS_RULE_EXTS, ".tsx", ".jsx", ".ts", ".js"]);
+const CLAY_ALLOWED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval/i;
+const CLAY_VALUE = /var\(--(?:cds-clay[\w-]*|brand|cds-fill-brand[\w-]*)\b|#d97757|#c6613f/i;
+const TEXT_SELECTOR = /text|label|caption|hint|muted|secondary|placeholder|subtitle|description|timestamp/i;
+const STATE_SELECTOR = /:disabled|\[disabled|aria-disabled|enter|exit|leave|appear|hidden|closed|collapsed|fade|skeleton/i;
+const HEX = /#[0-9a-f]{3,8}\b/gi;
+
+function cssRules(content) {
+  const rules = [];
+  const src = content.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = m[1].trim().split(/[;\n]/).pop().trim();
+    if (selector && !selector.startsWith("@")) rules.push({ selector, body: m[2] });
+  }
+  return rules;
+}
+
+/** The last compound selector is the element the rule styles. */
+function subjects(selector) {
+  return selector.split(",").map((s) => s.trim().split(/[\s>+~]+/).pop() || "");
+}
+
+function pxOf(body, prop) {
+  const m = body.match(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*(\\d+(?:\\.\\d+)?)px\\s*(?:;|$|!)`, "i"));
+  return m ? Number(m[1]) : null;
+}
+
+export function auditContent(rel, content) {
+  const issues = [];
+  const warnings = [];
+  const ext = path.extname(rel).toLowerCase();
+
+  if (/sandbox\s*=\s*["'][^"']*allow-same-origin/i.test(content)) {
+    issues.push(`${rel}: iframe sandbox must NOT include allow-same-origin`);
+  }
+  if (/<select[\s>]/i.test(content)) {
+    warnings.push(`${rel}: raw <select> detected (native OS dropdown breaks warm parchment popover styling; use custom CDS Popover)`);
+  }
+  if (!CSS_RULE_EXTS.has(ext)) return { issues, warnings };
+
+  let bareHex = 0;
+  const usesTokens = content.includes("var(--cds-");
+  for (const { selector, body } of cssRules(content)) {
+    const subject = subjects(selector).join(" ");
+
+    if (/background(?:-color)?\s*:\s*#(?:fcfcfb|000000|000|0b0b0b|151515)\b/i.test(body)) {
+      issues.push(`${rel}: "${selector}" uses a cold-white/dead-black background (classic palette is #FAF9F5 light / #262624 dark)`);
+    }
+    if (/composer$/i.test(subject.replace(/[\[:].*$/, ""))) {
+      const r = pxOf(body, "border-radius");
+      if (r !== null && r !== 20) issues.push(`${rel}: "${selector}" composer border-radius is ${r}px; classic composer is fixed at 20px`);
+    }
+    if (/user[-_]?(?:block|message|bubble)$/i.test(subject.replace(/[\[:].*$/, ""))) {
+      const r = pxOf(body, "border-radius");
+      if (r !== null && r !== 18) issues.push(`${rel}: "${selector}" user block border-radius is ${r}px; classic user block is 18px`);
+      if (/margin-left\s*:\s*auto|(?:align-self|justify-content|justify-self)\s*:\s*(?:flex-)?end/i.test(body)) {
+        issues.push(`${rel}: "${selector}" makes the user message a right-aligned bubble; classic user block is left-aligned full width`);
+      }
+    }
+    if (/user[-_]?avatar$/i.test(subject.replace(/[\[:].*$/, ""))) {
+      const w = pxOf(body, "width");
+      if (w !== null && w !== 28) issues.push(`${rel}: "${selector}" user avatar is ${w}px; classic avatar is 28px`);
+    }
+    const opacity = body.match(/(?:^|[;\s])opacity\s*:\s*(0?\.\d+)/i);
+    if (opacity && TEXT_SELECTOR.test(subject) && !STATE_SELECTOR.test(selector)) {
+      issues.push(`${rel}: "${selector}" weakens text with opacity ${opacity[1]}; use --cds-text-secondary / --cds-text-muted`);
+    }
+    if (CLAY_VALUE.test(body) && !CLAY_ALLOWED_SELECTOR.test(selector)) {
+      warnings.push(`${rel}: "${selector}" uses clay outside Claude actions (spark, send, thinking pulse, drag highlight, one primary CTA)`);
+    }
+    if (usesTokens) {
+      const visible = body.split(";").filter((d) => !/^\s*--/.test(d) && !/mask/i.test(d)).join(";");
+      bareHex += (visible.match(HEX) || []).length;
+    }
+  }
+  if (bareHex) warnings.push(`${rel}: ${bareHex} bare hex colour(s) alongside --cds-* tokens; use semantic tokens instead`);
+  return { issues, warnings };
+}
+
 function verifySelf() {
   const errors = [];
   const warnings = [];
@@ -94,27 +175,31 @@ function verifySelf() {
     if (lineCount > 500) {
       warnings.push(`SKILL.md has ${lineCount} lines (recommended <= 500 for progressive disclosure)`);
     }
-    checkRelativeMarkdownLinks(skillMdPath, errors);
   }
 
   // 2. Check all Markdown files for portable links
-  for (const mdRel of ["README.md", "AGENTS.md", "references/design-system.md", "references/interaction-guards.md"]) {
-    const full = path.join(SKILL_ROOT, mdRel);
-    if (fs.existsSync(full)) checkRelativeMarkdownLinks(full, errors);
+  for (const file of walkFiles(SKILL_ROOT)) {
+    if (file.endsWith(".md")) checkRelativeMarkdownLinks(file, errors);
   }
 
-  // 3. Validate JSON tokens
-  const jsonPath = path.join(SKILL_ROOT, "assets/tokens/claude-classic.tokens.json");
+  // 3. Generated token files must match the CSS source of truth
+  let light = {};
+  let dark = {};
   try {
-    const parsed = JSON.parse(fs.readFileSync(jsonPath, "utf8"));
-    if (parsed.color?.semantic?.light?.surface1?.toLowerCase() !== "#faf9f5") {
-      errors.push("Tokens JSON light surface1 must be #faf9f5");
-    }
-    if (parsed.color?.semantic?.dark?.surface1?.toLowerCase() !== "#262624") {
-      errors.push("Tokens JSON dark surface1 must be #262624");
-    }
+    errors.push(...checkGenerated(SKILL_ROOT));
+    ({ light, dark } = buildTokens(SKILL_ROOT).json.tokens);
   } catch (err) {
-    errors.push(`Invalid tokens JSON: ${err.message}`);
+    errors.push(`Token generation failed: ${err.message}`);
+  }
+  const palette = [
+    [light, "--cds-surface-1", "#faf9f5"], [light, "--cds-surface-0", "#f5f4ed"], [light, "--cds-bg-user-message", "#f0eee6"],
+    [dark, "--cds-surface-1", "#262624"], [dark, "--cds-surface-0", "#1f1e1d"], [dark, "--cds-surface-3", "#30302e"],
+    [dark, "--cds-bg-user-message", "#141413"], [light, "--cds-radius-composer", "20px"],
+    [light, "--cds-message-bubble-radius", "18px"], [light, "--cds-sidebar-width", "288px"],
+    [light, "--cds-sidebar-row-height", "38px"], [light, "--cds-scrollbar-size", "6px"],
+  ];
+  for (const [scope, name, expected] of palette) {
+    if (scope[name] !== expected) errors.push(`${name} must be ${expected} (got ${scope[name]})`);
   }
 
   // 4. Validate 3-layer CSS files & var() closure
@@ -125,25 +210,47 @@ function verifySelf() {
   ];
   const definedVars = new Set();
   const usedVars = new Set();
+  const css = {};
   for (const rel of cssRelPaths) {
     const full = path.join(SKILL_ROOT, rel);
     if (!fs.existsSync(full)) {
       errors.push(`Missing CSS asset: ${rel}`);
       continue;
     }
-    const css = fs.readFileSync(full, "utf8");
-    const opens = (css.match(/\{/g) || []).length;
-    const closes = (css.match(/\}/g) || []).length;
+    css[rel] = fs.readFileSync(full, "utf8");
+    const opens = (css[rel].match(/\{/g) || []).length;
+    const closes = (css[rel].match(/\}/g) || []).length;
     if (opens !== closes) errors.push(`${rel}: unbalanced braces (${opens} { vs ${closes} })`);
-    for (const m of css.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) definedVars.add(m[1]);
-    for (const m of css.matchAll(/var\((--[a-zA-Z0-9_-]+)/g)) usedVars.add(m[1]);
+    for (const m of css[rel].matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) definedVars.add(m[1]);
+    for (const m of css[rel].matchAll(/var\((--[a-zA-Z0-9_-]+)/g)) usedVars.add(m[1]);
   }
   const missingVars = [...usedVars].filter((v) => !definedVars.has(v));
   if (missingVars.length) {
     errors.push(`Undefined CSS variables referenced: ${missingVars.join(", ")}`);
   }
 
-  // 5. Validate preview HTML references & inline JS
+  // 5. Layers 2 and 3 obey the rules the skill imposes on downstream projects
+  for (const rel of cssRelPaths.slice(1)) {
+    if (!css[rel]) continue;
+    const { issues, warnings: w } = auditContent(rel, css[rel]);
+    errors.push(...issues);
+    for (const msg of w) (/bare hex/.test(msg) ? errors : warnings).push(msg);
+  }
+  const core = css[cssRelPaths[0]] || "";
+  const components = css[cssRelPaths[2]] || "";
+  for (const mode of ["system", "dyslexic"]) {
+    if (!core.includes(`[data-font="${mode}"]`)) errors.push(`claude-classic.css must define [data-font="${mode}"]`);
+  }
+  if (!/font-family:\s*var\(--cds-font-prose\)/.test(css[cssRelPaths[1]] || "")) {
+    errors.push("claude-classic-prose.css must bind prose to var(--cds-font-prose)");
+  }
+  if (!core.includes('[data-window-active="false"]')) errors.push('claude-classic.css must define [data-window-active="false"]');
+  if (!/\.cds-user-block-content\[data-collapsed="true"\]\s*\{[^}]*max-height:\s*300px/.test(components)) {
+    errors.push("components.css must collapse user blocks at 300px");
+  }
+  if (!/\.cds-user-avatar\s*\{[^}]*width:\s*28px/.test(components)) errors.push("components.css must size the user avatar at 28px");
+
+  // 6. Validate preview HTML references & inline JS
   const previewPath = path.join(SKILL_ROOT, "assets/preview/design-system-preview.html");
   if (fs.existsSync(previewPath)) {
     const html = fs.readFileSync(previewPath, "utf8");
@@ -164,7 +271,7 @@ function verifySelf() {
     errors.push("Missing assets/preview/design-system-preview.html");
   }
 
-  // 6. Enforce zero proprietary binary font/audio assets
+  // 7. Enforce zero proprietary binary font/audio assets
   for (const file of walkFiles(SKILL_ROOT)) {
     const ext = path.extname(file).toLowerCase();
     if (FORBIDDEN_BINARY_EXTS.has(ext)) {
@@ -190,9 +297,8 @@ function auditTarget(targetDir) {
   const files = walkFiles(absTarget);
   const issues = [];
   const warnings = [];
-  const textExts = new Set([".css", ".scss", ".html", ".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte"]);
-
   let usesClassicTokens = false;
+  let bindsProseFont = false;
 
   for (const file of files) {
     const rel = path.relative(absTarget, file);
@@ -201,29 +307,24 @@ function auditTarget(targetDir) {
       issues.push(`${rel}: forbidden proprietary binary font/audio asset`);
       continue;
     }
-    if (!textExts.has(ext)) continue;
+    if (!TEXT_EXTS.has(ext)) continue;
     const content = fs.readFileSync(file, "utf8");
-
-    if (content.includes("--cds-surface-1") || content.includes("claude-classic.css")) {
-      usesClassicTokens = true;
-    }
-    if (/background(?:-color)?\s*:\s*#(?:fcfcfb|000000|000\b|0b0b0b|151515)/i.test(content)) {
-      warnings.push(`${rel}: detected cold-white/pure-black background (classic palette uses #FAF9F5 light / #262624 dark)`);
-    }
-    if (/sandbox\s*=\s*["'][^"']*allow-same-origin/i.test(content)) {
-      issues.push(`${rel}: iframe sandbox must NOT include allow-same-origin`);
-    }
-    if (/<select[\s>]/i.test(content)) {
-      warnings.push(`${rel}: raw <select> detected (native OS dropdown breaks warm parchment popover styling; use custom CDS Popover)`);
-    }
+    if (content.includes("--cds-surface-1") || content.includes("claude-classic.css")) usesClassicTokens = true;
+    if (content.includes("--cds-font-prose") || content.includes("cds-prose") || content.includes("claude-classic-prose.css")) bindsProseFont = true;
+    const result = auditContent(rel, content);
+    issues.push(...result.issues);
+    warnings.push(...result.warnings);
   }
 
   if (!usesClassicTokens) {
     warnings.push("No references to claude-classic.css or --cds-surface-1 tokens detected in target directory.");
+  } else if (!bindsProseFont) {
+    warnings.push('Assistant prose is not bound to var(--cds-font-prose) / .cds-prose; the [data-font] three-mode switch will have no effect.');
   }
 
   console.log(`[claude-classic-ui] Audited ${files.length} files in ${absTarget}`);
   for (const w of warnings) console.warn(`  WARN: ${w}`);
+  console.log("  NOTE: static checks cannot prove interaction guards (IME, scroll pin, drag dead zone); run the manual acceptance checklist in SKILL.md.");
   if (issues.length) {
     for (const i of issues) console.error(`  FAIL: ${i}`);
     process.exit(1);
@@ -231,9 +332,11 @@ function auditTarget(targetDir) {
   console.log("  PASS: No hard classic-UI rule violations found.");
 }
 
-const arg = process.argv[2];
-if (!arg || arg === "--self") {
-  verifySelf();
-} else {
-  auditTarget(arg);
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  const arg = process.argv[2];
+  if (!arg || arg === "--self") {
+    verifySelf();
+  } else {
+    auditTarget(arg);
+  }
 }
