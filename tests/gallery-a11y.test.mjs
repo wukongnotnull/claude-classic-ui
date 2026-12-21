@@ -56,14 +56,14 @@ test("gallery shows each component in light and dark with the classic canvases",
   assert.ok(counts[0] >= 15 && counts[0] === counts[1], `component sections per panel: ${counts}`);
 });
 
-test("focus ring is the blue accent, not clay", async (t) => {
+test("focus ring is the clay ring, not the system blue", async (t) => {
   const page = await open(t);
   if (!page) return;
   await page.keyboard.press("Tab");
   await page.waitForTimeout(350);
   const shadow = await page.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
-  assert.match(shadow, /rgba?\(42, 120, 214/, shadow);
-  assert.doesNotMatch(shadow, /217, 119, 87/);
+  assert.match(shadow, /rgba?\(217, 119, 87/, shadow);
+  assert.doesNotMatch(shadow, /42, 120, 214/);
 });
 
 test("menu: arrow keys move, Escape closes and returns focus to the trigger", async (t) => {

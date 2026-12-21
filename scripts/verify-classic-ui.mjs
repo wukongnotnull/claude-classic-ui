@@ -69,7 +69,7 @@ function checkRelativeMarkdownLinks(mdPath, errors) {
 
 const CSS_RULE_EXTS = new Set([".css", ".scss", ".html", ".vue", ".svelte"]);
 const TEXT_EXTS = new Set([...CSS_RULE_EXTS, ".tsx", ".jsx", ".ts", ".js"]);
-const CLAY_ALLOWED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval|new-chat|popover-item\[data-selected="true"\]/i;
+const CLAY_ALLOWED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval|focus|new-chat|popover-item\[data-selected="true"\]/i;
 const CLAY_VALUE = /var\(--(?:cds-clay[\w-]*|brand|cds-fill-brand[\w-]*)\b|#d97757|#c6613f/i;
 const TEXT_SELECTOR = /text|label|caption|hint|muted|secondary|placeholder|subtitle|description|timestamp/i;
 const STATE_SELECTOR = /:disabled|\[disabled|aria-disabled|enter|exit|leave|appear|hidden|closed|collapsed|fade|skeleton/i;
@@ -136,7 +136,7 @@ export function auditContent(rel, content) {
       issues.push(`${rel}: "${selector}" weakens text with opacity ${opacity[1]}; use --cds-text-secondary / --cds-text-muted`);
     }
     if (CLAY_VALUE.test(body) && !CLAY_ALLOWED_SELECTOR.test(selector)) {
-      warnings.push(`${rel}: "${selector}" uses clay outside Claude actions (spark, send, thinking pulse, drag highlight, selected menu item, one primary CTA such as New chat)`);
+      warnings.push(`${rel}: "${selector}" uses clay outside Claude actions (spark, send, thinking pulse, drag highlight, focus ring, selected menu item, one primary CTA such as New chat)`);
     }
     if (usesTokens) {
       const visible = body.split(";").filter((d) => !/^\s*--/.test(d) && !/mask/i.test(d)).join(";");

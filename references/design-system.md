@@ -119,7 +119,7 @@
 ### 4.2 双环投影与输入框三态阴影
 
 - **暗色倒角高光逆转**：暗色模式下 Popover 与悬浮侧栏撤除外轮廓，改用 `inset 0 0 0 1px rgba(255,255,255,0.10)` 模拟硬件顶部倒角反光。
-- **键盘焦点环**：`--cds-focus-shadow` 为蓝色 `--cds-accent` 双环加微光晕，所有可聚焦组件在 `:focus-visible` 时统一使用；陶土色不用于焦点。
+- **键盘焦点环**：`--cds-focus-shadow` 为陶土色 `--cds-clay` 细环加微光晕，所有可聚焦组件在 `:focus-visible` 时统一使用。
 - **20px 输入框三态阴影**：常态 `0 4px 20px rgba(0,0,0,0.035) + inset 1px border`，悬停/聚焦平滑加深至 `border-strong` 双环；文件拖入触发陶土内漫射光晕 `--cds-shadow-drop-glow`。
 
 ### 4.3 Web + 桌面壳双栖规范（`[data-platform]`）

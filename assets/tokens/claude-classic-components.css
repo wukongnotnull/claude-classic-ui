@@ -1022,7 +1022,7 @@
   transform: translate(-50%, 0);
 }
 
-/* Keyboard focus: one blue accent ring for every interactive primitive */
+/* Keyboard focus: one clay ring for every interactive primitive */
 .cds-session-row:focus-visible,
 .cds-new-chat-row:focus-visible,
 .cds-popover-item:focus-visible,
