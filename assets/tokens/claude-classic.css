@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Claude Desktop Classic UI (1.x) — Layer 1: Core Tokens, Themes & Motion
-   Source: Extracted from Caho1/open-claude-ui (Pure Warm Parchment & Charcoal)
+   claude-classic-ui — Layer 1: Core Tokens, Themes & Motion
+   Single source of truth for tokens; tokens.json and the Tailwind config are generated.
+   Provenance of each value group: references/provenance.md
 
    Scopes:
      - Mode:     [data-mode="light"] (default) | [data-mode="dark"] / .dark

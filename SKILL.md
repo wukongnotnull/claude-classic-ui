@@ -1,63 +1,97 @@
 ---
 name: claude-classic-ui
 description: >-
-  Claude Desktop 经典老版（1.x / 早期 claude.ai 暖羊皮纸与暖炭灰）设计系统与高保真复刻指南。
-  当用户想复刻 Claude Desktop 经典界面、构建具有暖羊皮纸 (#FAF9F5) 与暖炭灰 (#262624) 质感的 AI 对话产品、
+  经典 claude.ai / Claude Desktop 暖羊皮纸时代的设计系统与高保真复刻指南。
+  当用户想复刻 Claude 经典界面、构建具有暖羊皮纸 (#FAF9F5) 与暖炭灰 (#262624) 质感的 AI 对话产品、
   实现 20px 圆角聊天输入框、左对齐全宽用户消息块、Artifacts 弹性分屏、Projects 项目空间、
-  三档衬线字体切换，或需要按老版 Claude 美学审查和改造现有前端 UI 时使用。
+  三档衬线字体切换，或需要按经典 Claude 美学审查和改造现有前端 UI 时使用。
+  Use when asked to replicate the classic Claude UI, build a warm parchment chat UI,
+  clone the old claude.ai look, or review a frontend against classic Claude design rules.
 license: MIT
 metadata:
   author: wukongnotnull
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # claude-classic-ui
 
-用于高保真复刻 **Claude Desktop 老版经典 UI（1.x 暖羊皮纸与暖炭灰时代）** 的完整设计系统与工程资产包。本 Skill 只保留纯正的老版经典暖纸色板，不混入 2.0+ 后期偏冷的雪花白/石墨黑与 12px 扁平紧凑风。
+用于高保真复刻 **经典 Claude 暖羊皮纸界面** 的设计系统与工程资产包：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
+
+**基准**：视觉取经典 claude.ai 的暖羊皮纸与暖炭灰色板，交互物理与桌面壳几何取自上游 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui) 的 `docs/v1`。本 Skill 不对应某个具体客户端版本号；每个数值的来源等级见 [references/provenance.md](./references/provenance.md)。
+
+## 范围
+
+| 档位 | 界面 | 状态 |
+| --- | --- | --- |
+| P0 | 侧栏、会话流、输入框、欢迎页、Artifacts、Projects、Settings、浮层原语（Popover / Menu / Tooltip / Toast / Dialog） | 已提供组件与预览 |
+| P1 | Cmd+K 搜索、会话菜单、消息编辑与分支导航、引用块、`+` 附件菜单、分享弹窗、空态/错误态 | 尚未提供专用组件；需要时用 P0 原语组合，不新增色板与圆角 |
+| 范围外 | 登录/引导、计费/套餐、语音、快捷输入窗口、Connectors 管理页、手机版布局、Windows 标题栏 | 不提供规范。用户要求时如实说明，不要臆造“经典样式” |
+
+宿主只保证 Web 与 macOS 桌面壳。
 
 ## 不可妥协的视觉铁律
 
-1. **纯正暖纸色板，禁止冷白与死黑**：
-   - 浅色主画布 `#FAF9F5`（`--cds-surface-1`），侧栏 `#F5F4ED`（`--cds-surface-0`），用户块 `#F0EEE6`（`--cds-bg-user-message`）；绝不用纯白 `#FFFFFF` 做页面背景。
-   - 深色主画布 `#262624`，侧栏 `#1F1E1D`，输入框/卡片 `#30302E`，用户块 `#141413`；绝不用 `#000000`、`#0B0B0B` 或 `#151515` 做页面背景。
-   - 禁止在组件里散落硬编码 HEX，一律使用 `var(--cds-*)` 语义令牌。
-2. **陶土色克制使用**：`#D97757`（`--cds-clay`）与 `#C6613F`（`--brand` / `--cds-fill-brand`）仅用于品牌星芒、发送按钮、Thinking 脉冲、拖拽高亮与单视图至多一个主 CTA。
-3. **经典几何与版式**：
-   - 聊天输入框固定 **`20px`** 圆角（`--cds-radius-composer`）+ 三态双环弥散投影，不得缩成 `12px`。
-   - 用户消息采用 **左对齐全宽版心暖灰块**（`18px` 圆角、左侧 `28px` 首字母圆头像、超 `300px` 渐隐折叠），不要做成右对齐窄气泡。
-   - AI 助手回复 **零边框、零背景色** 直接落在画布上，默认消费 `var(--cds-font-prose)` 并支持 `[data-font="default" | "system" | "dyslexic"]` 三档字体切换。
-   - 代码块在浅色下采用暖纸底 `#F5F4ED` + 暖调语法高亮，深色下采用暖炭底 `#141413`。
-   - 左侧边栏默认宽 `288px`、行高 `38px`，收起后支持左边缘 `14px` 悬浮滑出浮层抽屉。
-4. **单闭合边框原则（The 1-Border Rule）与自定义浮层**：从画布穿透到任意元素最多穿过 1 层闭合边框；20px 输入框、卡片、代码块、弹窗内部的 Secondary 与 Ghost 按钮必须 `border: 0`。辅助文字用 `--cds-text-secondary` / `--cds-text-muted`，禁止用 `opacity` 降弱文字。**禁止使用浏览器原生 `<select>` 下拉菜单**（会弹出刺眼的系统亮蓝高亮框），所有选择器一律用自定义 CDS Popover 浮层（`--cds-surface-popover` + `--cds-shadow-popover`）。
-5. **Web 与桌面壳双栖自适应**：默认 Web 模式不渲染多余红绿灯；在 `[data-platform="macos-desktop"]` 或桌面宿主下自动开启 `45px` 拖拽带、`74px` 交通灯逆缩放避让与 `[data-window-active="false"]` 失焦柔化。
-6. **零版权风险资产**：严禁引入商业 `.ttf`/`.otf`/`.woff2` 字体或 `.mp3`/`.wav` 音频文件；星芒用原创 12 瓣暖陶土 SVG 插槽，可选提示音仅用 Web Audio API 合成（音量 `<= 30%`）。
+本节是铁律的唯一正文；其他文档只做展开。
+
+1. **纯正暖纸色板，禁止冷白与死黑**
+   - 浅色：主画布 `#FAF9F5`（`--cds-surface-1`），侧栏 `#F5F4ED`（`--cds-surface-0`），用户块 `#F0EEE6`（`--cds-bg-user-message`）。绝不用纯白 `#FFFFFF` 做页面背景。
+   - 深色：主画布 `#262624`，侧栏 `#1F1E1D`，输入框/卡片 `#30302E`，用户块 `#141413`。绝不用 `#000000`、`#0B0B0B` 或 `#151515` 做页面背景。
+   - 组件里不写硬编码 HEX，一律用 `var(--cds-*)` 语义令牌。
+2. **陶土色克制使用**：`#D97757`（`--cds-clay`）与 `#C6613F`（`--brand` / `--cds-fill-brand`）只用于品牌星芒、发送按钮、Thinking 脉冲、拖拽高亮，以及每个视图至多一个主 CTA。普通链接、系统强调与键盘焦点环用蓝色 `--cds-accent` 或中性墨色。
+3. **经典几何与版式**
+   - 聊天输入框固定 `20px` 圆角（`--cds-radius-composer`）加三态阴影，不得缩成 `12px`。
+   - 用户消息是左对齐全宽版心暖灰块：`18px` 圆角、左侧 `28px` 首字母圆头像、超过 `300px` 渐隐折叠。不要做成右对齐窄气泡。
+   - AI 回复零边框、零背景，直接落在画布上；正文绑定 `var(--cds-font-prose)`，响应 `[data-font="default" | "system" | "dyslexic"]`。
+   - 代码块浅色用暖纸底 `#F5F4ED`，深色用暖炭底 `#141413`，配暖调语法高亮。
+   - 侧栏宽 `288px`、条目高 `38px`；收起后由左边缘 `14px` 感应带滑出浮层抽屉。
+4. **单闭合边框原则**：从画布到任意元素最多穿过 1 层闭合边框。输入框、卡片、代码块、弹窗内部的 Secondary 与 Ghost 按钮必须 `border: 0`。辅助文字用 `--cds-text-secondary` / `--cds-text-muted`，不用 `opacity` 降弱。不用浏览器原生 `<select>`，选择器一律用 Popover。
+5. **Web 与桌面壳双栖**：默认 Web 模式不渲染红绿灯；`[data-platform="macos-desktop"]` 下启用 `45px` 拖拽带与 `74px` 交通灯避让；支持 `[data-window-active="false"]` 失焦柔化。
+6. **零版权风险资产**：不引入商业 `.ttf` / `.otf` / `.woff2` 字体或 `.mp3` / `.wav` 音频。星芒用原创 12 瓣 SVG，图标用 Phosphor（MIT），提示音只用 Web Audio 合成（音量 `<= 30%`）。
 
 ## 工作流
 
-在目标项目中复刻或改造为经典 Claude UI 时，按以下 4 步执行：
-
-1. **按需读取规范**：先查下表，只读取当前任务涉及的参考文档。
-2. **引入三层样式与令牌**：将 `assets/tokens/` 下的样式表或 JSON 令牌复制到目标项目，按顺序引入：
+1. **按需读取规范**：查下方索引，只读当前任务涉及的文件。
+2. **引入三层样式**：把 `assets/tokens/` 下的三个样式表复制到目标项目，按顺序引入。
    ```css
-   @import "./claude-classic.css";            /* Layer 1: 核心令牌、明暗、三档字体、失焦态、细滚动条与关键帧 */
-   @import "./claude-classic-prose.css";      /* Layer 2: 完整 Markdown 正文与双模暖调语法高亮 */
-   @import "./claude-classic-components.css"; /* Layer 3: 5 大经典模块组件原语与桌面壳 */
+   @import "./claude-classic.css";            /* Layer 1: 令牌、明暗、三档字体、失焦态、滚动条、关键帧 */
+   @import "./claude-classic-prose.css";      /* Layer 2: Markdown 正文与暖调语法高亮 */
+   @import "./claude-classic-components.css"; /* Layer 3: 全部 .cds-* 组件与桌面壳 */
    ```
-   若目标项目使用 Tailwind CSS，一并参考 [assets/tokens/tailwind.classic.config.js](./assets/tokens/tailwind.classic.config.js)。
-3. **装配组件并植入交互守卫**：参照 [references/design-system.md](./references/design-system.md) 构建界面，并按 [references/interaction-guards.md](./references/interaction-guards.md) 植入 CJK 500ms 输入法守卫、150ms 滚动图钉冷却锁、4px 拖拽死区、iframe 指针护盾与沙箱安全隔离。
-4. **交付前校验**：运行校验脚本检查是否违反经典 UI 铁律：
+   `claude-classic.css` 是令牌唯一真源。`claude-classic.tokens.json` 与 `tailwind.classic.config.js` 是生成物，不要手改。
+3. **装配组件**：照 [组件画廊](./assets/preview/component-gallery.html) 的标记结构使用 `.cds-*` 类，不要另写同类样式。图标从 `assets/icons/` 取。
+4. **植入交互守卫与键盘行为**：按 [references/interaction-guards.md](./references/interaction-guards.md) 与 [references/a11y.md](./references/a11y.md) 实现。
+5. **交付前校验**：
    ```bash
    node ./scripts/verify-classic-ui.mjs <目标前端目录>
    ```
-   也可在浏览器直接打开 [assets/preview/design-system-preview.html](./assets/preview/design-system-preview.html) 对照像素与交互质感。
+   静态校验只能检查样式规则，无法证明交互正确。再逐条过一遍下面的人工验收清单。
+
+## 人工验收清单
+
+静态脚本查不到的行为，交付前在浏览器里逐项确认：
+
+- [ ] 中文输入法选词时按 Enter 不会发送；Safari / WebKit 壳里选词上屏后 `500ms` 内的 Enter 也不会发送。
+- [ ] 流式输出时停在底部会自动跟随；滚轮或触摸上滑后不再被拉回底部。
+- [ ] 分割条拖动 `4px` 以内不触发；拖动中鼠标经过 iframe 不卡住；双击复位 `50/50`。
+- [ ] 超过 `300px` 的用户消息折叠并可展开。
+- [ ] 代码复制后的“已复制”状态约 `2.5s` 后复原。
+- [ ] 侧栏收起后，鼠标贴近左边缘能滑出浮层。
+- [ ] 菜单可用方向键移动、Esc 关闭并归还焦点；弹窗内 Tab 不会跑到弹窗外。
+- [ ] 计时、Token 数、百分比变化时数字不抖动（`tabular-nums`）。
+- [ ] 长文件名中间截断，扩展名完整。
+- [ ] 系统开启“减少动态效果”后动画停止。
+- [ ] 浅色、深色、三档字体、窗口失焦四种状态下都检查过一遍。
 
 ## 按需读取索引
 
 | 场景 | 读取文件 |
 | --- | --- |
-| 需要查看完整色板、排版、5 大模块布局（双态侧栏 / 对话流与 20px 输入框 / Artifacts 分屏 / Projects / Settings）与动效参数 | [references/design-system.md](./references/design-system.md) |
-| 需要实现 CJK IME 500ms 守卫、150ms 滚动防抢夺、Artifacts 分割条拖拽与 50/50 吸附、长文件名中间截断或 Web Audio 轻提示音 | [references/interaction-guards.md](./references/interaction-guards.md) |
-| 需要将纯 CSS 令牌或 Tailwind 配置直接接入目标工程 | [assets/tokens/claude-classic.css](./assets/tokens/claude-classic.css)、[assets/tokens/claude-classic-prose.css](./assets/tokens/claude-classic-prose.css)、[assets/tokens/claude-classic-components.css](./assets/tokens/claude-classic-components.css)、[assets/tokens/tailwind.classic.config.js](./assets/tokens/tailwind.classic.config.js) |
-| 需要机器可读的完整设计令牌 JSON（用于脚本、Style Dictionary 或主题生成） | [assets/tokens/claude-classic.tokens.json](./assets/tokens/claude-classic.tokens.json) |
-| 需要核对全场景视觉效果与交互行为参考实现 | [assets/preview/design-system-preview.html](./assets/preview/design-system-preview.html) |
-| 需要校验 Skill 自身或审计目标项目是否符合经典 UI 规范 | [scripts/verify-classic-ui.mjs](./scripts/verify-classic-ui.mjs) |
+| 色板、排版、圆角、阴影、五大模块布局与动效参数 | [references/design-system.md](./references/design-system.md) |
+| 某个数值是否可以调整、来自哪里 | [references/provenance.md](./references/provenance.md) |
+| IME 守卫、滚动图钉、分割条拖拽、中间截断、提示音、iframe 沙箱 | [references/interaction-guards.md](./references/interaction-guards.md) |
+| 菜单、弹窗、Tooltip 的键盘与 ARIA 约定 | [references/a11y.md](./references/a11y.md) |
+| 接入 React / Vue / Tailwind / Electron / Tauri，字体加载 | [references/framework-integration.md](./references/framework-integration.md) |
+| 每个组件的标记结构与全部状态 | [assets/preview/component-gallery.html](./assets/preview/component-gallery.html) |
+| 整体场景与交互参考实现 | [assets/preview/design-system-preview.html](./assets/preview/design-system-preview.html) |
+| 机器可读令牌（生成物） | [assets/tokens/claude-classic.tokens.json](./assets/tokens/claude-classic.tokens.json) |
+| 校验 Skill 自身或审计目标项目 | [scripts/verify-classic-ui.mjs](./scripts/verify-classic-ui.mjs) |

@@ -1,14 +1,15 @@
-# Claude Desktop 经典版（1.x）设计系统规范
+# claude-classic-ui 设计系统规范
 
-> **版本**：`v2.0.0`（阶段 A 完全体）  
-> **溯源基线**：基于 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui)（`docs/v1/` 经典基线、`docs/v2/03-架构重构与对比分析.md` 代际对照、以及 `docs/v5.11492.5/09` 官方 21 阶暖灰品牌色板）提取与收口。  
-> **定位**：面向 **Claude Desktop 老版经典 UI（3.7 黄金经典功能集 + 早期 `claude.ai` 纯正暖羊皮纸/暖炭灰审美）** 的零构建、模块化生产级设计系统，支持 Web 与 Electron / Tauri 桌面端双栖适配。
+> **版本**：`v2.1.0`  
+> **基准**：视觉取经典 claude.ai 的暖羊皮纸与暖炭灰色板，交互物理与桌面壳几何取自上游 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui) 的 `docs/v1`。本规范不对应某个具体客户端版本号。  
+> **来源等级**：每组数值是“文档转述”还是“推断”，见 [provenance.md](./provenance.md)。目前没有数值达到“实测”。  
+> **铁律**：不可妥协的规则只写在 [SKILL.md](../SKILL.md)，本文件是展开细节。
 
 ---
 
-## 0. 老版经典态（本规范） vs 2.0+ 新版工作站
+## 0. 经典态（本规范） vs 上游记录的新版客户端
 
-| 维度 | 老版经典 UI（本规范锁定） | 新版工作站（2.0+） |
+| 维度 | 经典 UI（本规范锁定） | 上游记录的新版客户端 |
 | :--- | :--- | :--- |
 | **整体调性** | **温润羊皮纸 / 暖炭灰**，人文书卷与阅读沉浸感 | 去黄冷白 `#FCFCFB` / 黑曜石墨 `#151515` 极客控制台 |
 | **浅色表面** | 侧栏 `#F5F4ED` → 主画布 `#FAF9F5` → 输入框 `#FFFFFF` | `#F9F9F7` → `#FCFCFB` → `#FFFFFF` |
@@ -21,14 +22,12 @@
 
 ---
 
-## 1. 设计哲学与六条硬规则
+## 1. 设计哲学
 
-1. **温润的人文质感（Editorial Warmth）**：浅色画布永不用纯白 `#FFFFFF`，暗色画布永不用死黑 `#000000`；依赖暖灰阶梯、充沛留白与衬线/无衬线混排构建高级感。
-2. **陶土色专属于 Claude（Clay is Claude's Color）**：`#D97757`（深陶土 `#C6613F`）仅用于 Claude 品牌星芒、发送动作、思考脉冲与生成中微强调；普通系统链接与非 Claude 强调克制使用中性墨色或系统蓝 `#2A78D6`。
-3. **衬线体是 Claude 的声音（Serif is Claude's Voice）**：首屏问候语与 AI 回复正文默认使用温润衬线体，UI Chrome 与用户输入统一无衬线，代码与思维日志使用等宽体，同时保留原版三档 Font 偏好切换（`default` / `system` / `dyslexic`）。
-4. **单闭合边框原则（The 1-Border Rule）**：视线从主画布穿透任意控件最多穿过 **1 层** 闭合矩形边框。凡外层已有闭合边框的容器（20px 输入框、卡片、代码块、弹窗），内部按钮一律无边框（Secondary 浅底或 Ghost 透明）。
-5. **不靠 `opacity` 弱化文字**：次级与辅助文案必须消费 `--cds-text-secondary` / `--cds-text-muted`，防止文字在不同表面明度上对比度漂移。
-6. **高分屏发丝细线与零抖动描边**：`@2x` 视网膜屏自动将 `--cds-ring-hairline` 收敛为 `0.5px`；状态切换优先使用 `box-shadow: inset` 替代动态增删 `border`。
+六条铁律见 [SKILL.md](../SKILL.md)。这里补充两条铁律之外的设计取向：
+
+- **衬线体是 Claude 的声音**：首屏问候语与 AI 回复正文默认用衬线体，界面与用户输入用无衬线，代码与思考日志用等宽体。
+- **发丝细线与零抖动描边**：`@2x` 屏上 `--cds-ring-hairline` 自动收敛为 `0.5px`；状态切换优先用 `box-shadow: inset`，不动态增删 `border`。
 
 ---
 
@@ -90,7 +89,9 @@
 - **等宽（代码 / 思考日志 / 计数）**：`"Anthropic Mono", "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace`
 - **易读档（Dyslexic friendly）**：`"OpenDyslexic", "Atkinson Hyperlegible", "PingFang SC", system-ui, sans-serif`
 
-### 3.2 原版三档字体切换（`[data-font]`）
+三层 CSS 只声明回退栈，不加载网络字体。栈首的 Anthropic 字体是商业字体，本 Skill 不提供；其后的 Newsreader、Inter、JetBrains Mono 等都是开源字体，加载方式见 [framework-integration.md](./framework-integration.md)。
+
+### 3.2 三档字体切换（`[data-font]`）
 
 | 属性值 | 对应原版选项 | AI 正文字体 / 字号 / 行高 |
 | :--- | :--- | :--- |
@@ -117,6 +118,7 @@
 ### 4.2 双环投影与输入框三态阴影
 
 - **暗色倒角高光逆转**：暗色模式下 Popover 与悬浮侧栏撤除外轮廓，改用 `inset 0 0 0 1px rgba(255,255,255,0.10)` 模拟硬件顶部倒角反光。
+- **键盘焦点环**：`--cds-focus-shadow` 为蓝色 `--cds-accent` 双环加微光晕，所有可聚焦组件在 `:focus-visible` 时统一使用；陶土色不用于焦点。
 - **20px 输入框三态阴影**：常态 `0 4px 20px rgba(0,0,0,0.035) + inset 1px border`，悬停/聚焦平滑加深至 `border-strong` 双环；文件拖入触发陶土内漫射光晕 `--cds-shadow-drop-glow`。
 
 ### 4.3 Web + 桌面壳双栖规范（`[data-platform]`）
@@ -137,7 +139,7 @@
 - **零边框 AI 回答（`.cds-prose`）**：直接落于暖羊皮纸/暖炭灰画布，左侧 `4px` 光学微缩进（遇代码块/表格/Artifact/MCP 卡片自动归零）；完整定义 H1–H4、引用陶土竖条、暖灰行内代码、发丝线表格、有序/无序列表与暖调语法高亮代码块（复制勾选 `2.5s` 状态衰减）。
 - **原创 12 瓣暖陶土星芒 SVG**：静息态稳重温暖，流式生成中平滑旋转并微幅呼吸（`3.2s linear infinite`），配合正文末端陶土打字光标与「停止生成」方形按钮。
 - **Extended Thinking 折叠器 & MCP 决策卡片**：思考中锁定展开并显示 3 点 `1.9s` 陶土波浪，完成后以 CSS Grid `0fr ↔ 1fr` 无抖动折叠；MCP 工具调用支持 `pending_approval`（陶土柔和外环 + Allow Once / Always Allow / Deny 三阶决议）→ `running` → `success / error`。
-- **20px 聊天输入框**：内部按钮遵循单闭合边框原则，集成 `+` 附件上传、`Extended thinking` 开关、`Style` 语气选择（Normal / Concise / Explanatory / Formal）、模型切换下拉（Claude 3.7 Sonnet 等）与陶土发送按钮。
+- **20px 聊天输入框**：内部按钮遵循单闭合边框原则，集成附件上传、`Extended thinking` 开关、`Style` 语气选择（Normal / Concise / Explanatory / Formal）、模型切换下拉（Claude 3.7 Sonnet 等）与陶土发送按钮。
 
 ### 模块三：Artifacts 右侧弹性分屏工作区
 - 点击流内 Artifact 卡片后，右侧平滑展开独立分屏（最小 `360px`，默认 `50/50`）。
@@ -157,40 +159,17 @@
 ## 6. 动效物理学与五大交互守卫
 
 - **时长**：`60ms (fast)` / `120ms (snap)` / `200ms (base)` / `300ms (sheet)` / `450ms (slow)`。
-- **物理弹簧**：按压释放采用 15 阶纯 CSS `linear()` 弹簧（`--cds-btn-spring`，+9.15% 回弹）；JS 物理动效使用 `SPRING_BOUNCY (600/30)`、`SPRING_SNAPPY (320/28)`、`SPRING_HEAVY_SNAP (1200/80/0.1)`。
+- **物理弹簧**：按压释放用 15 阶纯 CSS `linear()` 弹簧（`--cds-btn-spring`，+9.15% 回弹）。使用 Framer Motion 等 JS 动效库的项目可选用上游记录的三组弹簧：`600/30`（+8.8% 过冲，小控件）、`320/28`（+1.9%，拖拽释放回弹）、`1200/80/mass 0.1`（零过冲，面板宽度）。上游另有一组 `380/18`，其自身声明并非取自客户端，本规范不收录。
 - **7 档非线性滚动渐隐**：`28px` 羽化区内贴合 $y \approx x^{1.5}$ 幂律采样，触顶/触底归零。
 - **可选 Web Audio 合成轻提示音**：30% 柔和音量、`OscillatorNode` 指数包络防爆音（发送轻柔双音 `440→587Hz`，完成柔和和弦 `523+659Hz`），默认可控开关，零外部音频资产。
 - **核心防御守卫**：WebKit 500ms CJK 输入法合成守卫、150ms + 40px 流式滚动图钉防抢夺、4px 拖拽死区、iframe 沙箱隔离（禁用 `allow-same-origin`）、`prefers-reduced-motion` 自动降级。
 
 ---
 
-## 7. Skill 资产目录与快速接入
+## 7. 资产与接入
 
-```text
-claude-classic-ui/
-├── SKILL.md                                # Skill 入口（YAML frontmatter + 铁律 + 工作流）
-├── README.md                               # 安装与使用说明
-├── LICENSE                                 # MIT 许可证
-├── AGENTS.md                               # 仓库协作铁律
-├── references/
-│   ├── design-system.md                    # 本规范手册
-│   └── interaction-guards.md               # 必装交互物理与守卫参考代码
-├── assets/
-│   ├── tokens/
-│   │   ├── claude-classic.tokens.json      # 全量结构化令牌真源 (v2.0)
-│   │   ├── claude-classic.css              # Layer 1: 核心令牌、明暗、三档字体、窗口失焦、滚动条与动效
-│   │   ├── claude-classic-prose.css        # Layer 2: 完整 Markdown 正文与暖调语法高亮
-│   │   ├── claude-classic-components.css   # Layer 3: 5 大模块组件原语与桌面壳样式
-│   │   └── tailwind.classic.config.js      # Tailwind 主题扩展配置
-│   └── preview/
-│       └── design-system-preview.html      # 零构建全场景可交互预览（浏览器直接打开）
-└── scripts/
-    └── verify-classic-ui.mjs               # Skill 自检与目标项目审计脚本
-```
+目录结构与安装方式见 [README.md](../README.md)；接入步骤见 [SKILL.md](../SKILL.md) 的工作流；每个组件的标记结构见 [组件画廊](../assets/preview/component-gallery.html)。
 
-```css
-/* 按顺序引入三层样式即可零框架开箱使用 */
-@import "./assets/tokens/claude-classic.css";
-@import "./assets/tokens/claude-classic-prose.css";
-@import "./assets/tokens/claude-classic-components.css";
-```
+- `claude-classic.css` 是令牌唯一真源；`claude-classic.tokens.json` 与 `tailwind.classic.config.js` 由 `scripts/build-tokens.mjs` 生成。
+- 图标为 Phosphor regular（MIT），位于 `assets/icons/`，`256` 网格，用 `.cds-icon` 继承文字颜色。
+- Tooltip（`.cds-tooltip`）与 Popover、Dialog 并列为三种浮层原语；同屏最多两层浮层高度。

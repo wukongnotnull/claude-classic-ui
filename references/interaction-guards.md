@@ -1,6 +1,6 @@
 # 必装交互物理与防御守卫参考实现
 
-本文件提供复刻 Claude Desktop 经典版（1.x）时最容易遗漏的 5 项底层交互守卫参考代码（纯原生 TypeScript/JavaScript，零框架强依赖，可直接适配 React / Vue / Electron / 原生 Web）。
+本文件提供复刻经典 Claude 界面时最容易遗漏的 5 项底层交互守卫参考代码（纯原生 TypeScript/JavaScript，零框架强依赖，可直接适配 React / Vue / Electron / 原生 Web）。
 
 ---
 
