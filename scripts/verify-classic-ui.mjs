@@ -122,14 +122,13 @@ export function auditContent(rel, content) {
     }
     if (/user[-_]?(?:block|message|bubble)$/i.test(subject.replace(/[\[:].*$/, ""))) {
       const r = pxOf(body, "border-radius");
-      if (r !== null && r !== 18) issues.push(`${rel}: "${selector}" user block border-radius is ${r}px; classic user block is 18px`);
-      if (/margin-left\s*:\s*auto|(?:align-self|justify-content|justify-self)\s*:\s*(?:flex-)?end/i.test(body)) {
-        issues.push(`${rel}: "${selector}" makes the user message a right-aligned bubble; classic user block is left-aligned full width`);
+      if (r !== null && r !== 18) issues.push(`${rel}: "${selector}" user bubble border-radius is ${r}px; it must be 18px`);
+      if (/(?:^|[;\s])width\s*:\s*100%/i.test(body) && !/editing/i.test(selector)) {
+        issues.push(`${rel}: "${selector}" makes the user message full-width; it is a right-aligned bubble that fits its content`);
       }
-    }
-    if (/user[-_]?avatar$/i.test(subject.replace(/[\[:].*$/, ""))) {
-      const w = pxOf(body, "width");
-      if (w !== null && w !== 28) issues.push(`${rel}: "${selector}" user avatar is ${w}px; classic avatar is 28px`);
+      if (/margin-right\s*:\s*auto|(?:align-self|justify-self)\s*:\s*(?:flex-)?start/i.test(body)) {
+        issues.push(`${rel}: "${selector}" makes the user message left-aligned; user bubbles sit on the right`);
+      }
     }
     const opacity = body.match(/(?:^|[;\s])opacity\s*:\s*(0?\.\d+)/i);
     if (opacity && TEXT_SELECTOR.test(subject) && !STATE_SELECTOR.test(selector)) {
@@ -274,7 +273,8 @@ function verifySelf() {
   if (!/\.cds-user-block-content\[data-collapsed="true"\]\s*\{[^}]*max-height:\s*300px/.test(components)) {
     errors.push("components.css must collapse user blocks at 300px");
   }
-  if (!/\.cds-user-avatar\s*\{[^}]*width:\s*28px/.test(components)) errors.push("components.css must size the user avatar at 28px");
+  if (!/\.cds-user-block-wrap\s*\{[^}]*align-items:\s*flex-end/.test(components)) errors.push("components.css must right-align user bubbles");
+  if (!/\.cds-user-block\s*\{[^}]*max-width:\s*85%/.test(components)) errors.push("components.css must cap user bubbles at 85% width");
 
   // 6. Validate preview HTML references & inline JS
   const previewPath = path.join(SKILL_ROOT, "assets/preview/design-system-preview.html");

@@ -207,3 +207,28 @@ test("splitter: artifact pane never shrinks below 420px while open", async (t) =
   assert.equal(Math.round(await paneWidth(page)), 420);
   await page.mouse.up();
 });
+
+test("chat layout: user bubbles hug the right edge, assistant replies and actions stay left", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  assert.equal(await page.locator("#chatScene .cds-user-block .cds-user-avatar").count(), 0, "user bubbles carry no avatar");
+  const rect = (sel) => page.locator(sel).last().evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; });
+  const column = await page.locator("#chatScene").evaluate((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; });
+
+  await page.fill("#composerInput", "你好");
+  await page.keyboard.press("Enter");
+  const short = await rect("#chatScene .cds-user-block");
+  assert.ok(Math.abs(short.right - column.right) <= 1, `bubble right edge ${short.right} vs column ${column.right}`);
+  assert.ok(short.width < column.width * 0.4, `short message fits its content (${short.width}px)`);
+
+  await page.fill("#composerInput", "一段很长的用户消息。".repeat(40));
+  await page.keyboard.press("Enter");
+  const long = await rect("#chatScene .cds-user-block");
+  assert.ok(long.width <= column.width * 0.85 + 1 && long.width > column.width * 0.8, `long message caps at 85% (${long.width} of ${column.width})`);
+  assert.ok(Math.abs(long.right - column.right) <= 1);
+
+  const userActions = await rect("#chatScene .cds-user-block-wrap .cds-message-actions");
+  assert.ok(Math.abs(userActions.right - column.right) <= 6, "user actions sit under the bubble on the right");
+  const assistantActions = await rect("#chatScene .cds-assistant-block .cds-message-actions");
+  assert.ok(assistantActions.left - column.left < 60, `assistant actions start at the left (${assistantActions.left - column.left}px in)`);
+});

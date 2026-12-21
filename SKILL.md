@@ -1,23 +1,28 @@
 ---
 name: claude-classic-ui
 description: >-
-  经典 claude.ai / Claude Desktop 暖羊皮纸时代的设计系统与高保真复刻指南。
+  以经典 Claude 暖羊皮纸色板为基础的对话界面设计系统。
   当用户想复刻 Claude 经典界面、构建具有暖羊皮纸 (#FAF9F5) 与暖炭灰 (#262624) 质感的 AI 对话产品、
-  实现 20px 圆角聊天输入框、左对齐全宽用户消息块、Artifacts 弹性分屏、Projects 项目空间、
+  实现 20px 圆角聊天输入框、右对齐用户消息气泡与无边框 AI 回复、Artifacts 弹性分屏、Projects 项目空间、
   三档衬线字体切换，或需要按经典 Claude 美学审查和改造现有前端 UI 时使用。
   Use when asked to replicate the classic Claude UI, build a warm parchment chat UI,
   clone the old claude.ai look, or review a frontend against classic Claude design rules.
 license: MIT
 metadata:
   author: wukongnotnull
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 # claude-classic-ui
 
-用于高保真复刻 **经典 Claude 暖羊皮纸界面** 的设计系统与工程资产包：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
+一套 **以经典 Claude 暖羊皮纸色板为基础的再设计**：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
 
-**基准**：视觉取经典 claude.ai 的暖羊皮纸与暖炭灰色板，交互物理与桌面壳几何取自上游 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui) 的 `docs/v1`。本 Skill 不对应某个具体客户端版本号；每个数值的来源等级见 [references/provenance.md](./references/provenance.md)。
+**定位**：它不是对某个真实客户端版本的逐像素复刻。
+- **色板**取经典 claude.ai 的暖羊皮纸与暖炭灰（画布 `#FAF9F5`、输入框 `#FFFFFF` 已与 2025 年的公开截图核对一致）。
+- **对话方式**参考最新 Claude：用户消息是右对齐的小气泡，AI 回复无边框直接落在画布上。
+- **交互物理与桌面壳几何**取自上游 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui) 的 `docs/v1`。
+
+每个数值的来源等级见 [references/provenance.md](./references/provenance.md)。
 
 ## 范围
 
@@ -40,7 +45,8 @@ metadata:
 2. **陶土色克制使用**：`#D97757`（`--cds-clay`）与 `#C6613F`（`--brand` / `--cds-fill-brand`）只用于品牌星芒、发送按钮、Thinking 脉冲、拖拽高亮、键盘焦点环、菜单选中项，以及每个视图至多一个主 CTA（侧栏的 New chat 属于此类）。普通链接、引用竖条、进度条、展开按钮、徽标与系统强调一律用中性墨色；本 Skill 没有蓝色强调色。
 3. **经典几何与版式**
    - 聊天输入框固定 `20px` 圆角（`--cds-radius-composer`）加三态阴影，不得缩成 `12px`。
-   - 用户消息是左对齐全宽版心暖灰块：`18px` 圆角、左侧 `28px` 首字母圆头像、超过 `300px` 渐隐折叠。不要做成右对齐窄气泡。
+   - 用户消息是右对齐的暖灰气泡：宽度随内容、最宽为版心的 `85%`、`18px` 圆角、不带头像，超过 `300px` 渐隐折叠；气泡下方右对齐一行时间与图标操作。不要做成全宽色块，也不要放到左侧。
+   - AI 回复下方左对齐一行图标操作与时间。
    - AI 回复零边框、零背景，直接落在画布上；正文绑定 `var(--cds-font-prose)`，响应 `[data-font="default" | "system" | "dyslexic"]`。
    - 代码块浅色用暖纸底 `#F5F4ED`，深色用暖炭底 `#141413`，配暖调语法高亮。
    - 侧栏宽 `288px`、条目高 `38px`；收起后由左边缘 `14px` 感应带滑出浮层抽屉。

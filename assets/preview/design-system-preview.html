@@ -443,17 +443,18 @@
 
           <!-- SCENE C: Main Classic Conversation Stream (Module 2) -->
           <div class="cds-chat-inner" id="chatScene">
-            <!-- Left-Aligned Full-Width Warm User Block + 28px Avatar -->
+            <!-- Right-aligned warm user bubble (fits content, max 85%, no avatar) -->
             <div class="cds-user-block-wrap">
               <div class="cds-user-block">
-                <span class="cds-user-avatar" aria-hidden="true">W</span>
                 <div class="cds-user-block-content">
                   请按老版经典 Claude Desktop 的纯正风格，展示完整 Markdown 排版、浅色暖纸代码块、Thinking 思考链、MCP 授权卡片和右侧 Artifacts 分屏效果。
                 </div>
               </div>
-              <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
-                <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-                <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="edit">Edit</button>
+              <div class="cds-message-actions">
+                <span class="cds-message-time">Nov 3</span>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" data-action="edit" aria-label="Edit"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
               </div>
             </div>
 
@@ -472,7 +473,7 @@
                   <div class="cds-thinking__inner">
                     <div class="cds-thinking-content">
                       &gt; 加载纯正暖羊皮纸 (#FAF9F5) 与暖炭灰 (#262624) 21 阶语义色板<br/>
-                      &gt; 应用左对齐全宽用户块 + 28px 首字母头像、浅色暖纸代码块 (#F5F4ED)<br/>
+                      &gt; 应用右对齐暖灰用户气泡、无边框 AI 回复、浅色暖纸代码块 (#F5F4ED)<br/>
                       &gt; 准备 Artifacts 分屏预览、MCP 三态授权与 150ms 滚动防抢夺守卫
                     </div>
                   </div>
@@ -486,7 +487,7 @@
                 <blockquote>陶土色（<code>#D97757</code>）只保留给 Claude 的核心动作；其余结构一律退回 21 阶暖灰，界面才会像摊开的一页精装纸一样安静耐看。</blockquote>
                 <p>引用示例：输入框使用 20px 圆角与三态阴影<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" data-source="1" aria-label="来源 1：设计哲学与设计令牌体系">1</button><span class="cds-tooltip" role="tooltip" data-open="false">设计哲学与设计令牌体系<span class="cds-tooltip-sub">github.com</span></span></span>，用户消息超过 300px 时折叠并加渐隐遮罩<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" data-source="2" aria-label="来源 2：会话核心流与指令交互引擎">2</button><span class="cds-tooltip" role="tooltip" data-open="false">会话核心流与指令交互引擎<span class="cds-tooltip-sub">github.com</span></span></span>，流式输出的滚动跟随带 150ms 冷却<span class="cds-tooltip-anchor"><button class="cds-citation" type="button" data-source="3" aria-label="来源 3：Scroll anchoring in streaming chat interfaces">3</button><span class="cds-tooltip" role="tooltip" data-open="false">Scroll anchoring in streaming chat interfaces<span class="cds-tooltip-sub">developer.mozilla.org</span></span></span>。</p>
                 <ul>
-                  <li><strong>左对齐用户块</strong>：全宽对齐阅读版心，内置左侧 <code>28px</code> 首字母圆头像，超 <code>300px</code> 自动渐隐折叠；</li>
+                  <li><strong>右对齐用户气泡</strong>：宽度随内容、最宽为版心的 <code>85%</code>，不带头像，超 <code>300px</code> 自动渐隐折叠；</li>
                   <li><strong>暖纸代码块</strong>：浅色下使用 <code>#F5F4ED</code> 柔和融入纸面，深色下切为 <code>#141413</code> 深炭黑。</li>
                 </ul>
 
@@ -497,7 +498,7 @@
                   <tbody>
                     <tr><td>Surface 0</td><td><code>#F5F4ED</code></td><td><code>#1F1E1D</code></td><td>侧边栏、思考卡</td></tr>
                     <tr><td>Surface 1</td><td><code>#FAF9F5</code></td><td><code>#262624</code></td><td>主聊天画布</td></tr>
-                    <tr><td>User Block</td><td><code>#F0EEE6</code></td><td><code>#141413</code></td><td>左对齐用户提问块</td></tr>
+                    <tr><td>User Block</td><td><code>#F0EEE6</code></td><td><code>#141413</code></td><td>右对齐用户气泡</td></tr>
                   </tbody>
                 </table>
 
@@ -561,24 +562,21 @@
               </div>
 
               <!-- Assistant Bottom Spark + Actions -->
-              <div style="display:flex; align-items:center; justify-content:space-between; padding-top:2px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <svg class="cds-spark-icon" id="assistantSpark" width="18" height="18" data-state="idle"><use href="#claude-classic-spark" /></svg>
-                  <span id="streamStatusLabel" style="font-size:11.5px; color:var(--cds-text-muted);">Claude 3.7 Sonnet</span>
-                </div>
+              <div style="display:flex; align-items:center; gap:10px; padding-top:2px;">
+                <svg class="cds-spark-icon" id="assistantSpark" width="18" height="18" data-state="idle"><use href="#claude-classic-spark" /></svg>
                 <div class="cds-message-actions" data-visible="true">
-                  <button class="cds-btn cds-btn--xs cds-btn--ghost">Copy</button>
-                  <button class="cds-btn cds-btn--xs cds-btn--ghost">Retry</button>
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
+                  <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
                   <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Good response"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-thumbs-up" /></svg></button>
                   <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Bad response"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-thumbs-down" /></svg></button>
                 </div>
+                <span id="streamStatusLabel" style="font-size:11.5px; color:var(--cds-text-muted);">Claude 3.7 Sonnet</span>
               </div>
             </div>
 
             <!-- > 300px Long User Message Collapse Demo (3rem bottom fade mask + Show more / Show less) -->
             <div class="cds-user-block-wrap">
               <div class="cds-user-block">
-                <span class="cds-user-avatar" aria-hidden="true">W</span>
                 <div style="min-width:0; flex:1; display:flex; flex-direction:column;">
                   <div class="cds-user-block-content" id="longUserBlock" data-collapsed="true">
                     【超长提问 300px 渐隐折叠演示】以下是一份复刻老版 Claude Desktop 的完整视觉与交互验收清单，用于验证当用户输入内容超过 300px 垂直高度时，底部自动施加 3rem 渐变透明遮罩并提供 Show more / Show less 切换：<br/><br/>
@@ -594,9 +592,11 @@
                   <button class="cds-user-collapse-toggle" id="longUserToggle" type="button">Show more</button>
                 </div>
               </div>
-              <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
-                <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-                <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="edit">Edit</button>
+              <div class="cds-message-actions">
+                <span class="cds-message-time">Nov 3</span>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" data-action="edit" aria-label="Edit"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
               </div>
             </div>
           </div>
@@ -1501,15 +1501,16 @@
       wrap.className = 'cds-user-block-wrap';
       wrap.innerHTML = `
         <div class="cds-user-block">
-          <span class="cds-user-avatar" aria-hidden="true">W</span>
           <div style="min-width:0; flex:1; display:flex; flex-direction:column;">
             <div class="cds-user-block-content"></div>
           </div>
         </div>
-        <div class="cds-message-actions" style="justify-content:flex-end; padding-right:4px;">
-          <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-          <button class="cds-btn cds-btn--xxs cds-btn--ghost" data-action="edit">Edit</button>
-        </div>
+        <div class="cds-message-actions">
+                <span class="cds-message-time">Just now</span>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" data-action="edit" aria-label="Edit"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple" /></svg></button>
+                <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
+              </div>
       `;
       const bodyEl = wrap.querySelector('.cds-user-block-content');
       bodyEl.textContent = content;

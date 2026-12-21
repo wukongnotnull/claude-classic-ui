@@ -16,12 +16,12 @@ test("composer radius must be 20px", () => {
   assert.equal(fails(".composer-toolbar button { border-radius: 8px; }"), "", "descendants of the composer are not the composer");
 });
 
-test("user block is an 18px left-aligned block with a 28px avatar", () => {
+test("user message is an 18px right-aligned bubble that fits its content", () => {
   assert.match(fails(".user-message { border-radius: 8px; }"), /18px/);
-  assert.match(fails(".user-message { margin-left: auto; }"), /right-aligned/i);
-  assert.match(fails(".user-bubble { align-self: flex-end; }"), /right-aligned/i);
-  assert.match(fails(".user-avatar { width: 32px; height: 32px; }"), /28px/);
-  assert.equal(fails(".user-message { border-radius: 18px; } .user-avatar { width: 28px; height: 28px; }"), "");
+  assert.match(fails(".user-message { width: 100%; }"), /full-width/i);
+  assert.match(fails(".user-bubble { align-self: flex-start; }"), /left-aligned/i);
+  assert.match(fails(".user-bubble { margin-right: auto; }"), /left-aligned/i);
+  assert.equal(fails(".user-message { border-radius: 18px; max-width: 85%; align-self: flex-end; }"), "");
 });
 
 test("text must not be weakened with opacity", () => {

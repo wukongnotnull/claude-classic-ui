@@ -199,22 +199,22 @@
       </section>
       <section class="gallery-section" data-component="user-block">
         <h3 class="gallery-title">User message</h3>
-        <p class="gallery-note"><code>.cds-user-block</code> · 左对齐全宽暖灰块，18px 圆角，28px 首字母头像；超过 300px 用 <code>data-collapsed</code> 渐隐折叠。</p>
+        <p class="gallery-note"><code>.cds-user-block</code> · 右对齐暖灰气泡，宽度随内容、最宽 85%，18px 圆角，不带头像；超过 300px 用 <code>data-collapsed</code> 渐隐折叠。气泡下方右对齐一行时间与图标操作。</p>
         <div class="gallery-stage">
           <div class="cds-chat-inner" style="padding-bottom:0; gap:14px; max-width:none; margin:0;">
           <div class="cds-user-block-wrap">
             <div class="cds-user-block">
-              <span class="cds-user-avatar" aria-hidden="true">W</span>
               <div class="cds-user-block-content">帮我把这个设计系统整理成可复用的组件。</div>
             </div>
             <div class="cds-message-actions" data-visible="true">
-              <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button>
-              <button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+              <span class="cds-message-time">Nov 3</span>
+              <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
+              <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Edit"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple" /></svg></button>
+              <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
             </div>
           </div>
           <div class="cds-user-block-wrap">
             <div class="cds-user-block">
-              <span class="cds-user-avatar" aria-hidden="true">W</span>
               <div style="min-width:0; flex:1; display:flex; flex-direction:column;">
                 <div class="cds-user-block-content" data-collapsed="true" data-demo="collapsible">超长提问折叠演示。这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/>这是一段很长的用户输入，用来撑出超过三百像素的高度，底部会出现渐隐遮罩。<br/><br/></div>
                 <button class="cds-user-collapse-toggle" data-demo="collapse-toggle" aria-expanded="false">Show more</button>
@@ -225,7 +225,7 @@
       </section>
       <section class="gallery-section" data-component="assistant">
         <h3 class="gallery-title">Assistant message</h3>
-        <p class="gallery-note"><code>.cds-assistant-block</code> + <code>.cds-prose</code> · 零边框、零背景直接落在画布上，字体跟随 <code>[data-font]</code>。</p>
+        <p class="gallery-note"><code>.cds-assistant-block</code> + <code>.cds-prose</code> · 零边框、零背景直接落在画布上，字体跟随 <code>[data-font]</code>。回复下方左对齐一行图标操作与时间。</p>
         <div class="gallery-stage">
           <div class="cds-assistant-block">
             <div class="cds-prose">
@@ -240,14 +240,15 @@
 <span class="tok-keyword">function</span> <span class="tok-func">greet</span><span class="tok-punct">(</span><span class="tok-attr">name</span><span class="tok-punct">:</span> <span class="tok-type">string</span><span class="tok-punct">)</span> <span class="tok-punct">{</span> <span class="tok-keyword">return</span> <span class="tok-string">"hi"</span><span class="tok-punct">;</span> <span class="tok-punct">}</span></pre>
               </div>
             </div>
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <div style="display:flex; align-items:center; gap:8px;"><svg class="cds-spark-icon" width="18" height="18" data-state="idle" aria-hidden="true"><use href="#claude-classic-spark" /></svg><span style="font-size:11.5px; color:var(--cds-text-muted);">Claude</span></div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <svg class="cds-spark-icon" width="18" height="18" data-state="idle" aria-hidden="true"><use href="#claude-classic-spark" /></svg>
               <div class="cds-message-actions" data-visible="true">
                 <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
                 <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Retry"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-clockwise" /></svg></button>
                 <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Good response"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-thumbs-up" /></svg></button>
                 <button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Bad response"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-thumbs-down" /></svg></button>
               </div>
+              <span class="cds-message-time">2 months ago</span>
             </div>
           </div></div>
       </section>
@@ -439,7 +440,6 @@
         <div class="gallery-stage">
           <div class="cds-user-block-wrap">
             <div class="cds-user-block" data-editing="true">
-              <span class="cds-user-avatar" aria-hidden="true">W</span>
               <div class="cds-user-edit">
                 <textarea class="cds-user-edit-input" aria-label="编辑消息">帮我把这个设计系统整理成可复用的组件。</textarea>
                 <div class="cds-user-edit-actions"><button class="cds-btn cds-btn--sm cds-btn--ghost">Cancel</button><button class="cds-btn cds-btn--sm cds-btn--strong cds-btn-squish">Save</button></div>
@@ -447,14 +447,14 @@
             </div>
           </div>
           <div class="cds-user-block-wrap" style="margin-top:12px;">
-            <div class="cds-user-block"><span class="cds-user-avatar" aria-hidden="true">W</span><div class="cds-user-block-content">保存后的第二个版本。</div></div>
+            <div class="cds-user-block"><div class="cds-user-block-content">保存后的第二个版本。</div></div>
             <div class="cds-message-actions" data-visible="true" style="justify-content:flex-end;">
               <span class="cds-branch-nav" role="group" aria-label="消息版本">
                 <button class="cds-btn cds-btn--xxs cds-btn--ghost" aria-label="上一个版本"><svg class="cds-icon" width="12" height="12" aria-hidden="true"><use href="#ph-caret-left" /></svg></button>
                 <span class="cds-branch-count">2 / 2</span>
                 <button class="cds-btn cds-btn--xxs cds-btn--ghost" aria-label="下一个版本" disabled><svg class="cds-icon" width="12" height="12" aria-hidden="true"><use href="#ph-caret-right" /></svg></button>
               </span>
-              <button class="cds-btn cds-btn--xxs cds-btn--ghost">Copy</button><button class="cds-btn cds-btn--xxs cds-btn--ghost">Edit</button>
+              <span class="cds-message-time">Nov 3</span><button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Edit"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple" /></svg></button><button class="cds-btn cds-btn--xs cds-btn--ghost" aria-label="Copy"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-copy" /></svg></button>
             </div>
           </div></div>
       </section>
@@ -494,7 +494,7 @@
             <div class="cds-project-card" style="flex:1; min-width:200px;"><div class="cds-empty-state"><svg class="cds-icon" width="22" height="22" aria-hidden="true"><use href="#ph-file-text" /></svg><div class="cds-empty-state__title">项目里还没有文件</div><div class="cds-empty-state__hint">添加文档后 Claude 会在回答时参考它们</div></div></div>
           </div>
           <div class="cds-user-block-wrap">
-            <div class="cds-user-block"><span class="cds-user-avatar" aria-hidden="true">W</span><div class="cds-user-block-content">这条消息没有发出去。</div></div>
+            <div class="cds-user-block"><div class="cds-user-block-content">这条消息没有发出去。</div></div>
             <div class="cds-message-error" role="alert"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-warning" /></svg><span>消息未发送</span><button class="cds-btn cds-btn--xxs cds-btn--ghost">Retry</button></div>
           </div>
           <div class="cds-banner cds-banner--danger" role="alert" style="margin-top:10px;"><div style="display:flex; align-items:center; gap:8px;"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-warning" /></svg><span>网络连接已断开，恢复后会自动重试未发送的消息</span></div></div></div>
