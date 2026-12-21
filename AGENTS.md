@@ -2,6 +2,12 @@
 
 本文件只写**维护这个仓库**时的规则。复刻经典 Claude 界面时必须遵守的视觉铁律、工作流与人工验收清单都在 [SKILL.md](SKILL.md)，那里是唯一正文，这里不重复。
 
+## 取值来源的硬约束
+
+- **不得采用上游新版的设计系统。** 上游 `Caho1/open-claude-ui` 的 `docs/v2` 及之后各卷（`v2`、`v4.*`、`v5.*`、`v18.*`）和 `code-examples/` 里的令牌、色值、尺寸、圆角都属于新版客户端，不能作为本 Skill 的取值依据，也不能“借用过来填空”。
+- 允许的依据只有三类：上游 `docs/v1`（经典版 v1.28）、经典版截图或运行时取证、用户的明确决定。三者都没有时标为“推断”并写进 [references/provenance.md](references/provenance.md)，不要去新版卷里找数。
+- 上游 `code-examples/` 只可参考交互逻辑，不可参考样式。
+
 ## 事实源
 
 - `assets/tokens/claude-classic.css` 是令牌唯一真源。改完运行 `npm run build:tokens`，不要手改 `claude-classic.tokens.json` 与 `tailwind.classic.config.js`。
