@@ -52,7 +52,7 @@
 | `--cds-clay` | **`#D97757`** | **`#D97757`** | 经典陶土橙：星芒图标、思考脉冲、拖拽导轨 |
 | `--brand` / `--cds-clay-emphasized` | **`#C6613F`** | **`#C6613F`** | 发送主按钮、Brand CTA（双模同值） |
 | `--cds-clay-hover` | **`#CC5A36`** | **`#E08264`** | 陶土悬停态 |
-| `--cds-clay-light` | **`#FBF3EF`** | **`rgba(217, 119, 87, 0.16)`** | 陶土浅底衬（Thinking 激活胶囊、徽标底色） |
+| `--cds-clay-light` | **`#FBF3EF`** | **`rgba(217, 119, 87, 0.16)`** | 陶土浅底衬（Thinking 激活胶囊、菜单选中项） |
 | `--cds-oat` | **`#E3DACC`** | **`#3D3D3A`** | 暖燕麦辅助色 |
 | `--cds-text-primary` | **`#141413`** | **`#F0EFEC`** | 一级正文、标题 |
 | `--cds-text-secondary` | **`#5E5D59`** | **`#C2C0B6`** | 次级文案、侧栏未选中会话、幽灵图标 |
@@ -136,7 +136,7 @@
 
 ### 模块二：经典会话流、Markdown 正文与 20px 输入框
 - **左对齐全宽用户块（`.cds-user-block`）**：`100%` 对齐 `740px` 阅读版心、`18px` 圆角、无边框暖灰底（浅 `#F0EEE6` / 暗 `#141413`）；左侧固定 `28px` 首字母圆头像；超 `300px` 自动折叠并附底部 `3rem` 透明遮罩 + `Show more`；`Copy / Edit` 悬停显现于块右下角。
-- **零边框 AI 回答（`.cds-prose`）**：直接落于暖羊皮纸/暖炭灰画布，左侧 `4px` 光学微缩进（遇代码块/表格/Artifact/MCP 卡片自动归零）；完整定义 H1–H4、引用陶土竖条、暖灰行内代码、发丝线表格、有序/无序列表与暖调语法高亮代码块（复制勾选 `2.5s` 状态衰减）。
+- **零边框 AI 回答（`.cds-prose`）**：直接落于暖羊皮纸/暖炭灰画布，左侧 `4px` 光学微缩进（遇代码块/表格/Artifact/MCP 卡片自动归零）；完整定义 H1–H4、引用中性竖条、暖灰行内代码、发丝线表格、有序/无序列表与暖调语法高亮代码块（复制勾选 `2.5s` 状态衰减）。
 - **原创 12 瓣暖陶土星芒 SVG**：静息态稳重温暖，流式生成中平滑旋转并微幅呼吸（`3.2s linear infinite`），配合正文末端陶土打字光标与「停止生成」方形按钮。
 - **Extended Thinking 折叠器 & MCP 决策卡片**：思考中锁定展开并显示 3 点 `1.9s` 陶土波浪，完成后以 CSS Grid `0fr ↔ 1fr` 无抖动折叠；MCP 工具调用支持 `pending_approval`（陶土柔和外环 + Allow Once / Always Allow / Deny 三阶决议）→ `running` → `success / error`。
 - **20px 聊天输入框**：内部按钮遵循单闭合边框原则，集成附件上传、`Extended thinking` 开关、`Style` 语气选择（Normal / Concise / Explanatory / Formal）、模型切换下拉（Claude 3.7 Sonnet 等）与陶土发送按钮。

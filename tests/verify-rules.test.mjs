@@ -71,3 +71,14 @@ test("skill self-check passes", () => {
   const out = execFileSync("node", ["scripts/verify-classic-ui.mjs"], { cwd: ROOT, encoding: "utf8" });
   assert.match(out, /PASS/);
 });
+
+test("the skill's own layers use clay only where iron rule 2 allows", () => {
+  const out = execFileSync("node", ["scripts/verify-classic-ui.mjs"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const run = execFileSync("sh", ["-c", "node scripts/verify-classic-ui.mjs 2>&1"], { cwd: ROOT, encoding: "utf8" });
+  assert.ok(out.includes("PASS"));
+  assert.doesNotMatch(run, /uses clay outside/);
+  assert.equal(warns(".cds-new-chat-row { color: var(--cds-clay-emphasized); }").match(/clay/i), null);
+  assert.equal(warns('.cds-popover-item[data-selected="true"] { background: var(--cds-clay-light); }').match(/clay/i), null);
+  assert.match(warns(".cds-popover-item { color: var(--cds-clay); }"), /clay/i, "only the selected item may use clay");
+  assert.match(warns(".cds-quota-fill { background: var(--cds-clay); }"), /clay/i);
+});

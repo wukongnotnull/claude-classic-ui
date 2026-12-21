@@ -408,7 +408,7 @@
 .cds-quota-fill {
   height: 100%;
   border-radius: var(--cds-radius-pill);
-  background: var(--cds-clay);
+  background: var(--cds-text-secondary);
   transition: width 300ms var(--cds-ease-swift);
 }
 
@@ -675,7 +675,7 @@
   align-self: flex-start;
   border: 0;
   background: transparent;
-  color: var(--cds-clay-emphasized);
+  color: var(--cds-text-secondary);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -684,7 +684,6 @@
   cursor: pointer;
 }
 
-[data-mode="dark"] .cds-user-collapse-toggle { color: var(--cds-clay); }
 
 .cds-user-collapse-toggle:hover { text-decoration: underline; }
 
@@ -748,8 +747,8 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-lg);
-  background: var(--cds-clay-light);
-  color: var(--cds-clay);
+  background: var(--cds-fill-secondary);
+  color: var(--cds-text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;

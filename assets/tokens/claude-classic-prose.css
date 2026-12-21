@@ -50,7 +50,8 @@
   transition: color 140ms ease;
 }
 .cds-prose a:hover {
-  color: var(--cds-clay-emphasized);
+  color: var(--cds-accent);
+  text-decoration-thickness: 1.5px;
 }
 
 /* Lists */
@@ -71,7 +72,7 @@
 .cds-prose blockquote {
   margin: 0.9em 0;
   padding: 0.15em 0 0.15em 1em;
-  border-left: 2.5px solid var(--cds-clay);
+  border-left: 2.5px solid var(--cds-border-strong);
   color: var(--cds-text-secondary);
   font-style: normal;
 }
