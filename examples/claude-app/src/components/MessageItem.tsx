@@ -14,7 +14,8 @@ interface MessageItemProps {
   onRetry: (messageId: string) => void;
   onSpinOff: (message: MessageNode) => void;
   onCopyText: (text: string) => void;
-  actionsOnHover?: boolean;
+  /** Code sessions use a different action set, shown on hover. */
+  codeActions?: { onFork: () => void; onRewind: () => void; onSideChat: () => void };
 }
 
 export function MessageItem({
@@ -26,11 +27,12 @@ export function MessageItem({
   onRetry,
   onSpinOff,
   onCopyText,
-  actionsOnHover,
+  codeActions,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(message.content);
   const [copied, setCopied] = useState(false);
+  const [chapter, setChapter] = useState(false);
   const [thinkingOpen, setThinkingOpen] = useState(false);
 
   const userContentRef = useRef<HTMLDivElement | null>(null);
@@ -194,10 +196,33 @@ export function MessageItem({
 
             <span className="cds-message-time">{message.timestamp}</span>
 
+            {codeActions && (
+              <>
+                <button
+                  type="button"
+                  className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                  aria-label="Fork from here"
+                  title="Fork from here"
+                  onClick={codeActions.onFork}
+                >
+                  <Icon name="git-branch" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                  aria-label="Rewind to here"
+                  title="Rewind to here"
+                  onClick={codeActions.onRewind}
+                >
+                  <Icon name="arrow-clockwise" size={14} className="-scale-x-100" />
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-              aria-label="Edit message"
+              aria-label={codeActions ? "Edit" : "Edit message"}
               title="Edit message"
               onClick={() => {
                 setEditDraft(message.content);
@@ -210,7 +235,7 @@ export function MessageItem({
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-              aria-label={copied ? "Copied" : "Copy message"}
+              aria-label={copied ? "Copied" : codeActions ? "Copy" : "Copy message"}
               title={copied ? "Copied" : "Copy"}
               onClick={handleCopy}
             >
@@ -275,7 +300,7 @@ export function MessageItem({
       {!message.isStreaming && (
         <div
           className="cds-message-actions mt-2"
-          data-visible={actionsOnHover ? undefined : "true"}
+          data-visible={codeActions ? undefined : "true"}
           role="toolbar"
           aria-label="Message actions"
         >
@@ -289,6 +314,39 @@ export function MessageItem({
             <Icon name={copied ? "check" : "copy"} size={14} />
           </button>
 
+          {codeActions ? (
+            <>
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                aria-label="Fork from here"
+                title="Fork from here"
+                onClick={codeActions.onFork}
+              >
+                <Icon name="git-branch" size={14} />
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                aria-label="Pin as chapter"
+                title="Pin as chapter"
+                aria-pressed={chapter}
+                onClick={() => setChapter((v) => !v)}
+              >
+                <Icon name={chapter ? "push-pin-fill" : "push-pin"} size={14} />
+              </button>
+              <button
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                aria-label="Ask in side chat"
+                title="Ask in side chat"
+                onClick={codeActions.onSideChat}
+              >
+                <Icon name="chat-circle" size={14} />
+              </button>
+            </>
+          ) : (
+            <>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
@@ -308,6 +366,8 @@ export function MessageItem({
           >
             <Icon name="arrow-clockwise" size={14} />
           </button>
+            </>
+          )}
 
           <span className="cds-message-time">{message.timestamp}</span>
         </div>

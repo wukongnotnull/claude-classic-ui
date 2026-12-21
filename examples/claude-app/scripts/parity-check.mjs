@@ -448,6 +448,14 @@ check("Menus: Code composer and Activity panel", async (page) => {
   expectList(await rootItems(page), ["Local", "Other machines", "Branch", "Worktree"], "Runs on");
 });
 
+check("Menus: Code message actions", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const names = (toolbar) =>
+    toolbar.getByRole("button").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  expectList(await names(page.getByRole("toolbar", { name: "User message actions" }).last()), ["Fork from here", "Rewind to here", "Edit", "Copy"], "user actions");
+  expectList(await names(page.getByRole("toolbar", { name: "Message actions", exact: true }).last()), ["Copy", "Fork from here", "Pin as chapter", "Ask in side chat"], "assistant actions");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

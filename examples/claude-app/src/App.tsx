@@ -1009,7 +1009,15 @@ export default function App() {
                           onRetry={handleRetry}
                           onSpinOff={handleSpinOff}
                           onCopyText={handleCopyText}
-                          actionsOnHover={mode === "code"}
+                          codeActions={
+                            mode === "code"
+                              ? {
+                                  onFork: () => sessionMenuContext.fork(activeSession.id),
+                                  onRewind: () => showToast("Rewinding is not part of this prototype"),
+                                  onSideChat: () => setSidePanelOpen(true),
+                                }
+                              : undefined
+                          }
                         />
                       );
                     })}

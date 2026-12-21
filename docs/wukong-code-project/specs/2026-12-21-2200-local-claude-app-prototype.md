@@ -77,8 +77,21 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (20 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (30 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
 The repo / branch / Context / Cost strip above the Code composer is not a built-in Claude feature (user decision; on the observed machine it came from a custom status line). It is removed together with its demo data.
+
+### Addendum 2026-12-22 — menus behind every "more" and popup button
+
+Requested by the user ("检查所有更多按钮中的菜单"). Every popup in the local app was opened in the foreground with the user's consent and read from the accessibility tree and screenshots; nothing but submenu parents was activated on purpose.
+
+- **Session menus.** Code: `Open in ›` (Split view, New window | apps), `Pin P`, `Mark as unread U`, `Rename R`, `Move to section ›` (sections | New section), `Fork F`, `More ›` (Copy session ID, `Nest under ›` with a session search | Keep awake for this session), `Archive A`, `Delete ⌫`. Claude: `Mark as unread U` | `Pin P`, `Rename R`, `Add to project ›` (search, New project | projects), `Move to group ›` (New group…) | `Archive A`, `Delete ⌫`. Used by sidebar rows, right-click, the session title and Recents rows. Forked and nested sessions indent under their parent.
+- **Sidebar.** Code `More`: Scheduled | Edit sidebar…. `Group and sort`: Group by (Date, Status, Folder, Environment, None), Sort by, Last activity (1d, 3d, 7d, 30d, All), Show (Metadata | Scheduled, Side chats, Empty groups, Lists in full | Sections), New section, Reset to defaults, View all. Recents filter: Status (Active, Archived, All), Last activity, Scheduled (Shown, Grouped, Hidden) | Group by (Date, Unread, State, Custom groups, None), Sort by. Account: Settings, Language, Setup, Help (Keyboard shortcuts, View changelog | About Anthropic, Tutorials, Courses | Legal) | Log out. `New task`: Create with Claude, Set up manually. `Create project` opens the `Create a project` dialog. Pinned project: Unpin, Edit details | Archive, Delete.
+- **Pages.** Projects sort: Last updated, Date created, Alphabetical. Scheduled filter: All, Active, Paused, Turned off automatically, On hold; sort: Next run, Name | Include completed. Plugins filter: From your organization, Created by you; Add: Upload plugin | Create a plugin, Create with Claude | Add marketplace. Settings › Plugins row: Remove (disabled).
+- **Composers.** Claude Add: Upload, Add files, Add folder | Plugins (| Memory on the New page). Code Add: Add files or photos, Add folder, Import GitHub issue (New page), Slash commands, Connectors (in a session), Plugins, Permission mode. `Project or folder`: search, Filter and sort, Pinned projects, New project, Add folder. Code New page: tall composer, `What’s up next?`, `Environment:` picker (Search; Recent: Start from scratch, folders | Folders ›, Environments ›, Open a folder), `Runs on:` (Local, Other machines › | Branch, Worktree). Code session footer: `Folder:` (Show in Finder, Open repository on GitHub | Copy path, Change folder…, Add folder… | Open in terminal pane), `Environment:` (New session), `Branch:` (Switch branch, Copy branch name), `Context` popover.
+- **Activity panel.** Folder menu (as above plus `Open in ›`), branch menu (Copy branch name | Open in terminal), `Instructions for <folder>` dialog, `Memory` dialog.
+- **Code message actions.** User: Fork from here, Rewind to here, Edit, Copy. Assistant: Copy, Fork from here, Pin as chapter, Ask in side chat.
+
+Not readable, so inferred or left as placeholders: `Sort by` options other than the current value (both sidebars), `Other machines`, `Environments`, `Edit sidebar…`, `Language`, and the editor apps listed under `Open in` (machine-specific, omitted). Actions with no meaning in a demo show a toast.
