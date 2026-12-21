@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DEFAULT_USER } from "../data/mockData";
 import { Icon } from "./Icons";
+import { MenuTrigger } from "./NestedMenu";
 import { SelectControl, SettingRow, ToggleSwitch } from "./SettingsControls";
 
 // Settings groups mirroring local Claude 19.39161.4. Values are demo data.
@@ -423,14 +424,25 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
               <span className="block text-[13.5px] font-medium text-ink-primary truncate">{name}</span>
               <span className="block text-[12.5px] text-ink-secondary">Skill · From Anthropic</span>
             </span>
-            <button
-              type="button"
-              className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-              aria-label={`More actions for ${name}`}
-              title={`More actions for ${name}`}
-            >
-              <Icon name="dots-three" size={16} />
-            </button>
+            <MenuTrigger
+              label={`More actions for ${name}`}
+              placement="bottom-end"
+              minWidth={120}
+              items={[{ id: "remove", label: "Remove", disabled: true }]}
+              renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+                <button
+                  ref={triggerRef}
+                  type="button"
+                  className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+                  aria-label={`More actions for ${name}`}
+                  title={`More actions for ${name}`}
+                  onClick={toggle}
+                  {...ariaProps}
+                >
+                  <Icon name="dots-three" size={16} />
+                </button>
+              )}
+            />
           </div>
         ))
       )}

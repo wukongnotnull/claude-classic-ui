@@ -1,20 +1,30 @@
 import { useMemo, useState } from "react";
 import type { PluginItem } from "../types";
 import { Icon } from "./Icons";
-import { PopoverMenu } from "./PopoverMenu";
+import { MenuTrigger } from "./NestedMenu";
 
 interface PluginsViewProps {
   plugins: PluginItem[];
   onAddPlugin: (kind: "connector" | "skill") => void;
+  onCreateWithClaude: () => void;
+  onShowToast: (message: string) => void;
 }
 
-export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
+export function PluginsView({
+  plugins,
+  onAddPlugin,
+  onCreateWithClaude,
+  onShowToast,
+}: PluginsViewProps) {
+  // Every plugin in this prototype is user-created; the organization provides none.
+  const [sources, setSources] = useState({ org: true, you: true });
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "connector" | "skill">("all");
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return plugins.filter((p) => {
+      if (!sources.you) return false;
       if (typeFilter !== "all" && p.kind !== typeFilter) return false;
       return (
         !q ||
@@ -22,7 +32,7 @@ export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
         p.description.toLowerCase().includes(q)
       );
     });
-  }, [plugins, query, typeFilter]);
+  }, [plugins, query, typeFilter, sources.you]);
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
@@ -72,31 +82,45 @@ export function PluginsView({ plugins, onAddPlugin }: PluginsViewProps) {
             ))}
           </div>
 
-          <button
-            type="button"
-            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Filter"
-            title="Filter"
-            onClick={() => setTypeFilter("all")}
-          >
-            <Icon name="funnel-simple" size={15} />
-          </button>
-
-          <PopoverMenu<"connector" | "skill">
-            menuLabel="Add plugin"
-            alignRight
-            dropDown
-            mode="action"
-            options={[
-              { value: "connector", label: "Add local connector", icon: "plug" },
-              { value: "skill", label: "Add custom skill", icon: "sparkle" },
+          <MenuTrigger
+            label="Filter"
+            placement="bottom-end"
+            items={[
+              { id: "org", label: "From your organization", checked: sources.org, onSelect: () => setSources((v) => ({ ...v, org: !v.org })) },
+              { id: "you", label: "Created by you", checked: sources.you, onSelect: () => setSources((v) => ({ ...v, you: !v.you })) },
             ]}
-            onSelect={onAddPlugin}
+            renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+              <button
+                ref={triggerRef}
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+                aria-label="Filter"
+                title="Filter"
+                onClick={toggle}
+                {...ariaProps}
+              >
+                <Icon name="funnel-simple" size={15} />
+              </button>
+            )}
+          />
+
+          <MenuTrigger
+            label="Add"
+            placement="bottom-end"
+            items={[
+              { id: "upload", label: "Upload plugin", onSelect: () => onAddPlugin("connector") },
+              { type: "separator" },
+              { id: "create", label: "Create a plugin", onSelect: () => onAddPlugin("skill") },
+              { id: "claude", label: "Create with Claude", onSelect: onCreateWithClaude },
+              { type: "separator" },
+              { id: "marketplace", label: "Add marketplace", onSelect: () => onShowToast("Marketplaces are not part of this prototype") },
+            ]}
             renderTrigger={({ toggle, triggerRef, ariaProps }) => (
               <button
                 ref={triggerRef}
                 type="button"
                 className="cds-btn cds-btn--strong cds-btn--sm"
+                aria-label="Add"
                 onClick={toggle}
                 {...ariaProps}
               >

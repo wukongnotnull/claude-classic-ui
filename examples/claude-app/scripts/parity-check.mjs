@@ -338,6 +338,49 @@ check("Menus: Code sidebar popups", async (page) => {
   expect((await aside.getByRole("button", { name: /^New session in/ }).count()) === 0, "folder headings remain after Group by None");
 });
 
+const menuItems = (page, label) =>
+  page.getByRole("menu", { name: label, exact: true }).locator("[role^=menuitem]:visible").evaluateAll((els) =>
+    els.map((el) => (el.querySelector(".truncate") ?? el.querySelector(".cds-popover-item-label") ?? el).textContent.trim())
+  );
+
+check("Menus: page toolbars", async (page) => {
+  const nav = page.getByRole("navigation", { name: "Navigation" });
+  const main = page.getByRole("main");
+  await nav.getByRole("button", { name: "Projects", exact: true }).click();
+  await main.getByRole("button", { name: "Sort projects" }).click();
+  expectList(await menuItems(page, "Sort projects"), ["Last updated", "Date created", "Alphabetical"], "Sort projects");
+  await page.keyboard.press("Escape");
+  await main.getByRole("listitem").first().hover();
+  await main.getByRole("button", { name: "More options for Editorial Design System Notes" }).click();
+  expectList(await rootItems(page), ["Unpin", "Edit details", "Archive", "Delete"], "project card menu");
+  await page.keyboard.press("Escape");
+
+  await nav.getByRole("button", { name: "Scheduled", exact: true }).click();
+  await main.getByRole("button", { name: "Filter scheduled tasks" }).click();
+  expectList(await menuItems(page, "Filter scheduled tasks"), ["All", "Active", "Paused", "Turned off automatically", "On hold"], "Scheduled filter");
+  await page.keyboard.press("Escape");
+  await main.getByRole("button", { name: "Sort scheduled tasks" }).click();
+  expectList(await menuItems(page, "Sort scheduled tasks"), ["Next run", "Name", "Include completed"], "Scheduled sort");
+  await page.keyboard.press("Escape");
+  await main.getByRole("button", { name: "New task" }).click();
+  expectList(await menuItems(page, "New task"), ["Create with Claude", "Set up manually"], "New task");
+  await page.keyboard.press("Escape");
+
+  await nav.getByRole("button", { name: "Plugins", exact: true }).click();
+  await main.getByRole("button", { name: "Filter", exact: true }).click();
+  expectList(await menuItems(page, "Filter"), ["From your organization", "Created by you"], "Plugins filter");
+  await page.keyboard.press("Escape");
+  await main.getByRole("button", { name: "Add", exact: true }).click();
+  expectList(await menuItems(page, "Add"), ["Upload plugin", "Create a plugin", "Create with Claude", "Add marketplace"], "Plugins add");
+  await page.keyboard.press("Escape");
+
+  const dialog = await openSettings(page);
+  await dialog.getByRole("button", { name: "Plugins", exact: true }).click();
+  await dialog.getByRole("button", { name: "More actions for docx" }).click();
+  expectList(await menuItems(page, "More actions for docx"), ["Remove"], "plugin actions");
+  expect(await page.getByRole("menuitem", { name: "Remove" }).isDisabled(), "Remove should be disabled");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

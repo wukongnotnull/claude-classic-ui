@@ -2,7 +2,11 @@ import { useMemo, useState } from "react";
 import { SCHEDULED_TEMPLATES } from "../data/mockData";
 import type { ScheduledTaskItem } from "../types";
 import { Icon } from "./Icons";
+import { MenuTrigger } from "./NestedMenu";
 import { PopoverMenu } from "./PopoverMenu";
+
+const TASK_STATUSES = ["All", "Active", "Paused", "Turned off automatically", "On hold"] as const;
+type TaskStatus = (typeof TASK_STATUSES)[number];
 
 interface ScheduledViewProps {
   tasks: ScheduledTaskItem[];
@@ -22,13 +26,16 @@ export function ScheduledView({
   const [tab, setTab] = useState<"yours" | "templates">("yours");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [filterEnabled, setFilterEnabled] = useState<"all" | "enabled">("all");
-  const [sortBy, setSortBy] = useState<"recent" | "title">("recent");
+  const [filterEnabled, setFilterEnabled] = useState<TaskStatus>("All");
+  const [sortBy, setSortBy] = useState<"Next run" | "Name">("Next run");
+  const [includeCompleted, setIncludeCompleted] = useState(false);
 
   const visibleTasks = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = tasks.filter((t) => {
-      if (filterEnabled === "enabled" && !t.enabled) return false;
+      if (filterEnabled === "Active" && !t.enabled) return false;
+      if (filterEnabled === "Paused" && t.enabled) return false;
+      if (filterEnabled === "Turned off automatically" || filterEnabled === "On hold") return false;
       return (
         !q ||
         t.title.toLowerCase().includes(q) ||
@@ -36,7 +43,7 @@ export function ScheduledView({
         t.schedule.toLowerCase().includes(q)
       );
     });
-    if (sortBy === "title") {
+    if (sortBy === "Name") {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
     return list;
@@ -137,15 +144,12 @@ export function ScheduledView({
               </button>
             )}
 
-            <PopoverMenu<"all" | "enabled">
+            <PopoverMenu<TaskStatus>
               menuLabel="Filter scheduled tasks"
               alignRight
               dropDown
               selectedValue={filterEnabled}
-              options={[
-                { value: "all", label: "All tasks" },
-                { value: "enabled", label: "Active only" },
-              ]}
+              options={TASK_STATUSES.map((value) => ({ value, label: value }))}
               onSelect={setFilterEnabled}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                 <button
@@ -161,16 +165,20 @@ export function ScheduledView({
               )}
             />
 
-            <PopoverMenu<"recent" | "title">
-              menuLabel="Sort scheduled tasks"
-              alignRight
-              dropDown
-              selectedValue={sortBy}
-              options={[
-                { value: "recent", label: "Recently created" },
-                { value: "title", label: "Title (A–Z)" },
+            <MenuTrigger
+              label="Sort scheduled tasks"
+              placement="bottom-end"
+              items={[
+                { id: "next-run", label: "Next run", checked: sortBy === "Next run", onSelect: () => setSortBy("Next run") },
+                { id: "name", label: "Name", checked: sortBy === "Name", onSelect: () => setSortBy("Name") },
+                { type: "separator" },
+                {
+                  id: "completed",
+                  label: "Include completed",
+                  checked: includeCompleted,
+                  onSelect: () => setIncludeCompleted((v) => !v),
+                },
               ]}
-              onSelect={setSortBy}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                 <button
                   ref={triggerRef}

@@ -57,4 +57,11 @@
     background: var(--cds-text-primary);
     vertical-align: middle;
   }
+  .cds-popover-item:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .cds-popover-item[data-open="true"] {
+    background: var(--cds-fill-ghost-hover);
+  }
 }

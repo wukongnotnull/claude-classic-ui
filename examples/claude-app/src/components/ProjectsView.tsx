@@ -3,6 +3,7 @@ import type { ChatSession, ProjectItem } from "../types";
 import { AttachmentTile } from "./AttachmentTile";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
+import { MenuTrigger, type MenuNode } from "./NestedMenu";
 import { PopoverMenu } from "./PopoverMenu";
 
 interface ProjectsViewProps {
@@ -12,6 +13,7 @@ interface ProjectsViewProps {
   onSelectProject: (projectId?: string) => void;
   onTogglePinProject: (projectId: string) => void;
   onRequestCreateProject: () => void;
+  projectMenu: (project: ProjectItem) => MenuNode[];
   onUpdateInstructions: (projectId: string, text: string) => void;
   onOpenSession: (sessionId: string) => void;
   onStartProjectChat: (projectId: string) => void;
@@ -24,13 +26,14 @@ export function ProjectsView({
   onSelectProject,
   onTogglePinProject,
   onRequestCreateProject,
+  projectMenu,
   onUpdateInstructions,
   onOpenSession,
   onStartProjectChat,
 }: ProjectsViewProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"recent" | "name">("recent");
+  const [sortBy, setSortBy] = useState<"recent" | "created" | "name">("recent");
   const [editingInstructions, setEditingInstructions] = useState(false);
   const [instructionsDraft, setInstructionsDraft] = useState("");
 
@@ -253,14 +256,15 @@ export function ProjectsView({
               </button>
             )}
 
-            <PopoverMenu<"recent" | "name">
+            <PopoverMenu<"recent" | "created" | "name">
               menuLabel="Sort projects"
               alignRight
               dropDown
               selectedValue={sortBy}
               options={[
-                { value: "recent", label: "Recently updated" },
-                { value: "name", label: "Name (A–Z)" },
+                { value: "recent", label: "Last updated" },
+                { value: "created", label: "Date created" },
+                { value: "name", label: "Alphabetical" },
               ]}
               onSelect={setSortBy}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -316,6 +320,25 @@ export function ProjectsView({
                 </span>
               </button>
 
+              <MenuTrigger
+                label={`More options for ${project.name}`}
+                items={() => projectMenu(project)}
+                placement="bottom-end"
+                renderTrigger={({ toggle, triggerRef, ariaProps, open }) => (
+                  <button
+                    ref={triggerRef}
+                    type="button"
+                    className={`cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon shrink-0 ${
+                      open ? "" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                    }`}
+                    aria-label={`More options for ${project.name}`}
+                    onClick={toggle}
+                    {...ariaProps}
+                  >
+                    <Icon name="dots-three" size={15} />
+                  </button>
+                )}
+              />
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon shrink-0"

@@ -1075,6 +1075,7 @@ export default function App() {
                   )
                 }
                 onRequestCreateProject={() => setCreateProjectOpen(true)}
+                projectMenu={projectMenu}
                 onUpdateInstructions={(projectId, text) => {
                   setProjects((prev) =>
                     prev.map((p) =>
@@ -1165,6 +1166,11 @@ export default function App() {
               (route.mode === "code" && route.view === "plugins")) && (
               <PluginsView
                 plugins={plugins}
+                onShowToast={showToast}
+                onCreateWithClaude={() => {
+                  setComposerText("Help me create a plugin.");
+                  navigate({ mode, view: "new" });
+                }}
                 onAddPlugin={(kind) => {
                   const next: PluginItem = {
                     id: `plug-${Date.now()}`,
