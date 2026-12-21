@@ -403,7 +403,7 @@ export function MenuTrigger({
           searchPlaceholder={searchPlaceholder}
           minWidth={minWidth}
           onClose={(restoreFocus) => {
-            closedAtRef.current = performance.now();
+            if (!restoreFocus) closedAtRef.current = performance.now();
             setOpen(false);
             if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
           }}

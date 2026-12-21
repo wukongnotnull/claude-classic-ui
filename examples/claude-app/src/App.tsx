@@ -14,6 +14,7 @@ import { RecentsView } from "./components/RecentsView";
 import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
+import { SidePanel } from "./components/SidePanel";
 import { Sidebar } from "./components/Sidebar";
 import { buildProjectMenu, buildSessionMenu, type SessionMenuContext } from "./utils/sessionMenu";
 import {
@@ -98,6 +99,7 @@ export default function App() {
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const [activityPanelOpen, setActivityPanelOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
+  const [sidePanelExpanded, setSidePanelExpanded] = useState(false);
   const [savedEnvs, setSavedEnvs] = useState<Record<string, boolean>>({});
 
   // Composer state
@@ -752,6 +754,8 @@ export default function App() {
     (route.mode === "claude" && route.view === "chat") ||
     (route.mode === "code" && route.view === "session");
 
+  const sidePanelShown = isSessionView && sidePanelOpen;
+
   const isWelcomeView =
     (route.mode === "claude" && route.view === "new") ||
     (route.mode === "code" && route.view === "new");
@@ -818,7 +822,11 @@ export default function App() {
       />
 
       {/* Primary pane */}
-      <main className="flex-1 min-w-0 flex flex-col bg-surface-1 overflow-hidden">
+      <main className="flex-1 min-w-0 flex bg-surface-1 overflow-hidden">
+        <div
+          className="flex-1 min-w-0 flex-col overflow-hidden"
+          style={{ display: sidePanelShown && sidePanelExpanded ? "none" : "flex", minWidth: 320 }}
+        >
         {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
         <header
           className={`cds-chat-header cds-desktop-drag-strip ${
@@ -891,16 +899,18 @@ export default function App() {
               >
                 <Icon name="list-bullets" size={16} />
               </button>
-              <button
-                type="button"
-                className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Side panel"
-                aria-pressed={sidePanelOpen}
-                title="Side panel"
-                onClick={() => setSidePanelOpen((v) => !v)}
-              >
-                <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
-              </button>
+              {!sidePanelOpen && (
+                <button
+                  type="button"
+                  className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+                  aria-label="Side panel"
+                  aria-pressed={false}
+                  title="Side panel"
+                  onClick={() => setSidePanelOpen(true)}
+                >
+                  <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
+                </button>
+              )}
             </div>
           )}
         </header>
@@ -1210,7 +1220,7 @@ export default function App() {
           </div>
 
           {/* Right Activity panel (shown in Code mode by default, toggleable in any session) */}
-          {isSessionView && activityPanelOpen && (
+          {isSessionView && activityPanelOpen && !sidePanelShown && (
             <ActivityPanel
               mode={mode}
               session={activeSession ?? undefined}
@@ -1230,36 +1240,22 @@ export default function App() {
           )}
 
           {/* Optional right Side panel */}
-          {isSessionView && sidePanelOpen && (
-            <aside
-              aria-label="Side panel"
-              className="w-[300px] shrink-0 border-l border-border-token bg-surface-0 p-4 flex flex-col gap-3 overflow-y-auto"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-semibold text-ink-primary">Side panel</span>
-                <button
-                  type="button"
-                  className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                  aria-label="Close side panel"
-                  onClick={() => setSidePanelOpen(false)}
-                >
-                  <Icon name="x" size={14} />
-                </button>
-              </div>
-              <p className="text-[13px] text-ink-secondary leading-relaxed m-0">
-                Keep notes, reference snippets, or session context alongside the main conversation.
-              </p>
-              <div className="p-3 rounded-lg border border-border-token bg-surface-1 text-[12.5px] text-ink-secondary">
-                <div className="font-medium text-ink-primary mb-1">Active workspace</div>
-                <div className="font-mono text-ink-muted">
-                  {mode === "code"
-                    ? `${activeFolder?.path ?? "~/Workspace"} (${activeFolder?.branch ?? "main"})`
-                    : activeSession?.title}
-                </div>
-              </div>
-            </aside>
-          )}
         </div>
+        </div>
+
+        {sidePanelShown && (
+          <SidePanel
+            folderName={activeFolder?.name ?? "workspace"}
+            branch={activeSession?.branch ?? activeFolder?.branch ?? "main"}
+            expanded={sidePanelExpanded}
+            onToggleExpanded={() => setSidePanelExpanded((v) => !v)}
+            onHide={() => {
+              setSidePanelOpen(false);
+              setSidePanelExpanded(false);
+            }}
+            onNotice={showToast}
+          />
+        )}
       </main>
 
       {/* Modals */}

@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (31 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (32 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -99,3 +99,16 @@ Not readable, so inferred or left as placeholders: `Sort by` options other than 
 ### Correction 2026-12-22 — `Edit sidebar…`
 
 Opened in the local app: an `Edit sidebar` dialog with one checkbox per Code-mode nav item (`Scheduled`, `Plugins`) and `Done`. Checked items are pinned in the sidebar; unchecked ones sit under `More`. Local default: `Plugins` pinned, `Scheduled` under `More`.
+
+### Addendum 2026-12-22 — Side panel
+
+Requested by the user with three screenshots; each tab was also opened once in the local app (Code session) and closed again.
+
+- The panel spans the full window height beside the chat. Its top bar holds the tabs, a `New tab` (+) menu, tab-specific buttons, `Expand` and the `Side panel` hide button; the session top bar's own `Side panel` button is hidden while the panel is open, and the Activity panel gives way to it.
+- With no tab open it shows a centred launcher: `Changes` (with the +/− totals) ⇧⌘D, `Browser` ⇧⌘P, `Files` ⇧⌘F, `Terminal` ⌘J, `Side chat` ⌘;, `Background tasks`. `New tab` lists the same six with a separator before `Side chat`.
+- `Changes`: `Diff scope: <folder> <branch> → working tree` (All changes vs main, Uncommitted changes | Compare against main), `Show files`, `Changes settings` (Show files, File list position | Go to file, Find in changes, Collapse all files, Expand all files | Side by side, Word wrap, Hide whitespace changes, More settings | Refresh); file rows with expand caret, name, folder, +/− counts, `Open file`, `More actions` (Attach as context, Copy | Open file, Open in, Show in Finder).
+- `Browser`: disabled back / forward / reload, `Dev servers`, `Browser settings`; `Preview your app`, `Detect dev server`.
+- `Files`: `Open files appear here` beside a filterable project tree.
+- `Terminal`: prompt and input. `Side chat`: `No messages yet` and an `Ask a quick question` composer. `Background tasks`: `Finished N` list with durations and `Clear finished tasks`.
+
+Demo-only behaviour: commands and side-chat replies are canned, folders do not expand, the shortcuts are shown but not bound, and the divider between chat and panel is not draggable. The Claude-mode side panel was not inspected and reuses the same panel.

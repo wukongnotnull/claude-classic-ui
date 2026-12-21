@@ -606,7 +606,7 @@ export function Composer({
                 </button>
               )}
             />
-            <span className="px-2 py-0.5 rounded-md bg-surface-0 text-ink-primary" aria-label={`Permission mode: ${permissionMode}`}>
+            <span className="px-2 py-0.5 rounded-md bg-surface-0 text-ink-primary whitespace-nowrap" aria-label={`Permission mode: ${permissionMode}`}>
               {permissionMode}
             </span>
             <span className="inline-flex items-center gap-1.5">

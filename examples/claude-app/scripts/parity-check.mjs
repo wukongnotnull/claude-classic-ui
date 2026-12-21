@@ -474,6 +474,61 @@ check("Menus: Edit sidebar dialog", async (page) => {
   expectList(await rootItems(page), ["Plugins", "Edit sidebar…"], "More after editing");
 });
 
+check("Side panel: launcher, tabs and menus", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  await page.getByRole("button", { name: "Side panel", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Side panel" });
+  const kinds = ["Changes", "Browser", "Files", "Terminal", "Side chat", "Background tasks"];
+  const launcher = panel.getByRole("group", { name: "Open in side panel" });
+  expectList(
+    await launcher.getByRole("button").evaluateAll((els) => els.map((el) => el.querySelector(".truncate")?.textContent)),
+    kinds,
+    "launcher"
+  );
+  await launcher.getByRole("button", { name: /^Changes/ }).click();
+  expect((await panel.getByRole("tab", { name: "Changes" }).getAttribute("aria-selected")) === "true", "Changes tab not selected");
+
+  await panel.getByRole("button", { name: /^Diff scope:/ }).click();
+  expectList(await rootItems(page), ["All changes vs main", "Uncommitted changes", "Compare against main"], "Diff scope");
+  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "Changes settings" }).click();
+  expectList(
+    await rootItems(page),
+    ["Show files", "File list position", "Go to file", "Find in changes", "Collapse all files", "Expand all files", "Side by side", "Word wrap", "Hide whitespace changes", "More settings", "Refresh"],
+    "Changes settings"
+  );
+  await page.keyboard.press("Escape");
+  await panel.getByRole("button", { name: "More actions" }).first().click();
+  expectList(await rootItems(page), ["Attach as context", "Copy", "Open file", "Open in", "Show in Finder"], "file More actions");
+  await page.keyboard.press("Escape");
+
+  await panel.getByRole("button", { name: "New tab" }).click();
+  expectList(await rootItems(page), kinds, "New tab");
+  await rootItem(page, /^Browser/).click();
+  await panel.getByText("Preview your app").waitFor();
+  await panel.getByRole("button", { name: "Detect dev server" }).waitFor();
+  const openTab = async (name) => {
+    await panel.getByRole("button", { name: "New tab" }).click();
+    await rootItem(page, new RegExp(`^${name}`)).click();
+  };
+  await openTab("Files");
+  await panel.getByText("Open files appear here").waitFor();
+  await panel.getByRole("textbox", { name: "Filter files" }).waitFor();
+  await openTab("Terminal");
+  await panel.getByRole("textbox", { name: "Terminal input" }).waitFor();
+  await openTab("Side chat");
+  await panel.getByText("No messages yet").waitFor();
+  await panel.getByRole("textbox", { name: "Side chat prompt" }).waitFor();
+  await openTab("Background tasks");
+  await panel.getByRole("heading", { name: /^Finished/ }).waitFor();
+  await panel.getByRole("button", { name: "Clear finished tasks" }).waitFor();
+
+  for (const kind of kinds) await panel.getByRole("button", { name: `Close tab ${kind}` }).click();
+  await launcher.waitFor();
+  await panel.getByRole("button", { name: "Side panel", exact: true }).click();
+  expect((await page.getByRole("complementary", { name: "Side panel" }).count()) === 0, "panel did not hide");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
