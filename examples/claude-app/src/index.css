@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "./styles/claude-classic.css" layer(base);
+@import "./styles/claude-classic-prose.css" layer(components);
+@import "./styles/claude-classic-components.css" layer(components);
+@import "./styles/tailwind.classic.v4.css";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--cds-font-sans);
+    background: var(--cds-surface-1);
+    color: var(--cds-text-primary);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+}
