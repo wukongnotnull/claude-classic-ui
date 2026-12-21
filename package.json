@@ -1,0 +1,13 @@
+{
+  "name": "claude-classic-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:tokens": "node scripts/build-tokens.mjs",
+    "verify": "node scripts/verify-classic-ui.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

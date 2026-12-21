@@ -401,7 +401,7 @@
   --cds-text-primary: var(--warm-350);
   --cds-text-secondary: var(--warm-500);
 }
-[data-window-active="false"] .tl {
+[data-window-active="false"] .cds-traffic-light {
   background: var(--cds-border-strong) !important;
 }
 

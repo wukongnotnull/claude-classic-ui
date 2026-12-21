@@ -146,6 +146,21 @@ export function auditContent(rel, content) {
   return { issues, warnings };
 }
 
+const PREVIEW_SCAFFOLD = /^(?:\*|html|body|\.(?:preview|gallery|spec|swatch|ramp|radius|demo)[\w-]*|\.shell-frame|\.hidden)(?![\w-])/;
+
+/** Preview pages may only carry page scaffolding; component styles belong in components.css. */
+export function previewStyleProblems(rel, html) {
+  const problems = [];
+  for (const block of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+    for (const { selector } of cssRules(block[1])) {
+      for (const sel of selector.split(",").map((s) => s.trim())) {
+        if (!PREVIEW_SCAFFOLD.test(sel)) problems.push(`${rel}: <style> defines component selector "${sel}"; move it to claude-classic-components.css`);
+      }
+    }
+  }
+  return problems;
+}
+
 function verifySelf() {
   const errors = [];
   const warnings = [];
@@ -254,6 +269,7 @@ function verifySelf() {
   const previewPath = path.join(SKILL_ROOT, "assets/preview/design-system-preview.html");
   if (fs.existsSync(previewPath)) {
     const html = fs.readFileSync(previewPath, "utf8");
+    errors.push(...previewStyleProblems("assets/preview/design-system-preview.html", html));
     for (const cssName of ["claude-classic.css", "claude-classic-prose.css", "claude-classic-components.css"]) {
       if (!html.includes(`../tokens/${cssName}`)) {
         errors.push(`Preview HTML missing link to ../tokens/${cssName}`);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { auditContent } from "../scripts/verify-classic-ui.mjs";
+import { auditContent, previewStyleProblems } from "../scripts/verify-classic-ui.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = (css, file = "app.css") => auditContent(file, css).issues.join("\n");
@@ -58,6 +58,13 @@ test("existing hard rules still hold", () => {
 
 test("css-rule checks skip script files", () => {
   assert.equal(fails("const composer = { borderRadius: 12 }; // .composer { border-radius: 12px; }", "a.ts"), "");
+});
+
+test("preview pages carry scaffolding styles only", () => {
+  const page = (css) => `<html><style>${css}</style></html>`;
+  assert.match(previewStyleProblems("p.html", page(".cds-toast { color: red; }")).join(), /cds-toast/);
+  assert.match(previewStyleProblems("p.html", page(".my-card:hover { color: red; }")).join(), /my-card/);
+  assert.deepEqual(previewStyleProblems("p.html", page("html, body { margin: 0; } .preview-bar { top: 0; } .swatch-card:hover { top: 0; }")), []);
 });
 
 test("skill self-check passes", () => {
