@@ -46,14 +46,14 @@
 }
 
 @layer components {
-  /* Needs-attention marker on sessions, as in the local app: an amber dot on the right.
-     It uses the warning status token; clay stays reserved (iron rule 2). */
+  /* Needs-attention marker on sessions, as in the local app: a clay dot on the right.
+     Approved in the 2026-12-22 clay preview rule. */
   .cds-unread-dot {
     flex: none;
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--cds-warning);
+    background: var(--cds-clay);
   }
   .cds-session-row:hover .cds-unread-dot,
   .cds-session-row[data-menu-open="true"] .cds-unread-dot {

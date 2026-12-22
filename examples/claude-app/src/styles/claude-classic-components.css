@@ -1439,13 +1439,13 @@
 [aria-checked="true"] > .cds-menu-switch,
 [aria-checked="true"] .cds-menu-switch,
 .cds-menu-switch[data-checked="true"] {
-  background: var(--cds-text-primary);
+  background: var(--cds-fill-brand);
 }
 [aria-checked="true"] > .cds-menu-switch::after,
 [aria-checked="true"] .cds-menu-switch::after,
 .cds-menu-switch[data-checked="true"]::after {
   transform: translateX(12px);
-  background: var(--cds-surface-1);
+  background: var(--cds-text-on-brand);
 }
 
 /* P2: Tab groups & dockable panels (Left / Right / Top / Bottom / Side panel) */

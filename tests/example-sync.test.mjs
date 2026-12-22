@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+test("prototype token sheets stay byte-identical to the Skill sources", () => {
+  for (const name of ["claude-classic.css", "claude-classic-prose.css", "claude-classic-components.css", "tailwind.classic.v4.css"]) {
+    assert.equal(
+      read(`examples/claude-app/src/styles/${name}`),
+      read(`assets/tokens/${name}`),
+      `${name} drifted from assets/tokens`
+    );
+  }
+});
+
+test("prototype unread dot uses the approved clay token", () => {
+  const css = read("examples/claude-app/src/index.css");
+  const block = css.match(/\.cds-unread-dot\s*\{[\s\S]*?\}/)?.[0] ?? "";
+  assert.match(block, /background:\s*var\(--cds-clay\)/);
+  assert.doesNotMatch(block, /--cds-warning/);
+});
