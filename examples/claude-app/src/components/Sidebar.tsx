@@ -444,12 +444,7 @@ export function Sidebar({
                 onBlur={commitRename}
               />
             ) : (
-              <span
-                className="truncate text-[13px] text-ink-primary font-medium"
-                data-unread={s.unread ? "true" : undefined}
-              >
-                {s.title}
-              </span>
+              <span className="truncate text-[13px] text-ink-primary font-medium">{s.title}</span>
             )}
             {hasNested && <Icon name="caret-right" size={11} className="shrink-0 text-ink-muted" />}
             {s.prBadge && (
@@ -465,6 +460,7 @@ export function Sidebar({
             <span className="truncate text-[12px] text-ink-muted">{s.summary}</span>
           )}
         </div>
+        {s.unread && <span className="cds-unread-dot mt-1.5" data-unread="true" role="img" aria-label="Unread" />}
         <button
           type="button"
           className="cds-session-more mt-0.5"
@@ -883,9 +879,8 @@ export function Sidebar({
                               />
                             ) : (
                               <>
-                                <span className="cds-session-title" data-unread={s.unread ? "true" : undefined}>
-                                  {s.title}
-                                </span>
+                                <span className="cds-session-title">{s.title}</span>
+                                {s.unread && <span className="cds-unread-dot" data-unread="true" role="img" aria-label="Unread" />}
                                 <button
                                   type="button"
                                   className="cds-session-more"
@@ -1039,6 +1034,7 @@ export function Sidebar({
                                   className="shrink-0"
                                 />
                               </button>
+                              {isCollapsed && list.some((x) => x.unread) && <span className="cds-unread-dot" data-unread="true" role="img" aria-label="Unread" />}
                               {groupAndSortButton()}
                               <button
                                 type="button"

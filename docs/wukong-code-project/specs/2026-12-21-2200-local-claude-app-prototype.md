@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (38 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (39 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -177,3 +177,10 @@ From a user screenshot of the local app.
 - `View all` in the Code `Group and sort` menu opens a `Sessions` page, not the search palette: title `Sessions`, a `Find missing sessions` action on the right, `Active` / `Archived` tabs, search, `New session`, and rows with the session title, its folder and its date. It has no `Select` button.
 - List pages (`Projects`, `Artifacts`, `Scheduled tasks`, `Plugins`, `Recents`, `Sessions`) are capped at 1000px and centred; the screenshot shows 1000px of content in a 1236px pane.
 - `Group and sort` opens beside the sidebar, level with its folder row.
+
+### Addendum 2026-12-22 — unread dot
+
+Approved by the user. The local app marks sessions that need attention with an orange dot on the right of the row (before the folder name on the `Sessions` page, and on a collapsed folder that contains one).
+
+- The dot uses the existing `--cds-warning` status token. Clay is not used: iron rule 2 reserves it and names badges and system emphasis as neutral-ink cases, while status colours are separate tokens. No new colour value is introduced, so the dot is amber-brown in light mode rather than the local app's brighter orange.
+- It hides while the row is hovered, where the `…` button takes its place.

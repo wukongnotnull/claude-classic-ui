@@ -180,8 +180,9 @@ export function RecentsView({
                     </td>
                   )}
                   <td className="py-3 text-[14px] truncate">
-                    <span data-unread={s.unread ? "true" : undefined}>{s.title}</span>
+                    {s.title}
                   </td>
+                  <td className="w-px py-3 pl-3">{s.unread && <span className="cds-unread-dot" data-unread="true" role="img" aria-label="Unread" />}</td>
                   {metaOf && (
                     <td className="w-px py-3 pl-3 text-[12.5px] text-ink-secondary text-right whitespace-nowrap">
                       {metaOf(s)}

@@ -730,6 +730,32 @@ check("Code: View all opens the Sessions page", async (page) => {
   await main.getByRole("textbox", { name: "Prompt" }).waitFor({ timeout: 2000 });
 });
 
+check("Unread dot is amber and sits on the right", async (page) => {
+  const dotInfo = (scope) =>
+    scope.locator('[data-unread="true"]').first().evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.background = "var(--cds-warning)";
+      document.body.append(probe);
+      const warning = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return { color: getComputedStyle(el).backgroundColor, warning, x: el.getBoundingClientRect().x };
+    });
+  await page.getByRole("main").getByRole("button", { name: /^More options for/ }).click();
+  await page.keyboard.press("u");
+  const row = page.locator("aside .cds-session-row", { hasText: "Warm parchment system overview" }).last();
+  let dot = await dotInfo(row);
+  expect(dot.color === dot.warning, `sidebar dot colour ${dot.color}, expected ${dot.warning}`);
+  const title = await box(row.locator(".cds-session-title"));
+  expect(dot.x >= title.x + title.width - 1, "sidebar dot should sit to the right of the title");
+
+  await page.getByRole("button", { name: "View all", exact: true }).click();
+  const tr = page.getByRole("main").getByRole("row", { name: /Warm parchment system overview/ });
+  dot = await dotInfo(tr);
+  expect(dot.color === dot.warning, "Recents dot colour");
+  const cell = await box(tr.getByText("Warm parchment system overview"));
+  expect(dot.x > cell.x + cell.width, "Recents dot should sit to the right of the title");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

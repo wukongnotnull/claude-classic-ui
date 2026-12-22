@@ -46,16 +46,18 @@
 }
 
 @layer components {
-  /* Unread marker for sessions (dot before the title). */
-  [data-unread="true"]::before {
-    content: "";
-    display: inline-block;
+  /* Needs-attention marker on sessions, as in the local app: an amber dot on the right.
+     It uses the warning status token; clay stays reserved (iron rule 2). */
+  .cds-unread-dot {
+    flex: none;
     width: 6px;
     height: 6px;
-    margin-right: 6px;
     border-radius: 50%;
-    background: var(--cds-text-primary);
-    vertical-align: middle;
+    background: var(--cds-warning);
+  }
+  .cds-session-row:hover .cds-unread-dot,
+  .cds-session-row[data-menu-open="true"] .cds-unread-dot {
+    display: none;
   }
   .cds-popover-item:disabled {
     opacity: 0.45;
