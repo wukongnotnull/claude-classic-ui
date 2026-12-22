@@ -129,6 +129,18 @@ Reported by the user (tabs could not be right-clicked). Both menus were read fro
 - Tool tab: `Close tab`, `Close other tabs`, `Close all tabs` | `Refresh` | `Reorder ›`, `Move to ›` (Left, Right, Top, Bottom), `Move to new window`. The "other / all" and `Reorder` entries are shown only when several tabs are open (observed with two tabs; the single-tab file menu had none of them).
 - File tab: `Close tab`, `Keep open` | `Attach as context`, `Copy ›` (Absolute path, Relative path, Filename, File contents) | `Open in ›` (apps | Default app), `Show in Finder`, `Show in file tree` | `Find in file ⌘F`, `Reload file` | `Move to ›`, `Move to new window`.
 - Opening a file turns the `Files` tab into a file tab: italic title until `Keep open`, a toolbar with the path, `Preview` / `Code` view switch, `Copy file contents` and `Show file tree`.
-- `Move to` docks the whole side panel on that edge of the main area. In the local app it moves a single tab into a split; the prototype has one tab group.
+- `Move to`: superseded by the split addendum below.
 
 Inferred: the `Reorder` submenu (Move left / Move right) and which tool tabs offer `Refresh`. Editor apps under `Open in` are machine-specific and omitted. The prototype keeps a single file tab; opening another file replaces it.
+
+### Addendum 2026-12-22 — `Move to` as single-tab splits
+
+Requested by the user. Observed in the local app by moving a Changes tab to each place and closing it afterwards.
+
+- There are five places with their own tab group (tabs, `New tab`, `Expand`): the side panel plus four docks. `Left` sits between the sidebar and the chat; `Right` sits to the right of the side panel; `Top` and `Bottom` span the chat and the side panel.
+- `Move to` lists the other docks, plus `Side panel` when the tab is in a dock. From the side panel, `Right` is offered only when the group has more than one tab.
+- A dock exists only while it has tabs. The side panel stays (showing the launcher when empty).
+- The hide button sits in the group at the window's top-right corner: `Top`, else `Right`, else the side panel.
+- A tool is open in one place at a time; opening it elsewhere moves it. Tab contents survive moves.
+
+Prototype-only: every dock can be resized by its inner edge (the local app's dock splitters were not exercised), `Expand` fills the main area with that group, hiding the side panel hides the docks too, and the Activity panel is hidden while two groups sit beside the chat because there is no room for it.

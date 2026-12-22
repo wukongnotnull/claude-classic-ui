@@ -14,7 +14,7 @@ import { RecentsView } from "./components/RecentsView";
 import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
-import { SidePanel, type SidePanelDock, type SidePanelKind } from "./components/SidePanel";
+import { useSidePanels, type SidePanelKind } from "./components/SidePanel";
 import { Sidebar } from "./components/Sidebar";
 import { buildProjectMenu, buildSessionMenu, type SessionMenuContext } from "./utils/sessionMenu";
 import {
@@ -99,12 +99,12 @@ export default function App() {
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const [activityPanelOpen, setActivityPanelOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
-  const [sidePanelExpanded, setSidePanelExpanded] = useState(false);
-  const [sidePanelDock, setSidePanelDock] = useState<SidePanelDock>("Right");
-  const [sidePanelRequest, setSidePanelRequest] = useState<{ kind: SidePanelKind; nonce: number } | null>(null);
+  // The panels hook is created further down (it needs the active folder); shortcuts and
+  // the Activity panel reach it through this ref.
+  const openPanelTabRef = useRef<(kind: SidePanelKind) => void>(() => {});
   const openSidePanelTab = useCallback((kind: SidePanelKind) => {
     setSidePanelOpen(true);
-    setSidePanelRequest({ kind, nonce: Date.now() });
+    openPanelTabRef.current(kind);
   }, []);
   const [savedEnvs, setSavedEnvs] = useState<Record<string, boolean>>({});
 
@@ -770,7 +770,16 @@ export default function App() {
     (route.mode === "claude" && route.view === "chat") ||
     (route.mode === "code" && route.view === "session");
 
-  const sidePanelShown = isSessionView && sidePanelOpen;
+  const panels = useSidePanels({
+    visible: isSessionView && sidePanelOpen,
+    folderName: activeFolder?.name ?? "workspace",
+    branch: activeSession?.branch ?? activeFolder?.branch ?? "main",
+    onHide: () => setSidePanelOpen(false),
+    onNotice: showToast,
+  });
+  openPanelTabRef.current = panels.open;
+  // With two tab groups beside the chat there is no room left for the Activity panel.
+  const activityPanelShown = isSessionView && activityPanelOpen && panels.columns < 2;
 
   const isWelcomeView =
     (route.mode === "claude" && route.view === "new") ||
@@ -838,16 +847,19 @@ export default function App() {
       />
 
       {/* Primary pane */}
-      <main
-        className="flex-1 min-w-0 flex bg-surface-1 overflow-hidden"
-        style={{ flexDirection: sidePanelDock === "Top" || sidePanelDock === "Bottom" ? "column" : "row" }}
-      >
+      <main className="flex-1 min-w-0 flex flex-col bg-surface-1 overflow-hidden">
+        {panels.zone("Top")}
+        <div
+          className="flex-1 min-h-0"
+          style={{ display: panels.expanded === "Top" || panels.expanded === "Bottom" ? "none" : "flex" }}
+        >
+        {panels.zone("Left")}
         <div
           className="flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
           style={{
-            display: sidePanelShown && sidePanelExpanded ? "none" : "flex",
+            display: panels.expanded ? "none" : "flex",
             // Keep the chat readable when the Activity and side panels are both open.
-            minWidth: 320 + (isSessionView && activityPanelOpen ? 290 : 0),
+            minWidth: 320 + (activityPanelShown ? 290 : 0),
           }}
         >
         {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
@@ -1243,7 +1255,7 @@ export default function App() {
           </div>
 
           {/* Right Activity panel (shown in Code mode by default, toggleable in any session) */}
-          {isSessionView && activityPanelOpen && (
+          {activityPanelShown && (
             <ActivityPanel
               mode={mode}
               session={activeSession ?? undefined}
@@ -1267,23 +1279,10 @@ export default function App() {
         </div>
         </div>
 
-        {isSessionView && (
-          <SidePanel
-            hidden={!sidePanelOpen}
-            request={sidePanelRequest}
-            folderName={activeFolder?.name ?? "workspace"}
-            branch={activeSession?.branch ?? activeFolder?.branch ?? "main"}
-            expanded={sidePanelExpanded}
-            dock={sidePanelDock}
-            onDockChange={setSidePanelDock}
-            onToggleExpanded={() => setSidePanelExpanded((v) => !v)}
-            onHide={() => {
-              setSidePanelOpen(false);
-              setSidePanelExpanded(false);
-            }}
-            onNotice={showToast}
-          />
-        )}
+        {panels.zone("Side panel")}
+        {panels.zone("Right")}
+        </div>
+        {panels.zone("Bottom")}
       </main>
 
       {/* Modals */}

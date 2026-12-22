@@ -1,27 +1,38 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon, type IconName } from "./Icons";
 import { MenuTrigger, NestedMenu, type MenuNode } from "./NestedMenu";
 
-interface SidePanelProps {
-  /** Kept mounted while hidden so open tabs survive hiding the panel. */
-  hidden: boolean;
-  /** Opens a tab from outside the panel (shortcuts, Activity panel). */
-  request: { kind: SidePanelKind; nonce: number } | null;
+interface SidePanelsOptions {
+  /** False hides every group; their tabs and contents are kept. */
+  visible: boolean;
   folderName: string;
   branch: string;
-  expanded: boolean;
-  /** Edge of the main area the panel is docked to ("Move to" in the tab menu). */
-  dock: SidePanelDock;
-  onDockChange: (dock: SidePanelDock) => void;
-  onToggleExpanded: () => void;
   onHide: () => void;
   onNotice: (message: string) => void;
 }
 
 // Side panel from local Claude 19.39161.4: a launcher when no tab is open, then one tab
-// per tool. File names, tasks and diff numbers are demo data.
-export const SIDE_PANEL_DOCKS = ["Left", "Right", "Top", "Bottom"] as const;
-export type SidePanelDock = (typeof SIDE_PANEL_DOCKS)[number];
+// per tool. "Move to" in a tab's menu moves that tab into a dock around the chat (Left,
+// Right, Top, Bottom) or back to the side panel; each place has its own tab group.
+// File names, tasks and diff numbers are demo data.
+export const SIDE_PANEL_ZONES = ["Left", "Right", "Top", "Bottom", "Side panel"] as const;
+export type SidePanelZone = (typeof SIDE_PANEL_ZONES)[number];
+type Zone = SidePanelZone;
+interface ZoneState {
+  tabs: SidePanelKind[];
+  active: SidePanelKind | null;
+}
+const EMPTY_ZONES: Record<Zone, ZoneState> = {
+  Left: { tabs: [], active: null },
+  Right: { tabs: [], active: null },
+  Top: { tabs: [], active: null },
+  Bottom: { tabs: [], active: null },
+  "Side panel": { tabs: [], active: null },
+};
+const withoutTab = (state: ZoneState, kind: SidePanelKind): ZoneState => {
+  const tabs = state.tabs.filter((t) => t !== kind);
+  return { tabs, active: state.active === kind ? (tabs[tabs.length - 1] ?? null) : state.active };
+};
 
 export const SIDE_PANEL_KINDS = ["Changes", "Browser", "Files", "Terminal", "Side chat", "Background tasks"] as const;
 export type SidePanelKind = (typeof SIDE_PANEL_KINDS)[number];
@@ -80,26 +91,15 @@ function EmptyState({ icon, title, hint, children }: { icon: IconName; title: st
   );
 }
 
-export function SidePanel({
-  hidden,
-  request,
-  folderName,
-  branch,
-  expanded,
-  dock,
-  onDockChange,
-  onToggleExpanded,
-  onHide,
-  onNotice,
-}: SidePanelProps) {
-  const asideRef = useRef<HTMLElement | null>(null);
-  const [tabMenu, setTabMenu] = useState<{ kind: Kind; x: number; y: number } | null>(null);
+export function useSidePanels({ visible, folderName, branch, onHide, onNotice }: SidePanelsOptions) {
+  const zoneRefs = useRef<Partial<Record<Zone, HTMLElement | null>>>({});
+  const [zones, setZones] = useState(EMPTY_ZONES);
+  const [expandedZone, setExpandedZone] = useState<Zone | null>(null);
+  const [sizes, setSizes] = useState<Partial<Record<Zone, number>>>({});
+  const [tabMenu, setTabMenu] = useState<{ zone: Zone; kind: Kind; x: number; y: number } | null>(null);
   const [fileKept, setFileKept] = useState(false);
   const [fileView, setFileView] = useState<"Preview" | "Code">("Preview");
   const [showTree, setShowTree] = useState(true);
-  const [width, setWidth] = useState<number | null>(null);
-  const [tabs, setTabs] = useState<Kind[]>([]);
-  const [active, setActive] = useState<Kind | null>(null);
   const [scope, setScope] = useState("working tree");
   const [showFiles, setShowFiles] = useState(true);
   const [openFiles, setOpenFiles] = useState<string[]>([]);
@@ -120,22 +120,6 @@ export function SidePanel({
   const [tasks, setTasks] = useState(FINISHED_TASKS);
 
   const notInPrototype = (what: string) => () => onNotice(`${what} is not part of this prototype`);
-  const open = (kind: Kind) => {
-    setTabs((prev) => (prev.includes(kind) ? prev : [...prev, kind]));
-    setActive(kind);
-  };
-  const close = (kind: Kind) => {
-    if (kind === "Files") setPreviewFile(null);
-    const next = tabs.filter((t) => t !== kind);
-    setTabs(next);
-    if (active === kind) setActive(next[next.length - 1] ?? null);
-  };
-  useEffect(() => {
-    if (request) open(request.kind);
-    // Only a new request opens a tab.
-  }, [request]);
-
-  const horizontal = dock === "Left" || dock === "Right";
   const fileName = previewFile?.split("/").pop() ?? null;
   const fileDir = previewFile?.includes("/") ? previewFile.slice(0, previewFile.lastIndexOf("/")) : "";
   const tabLabel = (kind: Kind) => (kind === "Files" && fileName ? fileName : kind);
@@ -145,38 +129,64 @@ export function SidePanel({
     navigator.clipboard?.writeText(text).catch(() => {});
     onNotice(message);
   };
+  const prompt = `alex@Mac ${folderName} %`;
+
+  /** Opens `kind` in `zone`, moving it there if it is open somewhere else. */
+  const openIn = (zone: Zone, kind: Kind) =>
+    setZones((prev) => {
+      const next = { ...prev };
+      for (const z of SIDE_PANEL_ZONES) {
+        if (z !== zone && prev[z].tabs.includes(kind)) next[z] = withoutTab(prev[z], kind);
+      }
+      const tabs = prev[zone].tabs.includes(kind) ? prev[zone].tabs : [...prev[zone].tabs, kind];
+      next[zone] = { tabs, active: kind };
+      return next;
+    });
+  /** Focuses `kind` where it is already open, otherwise opens it in the side panel. */
+  const open = (kind: Kind) =>
+    openIn(SIDE_PANEL_ZONES.find((z) => zones[z].tabs.includes(kind)) ?? "Side panel", kind);
+  const closeIn = (zone: Zone, kind: Kind) => {
+    if (kind === "Files") setPreviewFile(null);
+    setZones((prev) => ({ ...prev, [zone]: withoutTab(prev[zone], kind) }));
+  };
+
+  const expanded =
+    visible && expandedZone && (expandedZone === "Side panel" || zones[expandedZone].tabs.length > 0)
+      ? expandedZone
+      : null;
+  // The group in the window's top-right corner carries the hide button.
+  const cornerZone: Zone = zones.Top.tabs.length ? "Top" : zones.Right.tabs.length ? "Right" : "Side panel";
 
   // Tab context menus as read from the local app (tool tab vs. file tab).
-  const tabMenuItems = (kind: Kind): MenuNode[] => {
+  const tabMenuItems = (zone: Zone, kind: Kind): MenuNode[] => {
+    const { tabs } = zones[zone];
     const index = tabs.indexOf(kind);
     const several = tabs.length > 1;
     const isFile = kind === "Files" && Boolean(previewFile);
     const move = (delta: number) => () =>
-      setTabs((prev) => {
-        const next = [...prev];
+      setZones((prev) => {
+        const next = [...prev[zone].tabs];
         [next[index], next[index + delta]] = [next[index + delta], next[index]];
-        return next;
+        return { ...prev, [zone]: { ...prev[zone], tabs: next } };
       });
+    // Moving the side panel's only tab to the Right dock is not offered in the local app.
+    const targets = SIDE_PANEL_ZONES.filter(
+      (z) => z !== zone && !(zone === "Side panel" && !several && z === "Right")
+    );
     return [
-      { id: "close", label: "Close tab", onSelect: () => close(kind) },
+      { id: "close", label: "Close tab", onSelect: () => closeIn(zone, kind) },
       ...(isFile && !fileKept ? [{ id: "keep", label: "Keep open", onSelect: () => setFileKept(true) } as MenuNode] : []),
       ...(several
         ? ([
             {
               id: "close-others",
               label: "Close other tabs",
-              onSelect: () => {
-                setTabs([kind]);
-                setActive(kind);
-              },
+              onSelect: () => setZones((prev) => ({ ...prev, [zone]: { tabs: [kind], active: kind } })),
             },
             {
               id: "close-all",
               label: "Close all tabs",
-              onSelect: () => {
-                setTabs([]);
-                setActive(null);
-              },
+              onSelect: () => setZones((prev) => ({ ...prev, [zone]: { tabs: [], active: null } })),
             },
           ] as MenuNode[])
         : []),
@@ -223,66 +233,90 @@ export function SidePanel({
       {
         id: "move-to",
         label: "Move to",
-        children: SIDE_PANEL_DOCKS.map<MenuNode>((d) => ({
-          id: d,
-          label: d,
-          checked: d === dock ? true : undefined,
-          onSelect: () => onDockChange(d),
-        })),
+        children: targets.map<MenuNode>((z) => ({ id: z, label: z, onSelect: () => openIn(z, kind) })),
       },
       { id: "new-window", label: "Move to new window", onSelect: notInPrototype("Separate windows") },
     ];
   };
 
-  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const rect = asideRef.current?.getBoundingClientRect();
-    const onMove = (ev: PointerEvent) =>
-      setWidth(
-        Math.max(
-          320,
-          Math.min(
-            dock === "Left" ? ev.clientX - (rect?.left ?? 0) : window.innerWidth - ev.clientX,
-            window.innerWidth - 640
-          )
-        )
-      );
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
+  const renderZone = (zone: Zone) => {
+    const { tabs, active } = zones[zone];
+    const isSide = zone === "Side panel";
+    if (!visible || (!isSide && tabs.length === 0) || (expanded && expanded !== zone)) return null;
+    const horizontal = zone !== "Top" && zone !== "Bottom";
+    const size = sizes[zone];
+    const isExpanded = expanded === zone;
+    const setActive = (kind: Kind) => setZones((prev) => ({ ...prev, [zone]: { ...prev[zone], active: kind } }));
+    const launcherItems = (): MenuNode[] =>
+      KINDS.flatMap<MenuNode>((kind) => [
+        ...(kind === "Side chat" ? [SEP] : []),
+        {
+          id: kind,
+          label: kind,
+          icon: KIND_META[kind].icon,
+          hint: KIND_META[kind].shortcut,
+          onSelect: () => openIn(zone, kind),
+        },
+      ]);
+    const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const rect = zoneRefs.current[zone]?.getBoundingClientRect();
+      if (!rect) return;
+      const onMove = (ev: PointerEvent) => {
+        const raw =
+          zone === "Left"
+            ? ev.clientX - rect.left
+            : zone === "Top"
+              ? ev.clientY - rect.top
+              : zone === "Bottom"
+                ? rect.bottom - ev.clientY
+                : rect.right - ev.clientX;
+        const max = horizontal ? window.innerWidth - 640 : window.innerHeight - 220;
+        setSizes((prev) => ({ ...prev, [zone]: Math.max(horizontal ? 280 : 160, Math.min(raw, max)) }));
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
     };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-
-  const launcherItems = (): MenuNode[] =>
-    KINDS.flatMap<MenuNode>((kind) => [
-      ...(kind === "Side chat" ? [SEP] : []),
-      { id: kind, label: kind, icon: KIND_META[kind].icon, hint: KIND_META[kind].shortcut, onSelect: () => open(kind) },
-    ]);
-  const prompt = `alex@Mac ${folderName} %`;
 
   return (
     <aside
-      ref={asideRef}
-      aria-label="Side panel"
-      className={`relative bg-surface-1 flex-col min-w-0 min-h-0 border-border-token ${
-        { Right: "border-l", Left: "border-r", Top: "border-b", Bottom: "border-t" }[dock]
+      key={zone}
+      ref={(el) => {
+        zoneRefs.current[zone] = el;
+      }}
+      aria-label={isSide ? "Side panel" : `${zone} dock`}
+      className={`relative bg-surface-1 flex flex-col min-w-0 min-h-0 border-border-token ${
+        { Left: "border-r", Right: "border-l", "Side panel": "border-l", Top: "border-b", Bottom: "border-t" }[zone]
       }`}
       style={{
-        display: hidden ? "none" : "flex",
-        order: dock === "Left" || dock === "Top" ? -1 : undefined,
-        flex: expanded ? "1 1 100%" : !horizontal ? "0 1 50%" : width ? `0 1 ${width}px` : "0 1 66%",
+        minWidth: horizontal && !isExpanded ? 200 : undefined,
+        flex: isExpanded
+          ? "1 1 100%"
+          : size
+            ? `0 1 ${size}px`
+            : isSide
+              ? "0 1 66%"
+              : horizontal
+                ? "0 1 34%"
+                : "0 1 45%",
       }}
     >
-      {!expanded && horizontal && (
+      {!isExpanded && (
         <div
           role="separator"
-          aria-orientation="vertical"
-          aria-label={`Resize Chat and ${active ? tabLabel(active) : "side panel"}`}
-          className={`absolute top-0 bottom-0 w-2 cursor-col-resize z-10 ${dock === "Left" ? "-right-1" : "-left-1"}`}
+          aria-orientation={horizontal ? "vertical" : "horizontal"}
+          aria-label={
+            isSide ? `Resize Chat and ${active ? tabLabel(active) : "side panel"}` : `Resize ${zone} dock`
+          }
+          className={`absolute z-10 ${
+            horizontal ? "top-0 bottom-0 w-2 cursor-col-resize" : "left-0 right-0 h-2 cursor-row-resize"
+          } ${{ Left: "-right-1", Right: "-left-1", "Side panel": "-left-1", Top: "-bottom-1", Bottom: "-top-1" }[zone]}`}
           onPointerDown={startResize}
-          onDoubleClick={() => setWidth(null)}
+          onDoubleClick={() => setSizes((prev) => ({ ...prev, [zone]: undefined }))}
         />
       )}
       <div
@@ -298,7 +332,7 @@ export function SidePanel({
                 key={kind}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setTabMenu({ kind, x: e.clientX, y: e.clientY });
+                  setTabMenu({ zone, kind, x: e.clientX, y: e.clientY });
                 }}
                 className={`inline-flex items-center gap-0.5 min-w-0 rounded-lg border pl-2 pr-0.5 h-7 text-[13px] ${
                   active === kind
@@ -323,7 +357,7 @@ export function SidePanel({
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
                   aria-label={`Close tab ${tabName(kind)}`}
-                  onClick={() => close(kind)}
+                  onClick={() => closeIn(zone, kind)}
                 >
                   <Icon name="x" size={12} />
                 </button>
@@ -357,15 +391,17 @@ export function SidePanel({
             type="button"
             className={ICON_BTN}
             aria-label="Expand"
-            title={expanded ? "Restore" : "Expand"}
-            aria-pressed={expanded}
-            onClick={onToggleExpanded}
+            title={isExpanded ? "Restore" : "Expand"}
+            aria-pressed={isExpanded}
+            onClick={() => setExpandedZone(isExpanded ? null : zone)}
           >
-            <Icon name={expanded ? "arrows-in-simple" : "arrows-out-simple"} size={15} />
+            <Icon name={isExpanded ? "arrows-in-simple" : "arrows-out-simple"} size={15} />
           </button>
-          <button type="button" className={ICON_BTN} aria-label="Side panel" title="Hide side panel" aria-pressed onClick={onHide}>
-            <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
-          </button>
+          {zone === cornerZone && (
+            <button type="button" className={ICON_BTN} aria-label="Side panel" title="Hide side panel" aria-pressed onClick={onHide}>
+              <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -378,7 +414,7 @@ export function SidePanel({
                 type="button"
                 className="cds-session-row w-full border-0 text-left text-ink-primary"
                 style={{ height: 38 }}
-                onClick={() => open(kind)}
+                onClick={() => openIn(zone, kind)}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon name={KIND_META[kind].icon} size={16} className="shrink-0" />
@@ -815,10 +851,10 @@ export function SidePanel({
         </div>
       )}
 
-      {tabMenu && (
+      {tabMenu && tabMenu.zone === zone && (
         <NestedMenu
           label={`Tab options for ${tabLabel(tabMenu.kind)}`}
-          items={tabMenuItems(tabMenu.kind)}
+          items={tabMenuItems(zone, tabMenu.kind)}
           anchor={{ left: tabMenu.x, top: tabMenu.y, right: tabMenu.x, bottom: tabMenu.y }}
           placement="point"
           minWidth={200}
@@ -827,4 +863,12 @@ export function SidePanel({
       )}
     </aside>
   );
+  };
+
+  /** Visible groups that sit beside the chat; the caller uses it to make room. */
+  const columns = visible
+    ? (["Left", "Right", "Side panel"] as const).filter((z) => z === "Side panel" || zones[z].tabs.length > 0).length
+    : 0;
+
+  return { zone: renderZone, open, expanded, columns };
 }

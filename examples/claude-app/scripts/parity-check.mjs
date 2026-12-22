@@ -609,12 +609,41 @@ check("Side panel: tab context menus", async (page) => {
   await panel.getByRole("tab", { name: "README.md", exact: true }).click({ button: "right" });
   await rootItem(page, "Close other tabs").click();
   expect((await panel.getByRole("tab").count()) === 1, "Close other tabs left more than one tab");
-  await panel.getByRole("tab").click({ button: "right" });
-  await rootItem(page, /^Move to$/).hover();
-  await page.getByRole("menu", { name: "Move to" }).getByRole("menuitem", { name: "Left" }).click();
-  const side = await box(panel);
-  const chat = await box(page.getByRole("textbox", { name: "Prompt" }));
-  expect(side.x < chat.x, "Move to Left did not dock the panel on the left of the chat");
+  // "Move to" moves this one tab into a dock; the side panel keeps its own tab group.
+  const moveTo = async (scope, target) => {
+    await scope.getByRole("tab", { name: "README.md", exact: true }).click({ button: "right" });
+    await rootItem(page, /^Move to$/).hover();
+    const items = await subItems(page, "Move to");
+    await page.getByRole("menu", { name: "Move to" }).getByRole("menuitem", { name: target, exact: true }).click();
+    return items;
+  };
+  const chatBox = () => box(page.getByRole("textbox", { name: "Prompt" }));
+  expectList(await moveTo(panel, "Left"), ["Left", "Top", "Bottom"], "Move to from a single-tab side panel");
+  const left = page.getByRole("complementary", { name: "Left dock" });
+  expect((await box(left)).x < (await chatBox()).x, "Left dock is not left of the chat");
+  await panel.getByRole("group", { name: "Open in side panel" }).waitFor();
+  expect((await left.getByRole("button", { name: "Side panel", exact: true }).count()) === 0, "hide button belongs to the corner group");
+
+  expectList(await moveTo(left, "Bottom"), ["Right", "Top", "Bottom", "Side panel"], "Move to from the Left dock");
+  const bottom = page.getByRole("complementary", { name: "Bottom dock" });
+  const bottomBox = await box(bottom);
+  expect(bottomBox.y > (await chatBox()).y, "Bottom dock is not below the chat");
+  expect(bottomBox.width > (await box(panel)).width + 300, "Bottom dock should span under the chat and the side panel");
+  expect((await left.count()) === 0, "empty Left dock should disappear");
+
+  await moveTo(bottom, "Top");
+  const top = page.getByRole("complementary", { name: "Top dock" });
+  await top.getByRole("button", { name: "Side panel", exact: true }).waitFor();
+  expect((await panel.getByRole("button", { name: "Side panel", exact: true }).count()) === 0, "hide button should move to the Top dock");
+
+  await moveTo(top, "Right");
+  const right = page.getByRole("complementary", { name: "Right dock" });
+  expect((await box(right)).x > (await box(panel)).x, "Right dock is not right of the side panel");
+
+  await page.keyboard.press("Meta+j");
+  await panel.getByRole("tab", { name: "Terminal" }).waitFor();
+  await moveTo(right, "Side panel");
+  expect((await panel.getByRole("tab").count()) === 2 && (await right.count()) === 0, "tab did not return to the side panel");
 });
 
 const browser = await chromium.launch();
