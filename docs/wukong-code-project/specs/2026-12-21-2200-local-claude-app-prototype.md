@@ -211,3 +211,14 @@ Requested by the user with two local-app screenshots ("参考本机claude，实�
 - The most recently opened or clicked column is focused. Unfocused columns are visibly dimmed but remain readable. A normal click on a sidebar session replaces the session in the focused column; Option-click still adds a column.
 - A column close control removes that column. When one column remains, the prototype returns to the normal single-session view. `Cmd+Ctrl+W` exits split view with the focused session as the single session.
 - Prototype non-goals for this pass: dragging columns to reorder, resize, or stack them; new-window opening; Claude-initiated split opening; persisting layouts across relaunch.
+
+### Addendum 2026-12-22 — Split pane session tools
+
+Requested by the user with close-up screenshots of the local app ("看看还缺什么，每个会话右上角", issue #11). Runtime inspection of local Claude 19.39161.4 shows that every split session column carries the same session-tool cluster, not only a close button.
+
+- The left title cluster is a compact pill containing the session title, that session's `More options` menu, and `Close split view`.
+- The right side of every column has, in order, `Activity panel`, `Expand split view`, and `Side panel`.
+- `Activity panel` is scoped to the column's session. In narrow split columns it appears as the prototype's floating Activity panel inside that column rather than using the global single-session rail.
+- `Expand split view` hides the other columns and lets the selected column use the full width. While expanded, the control becomes `Show N hidden` when the width allows it (or `Show all split views` as its accessible name); activating it restores every column. Hidden columns remain part of split view rather than being closed.
+- `Side panel` opens the existing side panel for the column that was clicked; clicking the column first gives it focus, so the panel follows that session.
+- `More options` in a split column reuses the existing session menu. Split-layout reordering/stacking commands in the local menu remain a non-goal for this pass, as do drag resizing/reordering and persistence.

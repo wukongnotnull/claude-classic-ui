@@ -887,6 +887,73 @@ check("Split view: composers write to their own session", async (page) => {
   expect((await second.innerText()).includes("no changes were written to disk"), "second pane response did not finish independently");
 });
 
+check("Split view: panes expose local session tool clusters", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  const expectations = [
+    ["Quick workspace check", 0],
+    ["Token build pipeline cleanup", 1],
+  ];
+  for (const [title, index] of expectations) {
+    const pane = panes.nth(index);
+    const cluster = pane.locator("[data-split-title-cluster]");
+    await cluster.waitFor();
+    await cluster.getByRole("heading", { name: title }).waitFor();
+    await cluster.getByRole("button", { name: `More options for ${title}` }).waitFor();
+    await cluster.getByRole("button", { name: "Close split view" }).waitFor();
+    const activity = pane.getByRole("button", { name: "Activity panel" });
+    const expand = pane.getByRole("button", { name: "Expand split view" });
+    const side = pane.getByRole("button", { name: "Side panel", exact: true });
+    await activity.waitFor();
+    await expand.waitFor();
+    await side.waitFor();
+    const [a, e, s] = await Promise.all([box(activity), box(expand), box(side)]);
+    expect(a.x < e.x && e.x < s.x, `tool order in ${title}: Activity, Expand, Side panel`);
+    expect(Math.abs(a.y - e.y) <= 2 && Math.abs(e.y - s.y) <= 2, `tool buttons should share the header row in ${title}`);
+  }
+});
+
+check("Split view: expand hides and restores columns", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  const visiblePanes = page.locator("[data-split-session-pane]:visible");
+  expect((await visiblePanes.count()) === 2, "both panes should start visible");
+
+  await panes.nth(1).getByRole("button", { name: "Activity panel" }).click();
+  await panes.nth(1).getByRole("complementary", { name: "Activity panel" }).waitFor();
+  await panes.nth(1).getByRole("button", { name: "Expand split view" }).click();
+  expect((await visiblePanes.count()) === 1, "expanded pane should hide the other column");
+  await visiblePanes.first().getByRole("heading", { name: "Token build pipeline cleanup" }).waitFor();
+  expect((await visiblePanes.first().getByRole("complementary", { name: "Activity panel" }).count()) === 1, "Activity panel should stay with the expanded pane");
+  const restore = visiblePanes.first().getByRole("button", { name: "Show 1 hidden" });
+  await restore.waitFor();
+  expect((await panes.count()) === 2, "hidden column should remain part of split view");
+
+  await restore.click();
+  expect((await visiblePanes.count()) === 2, "restore control should show every column again");
+  expect((await page.getByRole("button", { name: "Expand split view" }).count()) === 2, "each restored column should offer Expand split view");
+});
+
+check("Split view: activity and side panel controls follow their pane", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  const first = panes.nth(0);
+  const second = panes.nth(1);
+
+  await second.getByRole("button", { name: "Activity panel" }).click();
+  const activity = second.getByRole("complementary", { name: "Activity panel" });
+  await activity.waitFor();
+  expect((await first.getByRole("complementary", { name: "Activity panel" }).count()) === 0, "first pane should not open the second pane's Activity panel");
+  expect((await activity.innerText()).includes("parchment-ui-kit"), "Activity panel should use the second pane session folder");
+
+  await second.getByRole("button", { name: "Activity panel" }).click();
+  expect((await second.getByRole("complementary", { name: "Activity panel" }).count()) === 0, "Activity panel toggle should close its pane panel");
+
+  await second.getByRole("button", { name: "Side panel", exact: true }).click();
+  await page.getByRole("complementary", { name: "Side panel" }).waitFor();
+  expect((await second.getAttribute("data-focused")) === "true", "opening Side panel should focus its source pane");
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");

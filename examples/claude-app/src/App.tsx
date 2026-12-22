@@ -102,6 +102,8 @@ export default function App() {
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [splitPaneIds, setSplitPaneIds] = useState<string[]>([]);
   const [focusedSplitPaneIndex, setFocusedSplitPaneIndex] = useState(0);
+  const [expandedSplitPaneIndex, setExpandedSplitPaneIndex] = useState<number | null>(null);
+  const [splitActivityOpen, setSplitActivityOpen] = useState<Record<string, boolean>>({});
   // The panels hook is created further down (it needs the active folder); shortcuts and
   // the Activity panel reach it through this ref.
   const chatColumnRef = useRef<HTMLDivElement | null>(null);
@@ -268,6 +270,19 @@ export default function App() {
     [splitPaneIds, navigate]
   );
 
+  const toggleSplitPaneExpand = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= splitPaneIds.length) return;
+      focusSplitPane(index);
+      setExpandedSplitPaneIndex((current) => (current === index ? null : index));
+    },
+    [splitPaneIds.length, focusSplitPane]
+  );
+
+  const toggleSplitPaneActivity = useCallback((sessionId: string) => {
+    setSplitActivityOpen((prev) => ({ ...prev, [sessionId]: !prev[sessionId] }));
+  }, []);
+
   const openSessionInSplit = useCallback(
     (id: string) => {
       const target = sessions.find((s) => s.id === id && s.mode === "code");
@@ -279,6 +294,7 @@ export default function App() {
         return;
       }
 
+      setExpandedSplitPaneIndex(null);
       const base = splitPaneIds.length > 1 ? [...splitPaneIds] : [currentId];
       const existingIndex = base.indexOf(id);
       if (existingIndex >= 0) {
@@ -312,6 +328,7 @@ export default function App() {
         return;
       }
 
+      setExpandedSplitPaneIndex(null);
       const existingIndex = splitPaneIds.indexOf(id);
       if (existingIndex >= 0) {
         setFocusedSplitPaneIndex(existingIndex);
@@ -336,10 +353,15 @@ export default function App() {
       if (remaining.length <= 1) {
         setSplitPaneIds([]);
         setFocusedSplitPaneIndex(0);
+        setExpandedSplitPaneIndex(null);
         if (remaining[0]) navigate({ mode: "code", view: "session", sessionId: remaining[0] });
         return;
       }
 
+      setExpandedSplitPaneIndex((current) => {
+        if (current === null || current === index) return null;
+        return index < current ? current - 1 : current;
+      });
       let nextFocus = focusedSplitPaneIndex;
       if (index < focusedSplitPaneIndex) nextFocus -= 1;
       if (index === focusedSplitPaneIndex) nextFocus = Math.min(index, remaining.length - 1);
@@ -357,6 +379,7 @@ export default function App() {
     const id = splitPaneIds[index] ?? splitPaneIds[0];
     setSplitPaneIds([]);
     setFocusedSplitPaneIndex(0);
+    setExpandedSplitPaneIndex(null);
     if (id) navigate({ mode: "code", view: "session", sessionId: id });
   }, [splitPaneIds, focusedSplitPaneIndex, navigate]);
 
@@ -409,11 +432,15 @@ export default function App() {
     ) {
       setSplitPaneIds([]);
       setFocusedSplitPaneIndex(0);
+      setExpandedSplitPaneIndex(null);
       return;
     }
     if (valid.length !== splitPaneIds.length) setSplitPaneIds(valid);
     if (focusedSplitPaneIndex >= valid.length) setFocusedSplitPaneIndex(valid.length - 1);
-  }, [route, sessions, splitPaneIds, focusedSplitPaneIndex]);
+    if (expandedSplitPaneIndex !== null && expandedSplitPaneIndex >= valid.length) {
+      setExpandedSplitPaneIndex(null);
+    }
+  }, [route, sessions, splitPaneIds, focusedSplitPaneIndex, expandedSplitPaneIndex]);
 
   const activeSession = useMemo(() => {
     if (route.mode === "claude" && route.view === "chat") {
@@ -1158,10 +1185,26 @@ export default function App() {
                     folder={paneFolder}
                     codeFolders={codeFolders}
                     focused={index === focusedSplitPaneIndex}
+                    expanded={expandedSplitPaneIndex === index}
+                    hidden={expandedSplitPaneIndex !== null && expandedSplitPaneIndex !== index}
+                    hiddenCount={splitSessions.length - 1}
+                    activityOpen={Boolean(splitActivityOpen[paneSession.id])}
+                    menuItems={sessionMenu(paneSession)}
                     maxProseWidth={maxProseWidth}
                     savedEnvironment={Boolean(paneFolder && savedEnvs[paneFolder.id])}
                     onFocus={() => focusSplitPane(index)}
                     onClose={() => closeSplitPane(index)}
+                    onToggleExpand={() => toggleSplitPaneExpand(index)}
+                    onToggleActivity={() => toggleSplitPaneActivity(paneSession.id)}
+                    onOpenSidePanel={(kind) => {
+                      if (kind) openSidePanelTab(kind);
+                      else setSidePanelOpen(true);
+                    }}
+                    onOpenMemorySettings={() => {
+                      setSettingsTab("code");
+                      setSettingsOpen(true);
+                    }}
+                    onUpdateSession={(patch) => updateSession(paneSession.id, patch)}
                     onNotice={showToast}
                     onNavigatePlugins={() => navigate({ mode: "code", view: "plugins" })}
                     onNewSession={() => navigate({ mode: "code", view: "new" })}

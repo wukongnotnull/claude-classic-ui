@@ -60,6 +60,7 @@ export type IconName =
   | "push-pin"
   | "push-pin-fill"
   | "question"
+  | "rectangle"
   | "shapes"
   | "share-network"
   | "shield"
