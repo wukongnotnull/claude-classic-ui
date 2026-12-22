@@ -545,7 +545,7 @@
       </section>
       <section class="gallery-section" data-component="nested-menu">
         <h3 class="gallery-title">Nested menu（层级菜单）</h3>
-        <p class="gallery-note">在 <code>.cds-popover-menu</code> 上叠加 <code>.cds-menu-sub</code>、<code>.cds-menu-hint</code>、<code>.cds-menu-label</code>、<code>.cds-menu-search</code> 与 <code>.cds-menu-switch</code>。左右方向键进出子菜单，根层支持单键快捷键，开关项切换不关闭菜单。</p>
+        <p class="gallery-note">在 <code>.cds-popover-menu</code> 上叠加 <code>.cds-menu-sub</code>、<code>.cds-menu-hint</code>、<code>.cds-menu-label</code>、<code>.cds-menu-search</code> 与 <code>.cds-menu-switch</code>。左右方向键进出子菜单，根层支持单键快捷键，开关项切换不关闭菜单。真实实现中，可滚动层级的子菜单必须 portal 到 <code>.cds-menu-scroll</code> 外定位，避免被滚动容器裁剪。</p>
         <div class="gallery-stage">
           <div class="gallery-row" style="align-items:center;">
             <div class="cds-popover-wrap" style="display:inline-block;">

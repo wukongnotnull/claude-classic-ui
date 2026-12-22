@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./Icons";
 
@@ -45,12 +45,40 @@ interface NestedMenuProps {
 
 const SHORTCUT_KEYS: Record<string, string> = { "⌫": "Backspace" };
 
+function SubmenuPortal({
+  anchor,
+  portalId,
+  children,
+}: {
+  anchor: { right: number; top: number };
+  portalId: string;
+  children: ReactNode;
+}) {
+  return createPortal(
+    <div
+      data-menu-portal={portalId}
+      style={{
+        position: "fixed",
+        left: anchor.right,
+        top: anchor.top,
+        width: 0,
+        height: 0,
+        zIndex: 80,
+      }}
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
+
 function Panel({
   label,
   items,
   header,
   searchPlaceholder,
   isRoot,
+  portalId,
   onClose,
   onBack,
 }: {
@@ -59,10 +87,12 @@ function Panel({
   header?: string;
   searchPlaceholder?: string;
   isRoot?: boolean;
+  portalId: string;
   onClose: (restoreFocus: boolean) => void;
   onBack?: () => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openAnchor, setOpenAnchor] = useState<{ right: number; top: number } | null>(null);
   const [query, setQuery] = useState("");
   const [flip, setFlip] = useState(false);
   const [shiftY, setShiftY] = useState(0);
@@ -97,9 +127,19 @@ function Panel({
     if (!isRoot) focusables()[0]?.focus();
   }, []);
 
-  const activate = (node: MenuItemNode) => {
+  const openSubmenu = (node: MenuItemNode, anchorEl: HTMLElement) => {
+    const rect = anchorEl.getBoundingClientRect();
+    setOpenAnchor({ right: rect.right, top: rect.top });
+    setOpenId(node.id);
+  };
+  const closeSubmenu = () => {
+    setOpenAnchor(null);
+    setOpenId(null);
+  };
+
+  const activate = (node: MenuItemNode, anchorEl: HTMLElement) => {
     if (node.children) {
-      setOpenId(node.id);
+      openSubmenu(node, anchorEl);
       return;
     }
     node.onSelect?.();
@@ -122,10 +162,10 @@ function Panel({
     } else if (e.key === "ArrowRight" && !typing) {
       const id = (document.activeElement as HTMLElement | null)?.dataset.menuId;
       const node = visible.find((n) => isItem(n) && n.id === id);
-      if (node && isItem(node) && node.children) {
+      if (node && isItem(node) && node.children && document.activeElement instanceof HTMLElement) {
         e.preventDefault();
         e.stopPropagation();
-        setOpenId(node.id);
+        openSubmenu(node, document.activeElement);
       }
     } else if (isRoot && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const hit = items.find(
@@ -137,7 +177,8 @@ function Panel({
       );
       if (hit && isItem(hit) && e.target instanceof HTMLElement && e.target.closest("[data-menu-root]") === panelRef.current) {
         e.preventDefault();
-        activate(hit);
+        const hitAnchor = panelRef.current?.querySelector<HTMLElement>(`[data-menu-id="${hit.id}"]`);
+        activate(hit, hitAnchor ?? e.target);
       }
     }
   };
@@ -214,8 +255,8 @@ function Panel({
                 aria-checked={node.switchOn ?? node.checked}
                 disabled={node.disabled}
                 tabIndex={-1}
-                onPointerEnter={() => setOpenId(hasChildren ? node.id : null)}
-                onClick={() => activate(node)}
+                onPointerEnter={(e) => (hasChildren ? openSubmenu(node, e.currentTarget) : closeSubmenu())}
+                onClick={(e) => activate(node, e.currentTarget)}
               >
                 <span className="cds-popover-item-label">
                   {node.icon && <Icon name={node.icon} size={14} className="shrink-0" />}
@@ -233,19 +274,22 @@ function Panel({
                   {hasChildren && <Icon name="caret-right" size={11} />}
                 </span>
               </button>
-              {hasChildren && openId === node.id && (
-                <Panel
-                  label={node.label}
-                  items={node.children!}
-                  searchPlaceholder={node.searchPlaceholder}
-                  onClose={onClose}
-                  onBack={() => {
-                    setOpenId(null);
-                    panelRef.current
-                      ?.querySelector<HTMLElement>(`[data-menu-id="${node.id}"]`)
-                      ?.focus();
-                  }}
-                />
+              {hasChildren && openId === node.id && openAnchor && (
+                <SubmenuPortal anchor={openAnchor} portalId={portalId}>
+                  <Panel
+                    label={node.label}
+                    items={node.children!}
+                    searchPlaceholder={node.searchPlaceholder}
+                    portalId={portalId}
+                    onClose={onClose}
+                    onBack={() => {
+                      closeSubmenu();
+                      panelRef.current
+                        ?.querySelector<HTMLElement>(`[data-menu-id="${node.id}"]`)
+                        ?.focus();
+                    }}
+                  />
+                </SubmenuPortal>
               )}
             </div>
           );
@@ -270,6 +314,7 @@ export function NestedMenu({
   onClose,
 }: NestedMenuProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const portalId = useId();
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -303,7 +348,10 @@ export function NestedMenu({
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) onClose(false);
+      if (wrapRef.current?.contains(e.target as Node)) return;
+      const portal = e.target instanceof Element ? e.target.closest("[data-menu-portal]") : null;
+      if (portal?.getAttribute("data-menu-portal") === portalId) return;
+      onClose(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -338,6 +386,7 @@ export function NestedMenu({
         header={header}
         searchPlaceholder={searchPlaceholder}
         isRoot
+        portalId={portalId}
         onClose={onClose}
       />
     </div>,

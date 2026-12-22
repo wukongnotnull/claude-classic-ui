@@ -461,6 +461,33 @@ check("Menus: Code message actions", async (page) => {
   expectList(await names(page.getByRole("toolbar", { name: "Message actions", exact: true }).last()), ["Copy", "Fork from here", "Pin as chapter", "Ask in side chat"], "assistant actions");
 });
 
+check("Menus: environment submenu escapes the scrolling list", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  await page.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "New", exact: true }).click();
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: /^Environment:/ }).click();
+  const root = page.getByRole("menu", { name: /^Environment:/ });
+  await root.getByRole("menuitem", { name: /^Folders/ }).hover();
+  const sub = page.getByRole("menu", { name: "Folders", exact: true });
+  await sub.waitFor({ timeout: 2000 });
+  const geometry = await sub.evaluate((el) => {
+    const rootEl = document.querySelector("[data-menu-root]");
+    const subBox = el.getBoundingClientRect();
+    const rootBox = rootEl.getBoundingClientRect();
+    const scroll = rootEl.querySelector(".cds-menu-scroll");
+    const probe = document.elementFromPoint(subBox.right - 10, subBox.top + 24);
+    return {
+      subLeft: subBox.left,
+      rootRight: rootBox.right,
+      scrollLeft: scroll?.scrollLeft ?? 0,
+      hitMenu: probe?.closest('[role="menu"]')?.getAttribute("aria-label") ?? null,
+    };
+  });
+  expect(geometry.scrollLeft === 0, `root menu horizontally scrolled to ${geometry.scrollLeft}`);
+  expect(geometry.subLeft >= geometry.rootRight - 3, `submenu starts at ${geometry.subLeft}, root ends at ${geometry.rootRight}`);
+  expect(geometry.hitMenu === "Folders", `point inside submenu hits ${geometry.hitMenu}`);
+});
+
 check("Menus: Edit sidebar dialog", async (page) => {
   await page.getByRole("radio", { name: "Code" }).click();
   const nav = page.getByRole("navigation", { name: "Navigation" });
