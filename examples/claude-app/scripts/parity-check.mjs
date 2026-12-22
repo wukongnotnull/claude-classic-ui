@@ -328,6 +328,11 @@ check("Menus: Code sidebar popups", async (page) => {
   await aside.locator(".cds-session-row", { hasText: "editorial-docs" }).first().hover();
   await aside.getByRole("button", { name: "Group and sort" }).first().click();
   expectList(await rootItems(page), ["Group by", "Sort by", "Last activity", "Show", "New section", "Reset to defaults", "View all"], "Group and sort");
+  const menuBox = await box(page.locator("[data-menu-root]"));
+  const sidebarBox = await box(aside);
+  const rowBox = await box(aside.locator(".cds-session-row", { hasText: "editorial-docs" }).first());
+  expect(menuBox.x >= sidebarBox.x + sidebarBox.width, `Group and sort should open beside the sidebar (x ${menuBox.x})`);
+  expect(Math.abs(menuBox.y - rowBox.y) <= 10, `Group and sort should line up with its row (y ${menuBox.y} vs ${rowBox.y})`);
   await rootItem(page, /^Last activity/).hover();
   expectList(await subItems(page, "Last activity"), ["1d", "3d", "7d", "30d", "All"], "Last activity");
   await rootItem(page, /^Show/).hover();

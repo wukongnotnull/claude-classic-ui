@@ -361,6 +361,10 @@ interface MenuTriggerProps {
   header?: string;
   searchPlaceholder?: string;
   minWidth?: number;
+  /** Position against the trigger's closest ancestor matching this selector instead of the trigger. */
+  anchorClosest?: string;
+  /** Take the horizontal edges from this ancestor, e.g. to open beside the whole sidebar. */
+  edgeClosest?: string;
   renderTrigger: (props: {
     open: boolean;
     toggle: () => void;
@@ -377,12 +381,17 @@ export function MenuTrigger({
   header,
   searchPlaceholder,
   minWidth,
+  anchorClosest,
+  edgeClosest,
   renderTrigger,
 }: MenuTriggerProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closedAtRef = useRef(0);
-  const rect = open ? triggerRef.current?.getBoundingClientRect() : undefined;
+  const anchorEl = anchorClosest ? triggerRef.current?.closest(anchorClosest) : triggerRef.current;
+  const base = open ? (anchorEl ?? triggerRef.current)?.getBoundingClientRect() : undefined;
+  const edge = open && edgeClosest ? triggerRef.current?.closest(edgeClosest)?.getBoundingClientRect() : undefined;
+  const rect = base && { left: edge?.left ?? base.left, right: edge?.right ?? base.right, top: base.top, bottom: base.bottom };
 
   return (
     <>

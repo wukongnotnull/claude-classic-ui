@@ -341,7 +341,9 @@ export function Sidebar({
     <MenuTrigger
       label="Group and sort"
       items={codeViewMenu}
-      placement="bottom-end"
+      placement="right-start"
+      anchorClosest=".cds-session-row"
+      edgeClosest="aside"
       renderTrigger={({ toggle, triggerRef, ariaProps }) => (
         <button
           ref={triggerRef}
