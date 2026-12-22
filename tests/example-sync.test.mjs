@@ -79,6 +79,12 @@ test("prototype split panes expose local session tool clusters (issue #11)", () 
   assert.match(app, /toggleSplitPaneExpand/);
 });
 
+test("prototype split columns are drag-resizable (issue #11)", () => {
+  const app = read("examples/claude-app/src/App.tsx");
+  assert.match(app, /Resize pane columns/);
+  assert.match(app, /splitColumnSizes/);
+});
+
 test("prototype split panes each own a side panel dock (issue #11)", () => {
   const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
   assert.match(pane, /useSidePanels/);

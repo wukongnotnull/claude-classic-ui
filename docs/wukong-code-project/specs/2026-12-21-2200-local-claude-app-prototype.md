@@ -210,7 +210,7 @@ Requested by the user with two local-app screenshots ("参考本机claude，实�
 - Every split column has its own title bar, transcript, and Code composer. Sending in one column appends only to that column's session, and simulated responses in separate columns finish independently. Columns share the window height and keep a 320px minimum width; if they do not fit, the row scrolls horizontally.
 - The most recently opened or clicked column is focused. Unfocused columns are visibly dimmed but remain readable. A normal click on a sidebar session replaces the session in the focused column; Option-click still adds a column.
 - A column close control removes that column. When one column remains, the prototype returns to the normal single-session view. `Cmd+Ctrl+W` exits split view with the focused session as the single session.
-- Prototype non-goals for this pass: dragging columns to reorder, resize, or stack them; new-window opening; Claude-initiated split opening; persisting layouts across relaunch.
+- Prototype non-goals for this pass: dragging columns to reorder or stack them; new-window opening; Claude-initiated split opening; persisting layouts across relaunch.
 
 ### Addendum 2026-12-22 — Split pane session tools
 
@@ -221,4 +221,6 @@ Requested by the user with close-up screenshots of the local app ("看看还缺�
 - `Activity panel` is scoped to the column's session. In narrow split columns it appears as the prototype's floating Activity panel inside that column rather than using the global single-session rail.
 - `Expand split view` hides the other columns and lets the selected column use the full width. While expanded, the control becomes `Show N hidden` when the width allows it (or `Show all split views` as its accessible name); activating it restores every column. Hidden columns remain part of split view rather than being closed.
 - `Side panel` belongs to each session view rather than the window (user correction 2026-12-22: "side panel 应该在每个会话view中"). Every split column owns an independent side panel instance inside its own column — tabs, zones, visibility and contents do not leak across columns, several columns can show their panels at once, and the window-level panel is not used while split view is active. Keyboard shortcuts for panel tabs (`⇧⌘D` / `⇧⌘P` / `⇧⌘F` / `⌘J` / `⌘;`) target the focused column's panel; message-level `Side chat` opens that column's own Side chat tab.
-- `More options` in a split column reuses the existing session menu. Split-layout reordering/stacking commands in the local menu remain a non-goal for this pass, as do drag resizing/reordering and persistence.
+- `More options` in a split column reuses the existing session menu. Split-layout reordering/stacking commands in the local menu remain a non-goal for this pass, as do reordering and persistence.
+- Column widths are user-resizable (user request 2026-12-22: "每个split 列的宽度可以手拖动"), matching the local app's `splitter Resize pane columns`. A vertical separator sits on every column boundary with the same hit area, dead zone, clay active affordance and 16px keyboard step as the dock resizers. Widths are stored as fractions of the row width, so resized columns keep their ratio when the window resizes; columns never go below the 320px minimum, double-click or `Enter` restores even widths, and the separators hide while a column is expanded.
+

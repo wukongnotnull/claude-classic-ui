@@ -85,6 +85,30 @@
   .cds-session-split-pane[hidden] {
     display: none;
   }
+  .cds-session-split-resizer {
+    flex: none;
+    width: 8px;
+    margin: 0 -4px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .cds-session-split-resizer::before {
+    content: "";
+    width: 2px;
+    height: 36px;
+    border-radius: var(--cds-radius-pill);
+    background: transparent;
+    transition: background-color 150ms ease;
+  }
+  .cds-session-split-resizer:hover::before,
+  .cds-session-split-resizer:focus-visible::before,
+  [data-pane-dragging="true"] .cds-session-split-resizer[data-dragging="true"]::before {
+    background: var(--cds-clay);
+  }
   .cds-session-split-header {
     padding: 0 10px 0 12px;
     gap: 8px;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityPanel } from "./components/ActivityPanel";
 import { ArtifactsView } from "./components/ArtifactsView";
 import { CommandPalette } from "./components/CommandPalette";
@@ -106,10 +106,84 @@ export default function App() {
   const [splitActivityOpen, setSplitActivityOpen] = useState<Record<string, boolean>>({});
   // In split view every pane owns its side panel; shortcuts target the focused pane
   // through this registry instead of the window-level panel.
+  const [splitColumnSizes, setSplitColumnSizes] = useState<Record<string, number>>({});
   const splitPanelApis = useRef(new Map<string, SplitSidePanelApi>());
   const registerSplitPanelApi = useCallback((sessionId: string, api: SplitSidePanelApi | null) => {
     if (api) splitPanelApis.current.set(sessionId, api);
     else if (splitPanelApis.current.get(sessionId) === api || api === null) splitPanelApis.current.delete(sessionId);
+  }, []);
+
+  // Split column widths are stored as fractions of the row width, so resized columns
+  // keep their ratio when the window resizes instead of leaving a gap or overflowing.
+  const MIN_SPLIT_COLUMN_WIDTH = 320;
+  const startSplitColumnResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>, leftId: string, rightId: string) => {
+      e.preventDefault();
+      const resizerEl = e.currentTarget;
+      const leftEl = resizerEl.previousElementSibling as HTMLElement | null;
+      const rightEl = resizerEl.nextElementSibling as HTMLElement | null;
+      if (!leftEl || !rightEl) return;
+      const startX = e.clientX;
+      const startLeft = leftEl.getBoundingClientRect().width;
+      const startRight = rightEl.getBoundingClientRect().width;
+      let dragging = false;
+      const onMove = (ev: PointerEvent) => {
+        const delta = ev.clientX - startX;
+        if (!dragging && Math.abs(delta) <= 4) return;
+        if (!dragging) {
+          dragging = true;
+          resizerEl.setAttribute("data-dragging", "true");
+          document.documentElement.setAttribute("data-pane-dragging", "true");
+        }
+        const clamped = Math.max(
+          MIN_SPLIT_COLUMN_WIDTH - startLeft,
+          Math.min(delta, startRight - MIN_SPLIT_COLUMN_WIDTH)
+        );
+        const rowWidth = resizerEl.parentElement?.getBoundingClientRect().width ?? startLeft + startRight;
+        setSplitColumnSizes((prev) => ({
+          ...prev,
+          [leftId]: (startLeft + clamped) / rowWidth,
+          [rightId]: (startRight - clamped) / rowWidth,
+        }));
+      };
+      const onUp = () => {
+        resizerEl.removeAttribute("data-dragging");
+        document.documentElement.removeAttribute("data-pane-dragging");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    },
+    []
+  );
+
+  const stepSplitColumnResize = useCallback((resizerEl: HTMLElement, leftId: string, rightId: string, delta: number) => {
+    const leftEl = resizerEl.previousElementSibling as HTMLElement | null;
+    const rightEl = resizerEl.nextElementSibling as HTMLElement | null;
+    if (!leftEl || !rightEl) return;
+    const startLeft = leftEl.getBoundingClientRect().width;
+    const startRight = rightEl.getBoundingClientRect().width;
+    const clamped = Math.max(
+      MIN_SPLIT_COLUMN_WIDTH - startLeft,
+      Math.min(delta, startRight - MIN_SPLIT_COLUMN_WIDTH)
+    );
+    const rowWidth = resizerEl.parentElement?.getBoundingClientRect().width ?? startLeft + startRight;
+    setSplitColumnSizes((prev) => ({
+      ...prev,
+      [leftId]: (startLeft + clamped) / rowWidth,
+      [rightId]: (startRight - clamped) / rowWidth,
+    }));
+  }, []);
+
+  const resetSplitColumnSizes = useCallback((leftId: string, rightId: string) => {
+    setSplitColumnSizes((prev) => {
+      if (!(leftId in prev) && !(rightId in prev)) return prev;
+      const next = { ...prev };
+      delete next[leftId];
+      delete next[rightId];
+      return next;
+    });
   }, []);
   // The panels hook is created further down (it needs the active folder); shortcuts and
   // the Activity panel reach it through this ref.
@@ -1193,9 +1267,36 @@ export default function App() {
             <div className="cds-session-split-row">
               {splitSessions.map((paneSession, index) => {
                 const paneFolder = codeFolders.find((f) => f.id === paneSession.folderId);
+                const leftNeighbor = index > 0 ? splitSessions[index - 1] : null;
                 return (
+                  <Fragment key={paneSession.id}>
+                  {leftNeighbor && expandedSplitPaneIndex === null && (
+                    <div
+                      role="separator"
+                      tabIndex={0}
+                      aria-orientation="vertical"
+                      aria-label="Resize pane columns"
+                      className="cds-session-split-resizer"
+                      onPointerDown={(e) => startSplitColumnResize(e, leftNeighbor.id, paneSession.id)}
+                      onDoubleClick={() => resetSplitColumnSizes(leftNeighbor.id, paneSession.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                          e.preventDefault();
+                          stepSplitColumnResize(
+                            e.currentTarget,
+                            leftNeighbor.id,
+                            paneSession.id,
+                            e.key === "ArrowRight" ? 16 : -16
+                          );
+                        } else if (e.key === "Enter") {
+                          e.preventDefault();
+                          resetSplitColumnSizes(leftNeighbor.id, paneSession.id);
+                        }
+                      }}
+                    />
+                  )}
                   <CodeSplitSessionPane
-                    key={paneSession.id}
+                    widthFraction={splitColumnSizes[paneSession.id]}
                     session={paneSession}
                     folder={paneFolder}
                     codeFolders={codeFolders}
@@ -1243,6 +1344,7 @@ export default function App() {
                     onCopyText={handleCopyText}
                     onFork={() => sessionMenuContext.fork(paneSession.id)}
                   />
+                  </Fragment>
                 );
               })}
             </div>

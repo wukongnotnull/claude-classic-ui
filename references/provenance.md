@@ -81,7 +81,7 @@
 | 独立拨动开关 `.cds-switch`（`36×20px`、滑块 `14px`、开启态位移 `16px`） | Settings 等菜单外布尔控件。尺寸沿用原型对本机 `Claude 19.39161.4` 的逼近；开启态陶土色轨道与白色滑块经用户预览确认（用户决定），颜色与圆角全部复用已有令牌 |
 | 标签页组与可停靠面板（`.cds-tabstrip` / `.cds-tab` `28px` 高与斜体预览态，`.cds-dock` 五向默认占比 `54%` / `34%` / `42%`，`.cds-dock-resizer` `8px` 热区、`4px` 死区与 `16px` 键盘步进，`.cds-launcher` 最大宽 `280px`） | P2 可停靠标签页面板。依据本机 `Claude 19.39161.4` 的交互结构（用户决定），尺寸与色值取自已有令牌与分割条守卫 |
 | 浮层辅助面板与可排序分区（`.cds-side-panel` 默认宽复用 `--cds-sidebar-width`、浮层宽 `340px` 配 `--radius-xl` 与 `--cds-shadow-popover`，`.cds-panel-section` / `.cds-panel-section-head` / `.cds-panel-section-handle`） | P2 辅助信息面板。依据本机 `Claude 19.39161.4` 的双形态面板与分区拖动结构（用户决定），全部使用已有令牌 |
-| Code split session 工具区（列最小宽 `320px`、标题胶囊高 `28px`/右内边距 `3px`/左内边距 `10px`、标题最长 `220px`、头部左右留白 `12px/10px`、控件间距 `2px`；Activity panel 以 `760px` 作为浮动/内联分界） | issue #11。控件组成、顺序与 expand/restore 行为来自本机 `Claude 19.39161.4` 运行时取证（用户要求对照）；具体尺寸为原型逼近值，颜色、圆角与阴影复用已有令牌，不标实测 |
+| Code split session 工具区（列最小宽 `320px`、标题胶囊高 `28px`/右内边距 `3px`/左内边距 `10px`、标题最长 `220px`、头部左右留白 `12px/10px`、控件间距 `2px`；Activity panel 以 `760px` 作为浮动/内联分界；列宽分割条复用 dock resizer 的 `8px` 热区、`4px` 死区、`16px` 键盘步进与陶土色激活态） | issue #11。控件组成、顺序、expand/restore 行为与列宽分割条（`splitter Resize pane columns`）来自本机 `Claude 19.39161.4` 运行时取证（用户要求对照）；具体尺寸为原型逼近值，颜色、圆角与阴影复用已有令牌，不标实测 |
 
 ## 如何升级等级
 

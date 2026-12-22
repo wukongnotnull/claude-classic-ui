@@ -996,6 +996,59 @@ check("Split view: each pane owns its side panel", async (page) => {
   expect((await first.getByRole("complementary", { name: "Side panel" }).count()) === 1, "other pane panel should stay open");
 });
 
+check("Split view: column splitter resizes panes", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  const splitter = page.getByRole("separator", { name: "Resize pane columns" });
+  await splitter.waitFor();
+  expect((await splitter.getAttribute("aria-orientation")) === "vertical", "column splitter should be vertical");
+
+  const width = async (loc) => (await box(loc)).width;
+  const first0 = await width(panes.nth(0));
+  const second0 = await width(panes.nth(1));
+  expect(Math.abs(first0 - second0) <= 2, `panes should start equal: ${first0} vs ${second0}`);
+
+  // Dragging the splitter redistributes width between the adjacent columns.
+  const b = await box(splitter);
+  const cy = b.y + b.height / 2;
+  await page.mouse.move(b.x + b.width / 2, cy);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 100, cy, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  const first1 = await width(panes.nth(0));
+  const second1 = await width(panes.nth(1));
+  expect(Math.abs(first1 - (first0 + 100)) <= 4, `first pane should grow by 100px: ${first0} -> ${first1}`);
+  expect(Math.abs(second1 - (second0 - 100)) <= 4, `second pane should shrink by 100px: ${second0} -> ${second1}`);
+
+  // Columns never go below their 320px minimum.
+  const b2 = await box(splitter);
+  await page.mouse.move(b2.x + b2.width / 2, cy);
+  await page.mouse.down();
+  await page.mouse.move(b2.x + 3000, cy, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  expect((await width(panes.nth(1))) >= 319, `second pane should clamp at its minimum width, got ${await width(panes.nth(1))}`);
+
+  // Keyboard arrows resize in 16px steps.
+  await splitter.focus();
+  const before = await width(panes.nth(0));
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(60);
+  expect(Math.abs((await width(panes.nth(0))) - (before - 16)) <= 2, "ArrowLeft should shrink the left column by 16px");
+
+  // Double-click restores even widths.
+  await splitter.dispatchEvent("dblclick");
+  await page.waitForTimeout(100);
+  expect(Math.abs((await width(panes.nth(0))) - (await width(panes.nth(1)))) <= 2, "double-click should reset columns to equal width");
+
+  // Expand hides the splitters; restoring brings them back.
+  await panes.nth(1).getByRole("button", { name: "Expand split view" }).click();
+  expect((await page.getByRole("separator", { name: "Resize pane columns" }).count()) === 0, "splitter should hide while a pane is expanded");
+  await page.getByRole("button", { name: "Show 1 hidden" }).click();
+  expect((await page.getByRole("separator", { name: "Resize pane columns" }).count()) === 1, "splitter should return after restoring columns");
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");

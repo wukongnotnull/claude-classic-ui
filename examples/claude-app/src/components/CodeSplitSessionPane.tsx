@@ -27,6 +27,7 @@ interface CodeSplitSessionPaneProps {
   expanded: boolean;
   hidden: boolean;
   hiddenCount: number;
+  widthFraction?: number;
   activityOpen: boolean;
   menuItems: MenuNode[];
   maxProseWidth: string;
@@ -61,6 +62,7 @@ export function CodeSplitSessionPane({
   expanded,
   hidden,
   hiddenCount,
+  widthFraction,
   activityOpen,
   menuItems,
   maxProseWidth,
@@ -194,6 +196,7 @@ export function CodeSplitSessionPane({
       data-focused={focused ? "true" : "false"}
       data-expanded={expanded ? "true" : "false"}
       hidden={hidden}
+      style={widthFraction ? { flex: `0 0 ${(widthFraction * 100).toFixed(3)}%` } : undefined}
       aria-label={`Split view: ${session.title}`}
       onMouseDown={() => {
         if (!focused) onFocus();
