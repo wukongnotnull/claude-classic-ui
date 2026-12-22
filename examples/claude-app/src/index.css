@@ -69,7 +69,7 @@
     display: flex;
     overflow-x: auto;
     overflow-y: hidden;
-    background: var(--cds-surface-1);
+    background: var(--cds-alpha-1);
   }
   .cds-session-split-pane {
     position: relative;
@@ -79,8 +79,15 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: var(--cds-surface-1);
-    border-left: var(--cds-ring-hairline) solid var(--cds-border-strong);
+    box-sizing: border-box;
+    padding: 8px 6px;
+    background: transparent;
+  }
+  .cds-session-split-pane > .cds-dock-layout {
+    flex: 1;
+    border-radius: var(--radius-card);
+    border: var(--cds-ring-hairline) solid var(--cds-border-strong);
+    box-shadow: var(--cds-shadow-sm);
   }
   .cds-session-split-pane[hidden] {
     display: none;

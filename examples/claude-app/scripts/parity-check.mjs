@@ -1011,9 +1011,10 @@ check("Split view: column splitter resizes panes", async (page) => {
   // Dragging the splitter redistributes width between the adjacent columns.
   const b = await box(splitter);
   const cy = b.y + b.height / 2;
-  await page.mouse.move(b.x + b.width / 2, cy);
+  const cx = b.x + b.width / 2;
+  await page.mouse.move(cx, cy);
   await page.mouse.down();
-  await page.mouse.move(b.x + 100, cy, { steps: 6 });
+  await page.mouse.move(cx + 100, cy, { steps: 6 });
   await page.mouse.up();
   await page.waitForTimeout(100);
   const first1 = await width(panes.nth(0));
@@ -1148,30 +1149,43 @@ check("Split view: exactly one side panel button per pane", async (page) => {
 
 check("Split view: column boundaries are visually distinct", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
-  const second = page.locator("[data-split-session-pane]").nth(1);
 
-  // The boundary uses the strong border token rather than the faint default hairline.
-  const colors = await page.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.borderColor = "var(--cds-border-strong)";
-    document.body.appendChild(probe);
-    const strong = getComputedStyle(probe).borderTopColor;
-    probe.style.borderColor = "var(--cds-border)";
-    const faint = getComputedStyle(probe).borderTopColor;
-    probe.remove();
-    const pane = document.querySelectorAll("[data-split-session-pane]")[1];
-    return { strong, faint, actual: getComputedStyle(pane).borderLeftColor };
+  // Floating-card treatment: the pane itself is transparent and borderless,
+  // its content card carries a radius, border and shadow, and a clear gap of
+  // row backdrop separates adjacent columns.
+  const m = await page.evaluate(() => {
+    const panes = [...document.querySelectorAll("[data-split-session-pane]")];
+    const row = document.querySelector(".cds-session-split-row");
+    const cards = panes.map((pane) => pane.querySelector(".cds-dock-layout"));
+    const paneStyle = getComputedStyle(panes[1]);
+    const cardStyle = getComputedStyle(cards[1]);
+    const first = cards[0].getBoundingClientRect();
+    const second = cards[1].getBoundingClientRect();
+    return {
+      paneBg: paneStyle.backgroundColor,
+      paneBorder: parseFloat(paneStyle.borderLeftWidth),
+      rowBg: getComputedStyle(row).backgroundColor,
+      radius: parseFloat(cardStyle.borderTopLeftRadius),
+      cardBorder: parseFloat(cardStyle.borderLeftWidth),
+      shadow: cardStyle.boxShadow,
+      gap: second.left - first.right,
+    };
   });
-  expect(colors.strong !== colors.faint, "strong and faint border tokens should differ for this test to mean anything");
-  expect(colors.actual === colors.strong, `column boundary should use the strong border token, got ${colors.actual}`);
+  expect(m.paneBg === "rgba(0, 0, 0, 0)" || m.paneBg === "transparent", `pane should be transparent, got ${m.paneBg}`);
+  expect(m.paneBorder === 0, `pane should carry no boundary border of its own, got ${m.paneBorder}px`);
+  expect(m.rowBg !== "rgba(0, 0, 0, 0)" && m.rowBg !== "transparent", "row backdrop should be visible in the gaps");
+  expect(m.radius >= 8, `card should read as a card (radius >= 8), got ${m.radius}`);
+  expect(m.cardBorder >= 1, `card should carry its own border, got ${m.cardBorder}`);
+  expect(m.shadow !== "none", "card should cast a subtle shadow");
+  expect(m.gap >= 8, `a clear gap should separate adjacent columns, got ${m.gap}px`);
 
-  // The splitter handle is visible at rest, not only on hover.
+  // The splitter grip stays visible at rest inside the gap.
   const handle = await page.evaluate(() => {
     const splitter = document.querySelector(".cds-session-split-resizer");
     if (!splitter) return null;
     return getComputedStyle(splitter, "::before").backgroundColor;
   });
-  expect(handle && handle !== "rgba(0, 0, 0, 0)" && handle !== "transparent", `splitter handle should be visible at rest, got ${handle}`);
+  expect(handle && handle !== "rgba(0, 0, 0, 0)" && handle !== "transparent", `splitter grip should be visible at rest, got ${handle}`);
 });
 
 check("Split view: close controls collapse back to single session", async (page) => {
