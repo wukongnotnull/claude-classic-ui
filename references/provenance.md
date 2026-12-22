@@ -76,6 +76,7 @@
 | `.cds-btn--strong`（墨色底的强调按钮） | Save、Copy link 等非 Claude 动作的确认按钮，避免占用陶土色 |
 | `.cds-app-shell`、`.cds-dialog-header / title / body / footer`、`.cds-thinking-chevron`、`.cds-pill-tabs / .cds-pill-tab`、`.cds-btn--ghost[aria-pressed="true"]` | 框架落地补齐的布局骨架、弹窗分区、思考折叠箭头旋转、多项目切换与赞踩激活态原语 |
 | 弹窗遮罩 `rgba(20, 20, 19, 0.08)` / `rgba(0, 0, 0, 0.18)` 与 `blur(0.5px)` | 极轻透磨砂遮罩，保留弹窗聚焦层次同时保证底层文字清晰可读（用户决定） |
+| 层级菜单（`.cds-menu-sub` 最小宽 `176px`、`2px` 间距、`-4px` 顶对齐，`.cds-menu-search` 列表限高 `240px`，`.cds-menu-switch` `28×16px` 中性墨色轨道，`.cds-menu-hint` / `.cds-menu-label`） | P2 层级菜单。依据本机 `Claude 19.39161.4` 的交互结构（用户决定），颜色、圆角与阴影全部复用已有令牌 |
 
 ## 如何升级等级
 

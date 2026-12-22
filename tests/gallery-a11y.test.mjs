@@ -26,6 +26,7 @@ async function open(t) {
     return null;
   }
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(2500);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   // Hermetic: web fonts are optional, so the page must work with the network blocked
@@ -144,4 +145,93 @@ test("ships layout/dialog/chevron/tab primitives and honors reduced motion on in
   await page.emulateMedia({ reducedMotion: "reduce" });
   const composerDur = await light(page, ".cds-composer").evaluate((el) => getComputedStyle(el).transitionDuration);
   assert.ok(composerDur.split(",").every((d) => parseFloat(d) <= 0.001), `expected reduced-motion transition <= 0.001s, got ${composerDur}`);
+});
+
+// --- P2: nested menus -------------------------------------------------------
+
+async function openNestedMenu(page) {
+  const trigger = light(page, '[data-demo="nested-trigger"]');
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  return trigger;
+}
+const focusedText = (page) => page.evaluate(() => document.activeElement?.textContent?.trim().replace(/\s+/g, " ") ?? "");
+
+test("nested menu: ArrowRight opens a submenu, ArrowLeft returns, Escape closes everything", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const trigger = await openNestedMenu(page);
+  assert.match(await focusedText(page), /^Open in/, "focus lands on the first item");
+  const parent = light(page, '[data-demo="nested-menu"] [aria-haspopup="menu"]');
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await parent.getAttribute("aria-expanded"), "true");
+  assert.ok(await activeIs(page, ".cds-menu-sub [role='menuitem']"), "focus moves into the submenu");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await parent.getAttribute("aria-expanded"), "false");
+  assert.match(await focusedText(page), /^Open in/, "focus returns to the parent item");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  assert.equal(await light(page, '[data-demo="nested-menu"]').isHidden(), true);
+  assert.ok(await activeIs(page, '[data-demo="nested-trigger"]'), "Escape returns focus to the trigger");
+});
+
+test("nested menu: hover opens a submenu and moving to a sibling closes it", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  await openNestedMenu(page);
+  const parent = light(page, '[data-demo="nested-menu"] [aria-haspopup="menu"]');
+  await parent.hover();
+  assert.equal(await parent.getAttribute("aria-expanded"), "true");
+  await light(page, '[data-demo="nested-menu"] [data-shortcut="p"]').hover();
+  assert.equal(await parent.getAttribute("aria-expanded"), "false");
+});
+
+test("nested menu: single-key shortcuts run root items, disabled items are skipped", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const trigger = await openNestedMenu(page);
+  await page.keyboard.press("End");
+  assert.match(await focusedText(page), /^Delete/, "End skips the disabled item and lands on the last enabled one");
+  await page.keyboard.press("r");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false", "a shortcut runs its item and closes the menu");
+  assert.equal(await light(page, '[data-demo="nested-status"]').textContent(), "Rename");
+  assert.ok(await activeIs(page, '[data-demo="nested-trigger"]'));
+});
+
+test("nested menu: switch items toggle without closing, radio items show the value on the parent", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const trigger = await openNestedMenu(page);
+  const item = (name) => light(page, `[data-demo="nested-menu"] .cds-menu-row > [role="menuitem"]:has-text("${name}")`);
+  await item("Show").focus();
+  await page.keyboard.press("ArrowRight");
+  const first = light(page, '[data-demo="nested-menu"] [role="menuitemcheckbox"]');
+  const before = await first.getAttribute("aria-checked");
+  await page.keyboard.press("Enter");
+  assert.notEqual(await first.getAttribute("aria-checked"), before, "Enter toggles the switch item");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "true", "the menu stays open after toggling");
+  await page.keyboard.press("ArrowLeft");
+  await item("Group by").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowDown");
+  const choice = await focusedText(page);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter"); // reopen from the trigger
+  assert.equal((await item("Group by").locator(".cds-menu-hint").textContent()).trim(), choice, "parent row shows the chosen value");
+});
+
+test("nested menu: a filter field narrows a long list and ArrowDown enters it", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  await openNestedMenu(page);
+  await light(page, '[data-demo="nested-menu"] .cds-menu-row > [role="menuitem"]:has-text("Nest under")').focus();
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await activeIs(page, ".cds-menu-search"), "focus lands in the filter field");
+  await page.keyboard.type("token");
+  const visible = light(page, '[data-demo="nested-menu"] .cds-menu-sub:not([hidden]) .cds-menu-scroll [role="menuitem"]:not([hidden])');
+  assert.equal(await page.locator('[data-gallery-panel="light"] [data-demo="nested-menu"] .cds-menu-sub:not([hidden]) .cds-menu-scroll [role="menuitem"]:not([hidden])').count(), 1);
+  await page.keyboard.press("ArrowDown");
+  assert.match(await focusedText(page), /token/i);
+  assert.ok(await visible.isVisible());
 });

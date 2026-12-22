@@ -530,6 +530,68 @@
           </div>
           <div class="cds-banner cds-banner--danger" role="alert" style="margin-top:10px;"><div style="display:flex; align-items:center; gap:8px;"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-warning" /></svg><span>网络连接已断开，恢复后会自动重试未发送的消息</span></div></div></div>
       </section>
+      <section class="gallery-section" data-component="nested-menu">
+        <h3 class="gallery-title">Nested menu（层级菜单）</h3>
+        <p class="gallery-note">在 <code>.cds-popover-menu</code> 上叠加 <code>.cds-menu-sub</code>、<code>.cds-menu-hint</code>、<code>.cds-menu-label</code>、<code>.cds-menu-search</code> 与 <code>.cds-menu-switch</code>。左右方向键进出子菜单，根层支持单键快捷键，开关项切换不关闭菜单。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row" style="align-items:center;">
+            <div class="cds-popover-wrap" style="display:inline-block;">
+              <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish" type="button" data-demo="nested-trigger" aria-haspopup="menu" aria-expanded="false">Session options<svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-caret-down" /></svg></button>
+              <div class="cds-popover-menu" data-floating="true" data-demo="nested-menu" data-menu-root="true" role="menu" aria-label="Session options" style="min-width:212px;" hidden>
+                <div class="cds-menu-scroll">
+                  <div class="cds-menu-row">
+                    <button class="cds-popover-item" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-arrow-square-out" /></svg><span>Open in</span></span><svg class="cds-icon" width="11" height="11" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-caret-right" /></svg></button>
+                    <div class="cds-popover-menu cds-menu-sub" role="menu" aria-label="Open in" hidden>
+                      <div class="cds-menu-scroll">
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">Split view</span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">New window</span></button></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" data-shortcut="p" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-push-pin" /></svg><span>Pin</span></span><span class="cds-menu-hint">P</span></button></div>
+                  <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" data-shortcut="r" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-pencil-simple" /></svg><span>Rename</span></span><span class="cds-menu-hint">R</span></button></div>
+                  <div class="cds-popover-separator" role="separator"></div>
+                  <div class="cds-menu-label" role="presentation">View</div>
+                  <div class="cds-menu-row">
+                    <button class="cds-popover-item" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-folder" /></svg><span>Group by</span></span><span class="cds-menu-hint">Date</span><svg class="cds-icon" width="11" height="11" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-caret-right" /></svg></button>
+                    <div class="cds-popover-menu cds-menu-sub" role="menu" aria-label="Group by" hidden>
+                      <div class="cds-menu-scroll">
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemradio" aria-checked="true" data-selected="true" tabindex="-1"><span class="cds-popover-item-label">Date</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="cds-popover-item-label">Folder</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemradio" aria-checked="false" tabindex="-1"><span class="cds-popover-item-label">Status</span><span class="cds-popover-check"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-check" /></svg></span></button></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cds-menu-row">
+                    <button class="cds-popover-item" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-eye" /></svg><span>Show</span></span><svg class="cds-icon" width="11" height="11" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-caret-right" /></svg></button>
+                    <div class="cds-popover-menu cds-menu-sub" role="menu" aria-label="Show" style="min-width:196px;" hidden>
+                      <div class="cds-menu-scroll">
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1"><span class="cds-popover-item-label">Metadata</span><span class="cds-menu-switch" aria-hidden="true"></span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="cds-popover-item-label">Empty groups</span><span class="cds-menu-switch" aria-hidden="true"></span></button></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cds-menu-row">
+                    <button class="cds-popover-item" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-git-branch" /></svg><span>Nest under</span></span><svg class="cds-icon" width="11" height="11" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-caret-right" /></svg></button>
+                    <div class="cds-popover-menu cds-menu-sub" role="menu" aria-label="Nest under" style="min-width:224px;" hidden>
+                      <input class="cds-menu-search" type="text" placeholder="Search sessions…" aria-label="Search sessions" />
+                      <div class="cds-popover-separator" role="separator"></div>
+                      <div class="cds-menu-scroll">
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">Warm parchment overview</span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">Token build pipeline</span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">Split pane deadzone</span></button></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cds-popover-separator" role="separator"></div>
+                  <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" data-danger="true" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-trash" /></svg><span>Delete</span></span></button></div>
+                  <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitem" disabled tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-lock" /></svg><span>Purge archive</span></span></button></div>
+                </div>
+              </div>
+            </div>
+            <span data-demo="nested-status" style="font-size:12px; color:var(--cds-text-muted);">Idle</span>
+          </div></div>
+      </section>
   </template>
 
   <div class="gallery-grid">
@@ -605,10 +667,160 @@
       trigger.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
     }
 
+    function setupNestedMenu(trigger) {
+      const root = trigger.parentElement.querySelector('[data-demo="nested-menu"]');
+      const status = trigger.closest('.gallery-stage').querySelector('[data-demo="nested-status"]');
+      const panelFocusables = (menuEl) => [
+        ...menuEl.querySelectorAll(':scope > .cds-menu-search, :scope > .cds-menu-scroll > .cds-menu-row > [role^="menuitem"]:not(:disabled):not([hidden])'),
+      ];
+      const resetSearch = (menuEl) => {
+        const input = menuEl.querySelector(':scope > .cds-menu-search');
+        if (!input) return;
+        input.value = '';
+        for (const row of menuEl.querySelectorAll(':scope > .cds-menu-scroll > .cds-menu-row')) {
+          row.hidden = false;
+          const btn = row.querySelector(':scope > [role^="menuitem"]');
+          if (btn) btn.hidden = false;
+        }
+      };
+      const closeSubIn = (menuEl) => {
+        for (const parent of menuEl.querySelectorAll(':scope > .cds-menu-scroll > .cds-menu-row > [aria-haspopup="menu"]')) {
+          const sub = parent.parentElement.querySelector(':scope > .cds-menu-sub');
+          if (sub && !sub.hidden) {
+            closeSubIn(sub);
+            sub.hidden = true;
+          }
+          parent.setAttribute('aria-expanded', 'false');
+          parent.removeAttribute('data-open');
+        }
+      };
+      const openSub = (parentBtn, focusChild) => {
+        const menuEl = parentBtn.closest('[role="menu"]');
+        closeSubIn(menuEl);
+        const sub = parentBtn.parentElement.querySelector(':scope > .cds-menu-sub');
+        if (!sub) return;
+        resetSearch(sub);
+        sub.hidden = false;
+        sub.removeAttribute('data-flip');
+        sub.style.top = '';
+        parentBtn.setAttribute('aria-expanded', 'true');
+        parentBtn.setAttribute('data-open', 'true');
+        const rect = sub.getBoundingClientRect();
+        if (rect.right > window.innerWidth - 8) sub.setAttribute('data-flip', 'true');
+        if (rect.bottom > window.innerHeight - 8) sub.style.top = `${-4 - (rect.bottom - (window.innerHeight - 8))}px`;
+        if (focusChild) {
+          const list = panelFocusables(sub);
+          (list.find((el) => el.getAttribute('role') === 'menuitemradio' && el.getAttribute('aria-checked') === 'true') || list[0])?.focus();
+        }
+      };
+      const closeAll = (restoreFocus) => {
+        closeSubIn(root);
+        resetSearch(root);
+        root.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus();
+      };
+      const openRoot = () => {
+        root.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        panelFocusables(root)[0]?.focus();
+      };
+      const activate = (btn) => {
+        if (!btn || btn.disabled) return;
+        if (btn.getAttribute('aria-haspopup') === 'menu') return openSub(btn, true);
+        const role = btn.getAttribute('role');
+        const label = btn.querySelector('.cds-popover-item-label')?.textContent.trim() || btn.textContent.trim();
+        if (role === 'menuitemcheckbox') {
+          btn.setAttribute('aria-checked', String(btn.getAttribute('aria-checked') !== 'true'));
+          if (status) status.textContent = label;
+          return;
+        }
+        if (role === 'menuitemradio') {
+          const menuEl = btn.closest('[role="menu"]');
+          for (const el of menuEl.querySelectorAll(':scope > .cds-menu-scroll > .cds-menu-row > [role="menuitemradio"]')) {
+            const on = el === btn;
+            el.setAttribute('aria-checked', String(on));
+            el.toggleAttribute('data-selected', on);
+            if (on) el.setAttribute('data-selected', 'true');
+          }
+          const parentBtn = menuEl.parentElement.querySelector(':scope > [aria-haspopup="menu"]');
+          const hint = parentBtn?.querySelector('.cds-menu-hint');
+          if (hint) hint.textContent = label;
+        }
+        if (status) status.textContent = label;
+        closeAll(true);
+      };
+
+      trigger.addEventListener('click', () => (root.hidden ? openRoot() : closeAll(true)));
+      for (const btn of root.querySelectorAll('.cds-menu-row > [role^="menuitem"]')) {
+        btn.addEventListener('pointerenter', () => {
+          const menuEl = btn.closest('[role="menu"]');
+          if (btn.getAttribute('aria-haspopup') === 'menu') openSub(btn, false);
+          else closeSubIn(menuEl);
+        });
+      }
+      for (const input of root.querySelectorAll('.cds-menu-search')) {
+        input.addEventListener('input', () => {
+          const q = input.value.trim().toLowerCase();
+          const menuEl = input.closest('[role="menu"]');
+          for (const row of menuEl.querySelectorAll(':scope > .cds-menu-scroll > .cds-menu-row')) {
+            const btn = row.querySelector(':scope > [role^="menuitem"]');
+            const match = !q || btn.textContent.toLowerCase().includes(q);
+            row.hidden = !match;
+            btn.hidden = !match;
+          }
+        });
+      }
+      root.addEventListener('click', (e) => {
+        const btn = e.target.closest('[role^="menuitem"]');
+        if (btn) activate(btn);
+      });
+      root.addEventListener('keydown', (e) => {
+        const menuEl = document.activeElement?.closest('[role="menu"]') || root;
+        const list = panelFocusables(menuEl);
+        const i = list.indexOf(document.activeElement);
+        const typing = document.activeElement?.matches('input');
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!list.length) return;
+          const next = i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+          list[next].focus();
+        } else if ((e.key === 'Home' || e.key === 'End') && !typing) {
+          e.preventDefault();
+          list[e.key === 'Home' ? 0 : list.length - 1]?.focus();
+        } else if (e.key === 'ArrowRight' && !typing && document.activeElement?.getAttribute('aria-haspopup') === 'menu') {
+          e.preventDefault();
+          e.stopPropagation();
+          openSub(document.activeElement, true);
+        } else if (e.key === 'ArrowLeft' && !typing && menuEl !== root) {
+          e.preventDefault();
+          e.stopPropagation();
+          const parentBtn = menuEl.parentElement.querySelector(':scope > [aria-haspopup="menu"]');
+          closeSubIn(parentBtn.closest('[role="menu"]'));
+          parentBtn.focus();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeAll(true);
+        } else if (e.key === 'Tab') {
+          closeAll(false);
+        } else if (menuEl === root && !typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) {
+          const hit = list.find((el) => el.dataset.shortcut?.toLowerCase() === e.key.toLowerCase());
+          if (hit) {
+            e.preventDefault();
+            activate(hit);
+          }
+        }
+      });
+      document.addEventListener('pointerdown', (e) => { if (!root.hidden && !trigger.parentElement.contains(e.target)) closeAll(false); });
+    }
+
     const template = document.getElementById('galleryTemplate');
     for (const panel of document.querySelectorAll('[data-gallery-panel]')) {
       panel.appendChild(template.content.cloneNode(true));
       panel.querySelectorAll('[data-demo="menu-trigger"]').forEach(setupMenu);
+      panel.querySelectorAll('[data-demo="nested-trigger"]').forEach(setupNestedMenu);
       panel.querySelectorAll('[data-demo="tooltip-trigger"]').forEach(setupTooltip);
       setupDialog(panel.querySelector('[data-demo="dialog-open"]'), panel.querySelector('[data-demo="dialog-backdrop"]'));
 
