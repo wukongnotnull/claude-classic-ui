@@ -18,7 +18,8 @@ export type NavRoute =
   | { mode: "claude"; view: "recents" }
   | { mode: "code"; view: "new"; folderId?: string }
   | { mode: "code"; view: "session"; sessionId: string }
-  | { mode: "code"; view: "plugins" };
+  | { mode: "code"; view: "plugins" }
+  | { mode: "code"; view: "sessions" };
 
 export type SearchFilterType =
   | "all"

@@ -1166,11 +1166,28 @@ export default function App() {
               />
             )}
 
-            {route.mode === "claude" && route.view === "recents" && (
+            {((route.mode === "claude" && route.view === "recents") ||
+              (route.mode === "code" && route.view === "sessions")) && (
               <RecentsView
+                key={mode}
+                mode={mode}
+                metaOf={
+                  mode === "code"
+                    ? (s) => codeFolders.find((f) => f.id === s.folderId)?.name
+                    : undefined
+                }
+                onFindMissing={
+                  mode === "code" ? () => showToast("Finding missing sessions is not part of this prototype") : undefined
+                }
                 sessions={sessions}
-                onOpenSession={(sessionId) => navigate({ mode: "claude", view: "chat", sessionId })}
-                onNewSession={() => navigate({ mode: "claude", view: "new" })}
+                onOpenSession={(sessionId) =>
+                  navigate(
+                    mode === "code"
+                      ? { mode: "code", view: "session", sessionId }
+                      : { mode: "claude", view: "chat", sessionId }
+                  )
+                }
+                onNewSession={() => navigate({ mode, view: "new" })}
                 sessionMenu={sessionMenu}
                 onSetArchived={(ids, archived) =>
                   setSessions((prev) =>

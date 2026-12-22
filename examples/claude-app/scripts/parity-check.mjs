@@ -707,6 +707,29 @@ check("Activity panel: environment editor and pull requests", async (page) => {
   expect((await prs.count()) === 0, "Dismiss should remove the pull request row");
 });
 
+check("Code: View all opens the Sessions page", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const aside = page.locator("aside").first();
+  await aside.locator(".cds-session-row", { hasText: "editorial-docs" }).first().hover();
+  await aside.getByRole("button", { name: "Group and sort" }).first().click();
+  await rootItem(page, "View all").click();
+  const main = page.getByRole("main");
+  await main.getByRole("heading", { name: "Sessions", level: 1 }).waitFor({ timeout: 2000 });
+  expect((await page.getByRole("dialog").count()) === 0, "View all opened a dialog instead of the Sessions page");
+  for (const tab of ["Active", "Archived"]) await main.getByRole("tab", { name: tab, exact: true }).waitFor();
+  for (const b of ["Find missing sessions", "Search your activity", "New session"])
+    await main.getByRole("button", { name: b, exact: true }).waitFor();
+  expect((await main.getByRole("button", { name: "Select", exact: true }).count()) === 0, "Sessions page should not offer Select");
+  const row = main.getByRole("row", { name: /Command palette keyboard/ });
+  await row.getByText("editorial-docs").waitFor();
+  const title = await box(main.getByRole("heading", { level: 1 }));
+  const table = await box(main.getByRole("table"));
+  expect(table.width <= 1000, `list should be capped at 1000px (is ${table.width})`);
+  expect(Math.abs(title.x - table.x) <= 1, "title and list should share a left edge");
+  await row.click();
+  await main.getByRole("textbox", { name: "Prompt" }).waitFor({ timeout: 2000 });
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

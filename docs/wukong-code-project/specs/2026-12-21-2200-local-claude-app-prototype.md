@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (37 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (38 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -169,3 +169,11 @@ Corrected:
 - `Changes`: a session with a pull request lists it (state icon, title, number, `Archive session`, and a menu: Open on GitHub, Copy link | Auto-archive on merge or close | Dismiss). Sessions without one keep the diff summary.
 
 Still unverified: the width at which the panel switches form. It floated at chat widths of about 225px, 320px and 715px and stayed a column at about 950px and 1190px; the prototype switches at 760px.
+
+### Addendum 2026-12-22 — Code `View all` and page width
+
+From a user screenshot of the local app.
+
+- `View all` in the Code `Group and sort` menu opens a `Sessions` page, not the search palette: title `Sessions`, a `Find missing sessions` action on the right, `Active` / `Archived` tabs, search, `New session`, and rows with the session title, its folder and its date. It has no `Select` button.
+- List pages (`Projects`, `Artifacts`, `Scheduled tasks`, `Plugins`, `Recents`, `Sessions`) are capped at 1000px and centred; the screenshot shows 1000px of content in a 1236px pane.
+- `Group and sort` opens beside the sidebar, level with its folder row.

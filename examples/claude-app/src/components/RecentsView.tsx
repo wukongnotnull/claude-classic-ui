@@ -1,9 +1,14 @@
 import { useMemo, useState } from "react";
-import type { ChatSession } from "../types";
+import type { AppMode, ChatSession } from "../types";
 import { Icon } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 
 interface RecentsViewProps {
+  /** "claude" renders the Recents page, "code" the Sessions page reached from View all. */
+  mode: AppMode;
+  /** Text shown before the date on each row, e.g. the session's folder in Code mode. */
+  metaOf?: (session: ChatSession) => string | undefined;
+  onFindMissing?: () => void;
   sessions: ChatSession[];
   onOpenSession: (id: string) => void;
   onNewSession: () => void;
@@ -17,6 +22,9 @@ const TABS = [
 ] as const;
 
 export function RecentsView({
+  mode,
+  metaOf,
+  onFindMissing,
   sessions,
   onOpenSession,
   onNewSession,
@@ -33,11 +41,11 @@ export function RecentsView({
     const q = query.trim().toLowerCase();
     return sessions.filter(
       (s) =>
-        s.mode === "claude" &&
+        s.mode === mode &&
         Boolean(s.archived) === (tab === "archived") &&
         (!q || s.title.toLowerCase().includes(q))
     );
-  }, [sessions, tab, query]);
+  }, [sessions, mode, tab, query]);
 
   const stopSelecting = () => {
     setSelecting(false);
@@ -46,8 +54,17 @@ export function RecentsView({
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
-      <div>
-        <h1 className="font-prose text-[26px] font-medium text-ink-primary mt-0 mb-5">Recents</h1>
+      <div className="max-w-[1000px] mx-auto">
+        <div className="flex items-center justify-between gap-4 mb-5">
+          <h1 className="font-prose text-[26px] font-medium text-ink-primary m-0">
+            {mode === "code" ? "Sessions" : "Recents"}
+          </h1>
+          {onFindMissing && (
+            <button type="button" className="cds-btn cds-btn--ghost cds-btn--sm" onClick={onFindMissing}>
+              Find missing sessions
+            </button>
+          )}
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div role="tablist" aria-label="Filter by" className="flex items-center gap-5">
@@ -99,7 +116,8 @@ export function RecentsView({
                 <Icon name="magnifying-glass" size={15} />
               </button>
             )}
-            {selecting ? (
+            {mode === "claude" &&
+              (selecting ? (
               <>
                 <button
                   type="button"
@@ -124,7 +142,7 @@ export function RecentsView({
               >
                 Select
               </button>
-            )}
+            ))}
             <button type="button" className="cds-btn cds-btn--strong cds-btn--sm" onClick={onNewSession}>
               New session
             </button>
@@ -136,7 +154,7 @@ export function RecentsView({
             {query ? "No matching sessions" : tab === "archived" ? "No archived sessions" : "No sessions yet"}
           </p>
         ) : (
-          <table className="w-full border-collapse" aria-label="Recents">
+          <table className="w-full border-collapse" aria-label={mode === "code" ? "Sessions" : "Recents"}>
             <tbody>
               {rows.map((s) => (
                 <tr
@@ -164,7 +182,12 @@ export function RecentsView({
                   <td className="py-3 text-[14px] truncate">
                     <span data-unread={s.unread ? "true" : undefined}>{s.title}</span>
                   </td>
-                  <td className="py-3 text-[13px] text-ink-secondary text-right tabular-nums whitespace-nowrap">
+                  {metaOf && (
+                    <td className="w-px py-3 pl-3 text-[12.5px] text-ink-secondary text-right whitespace-nowrap">
+                      {metaOf(s)}
+                    </td>
+                  )}
+                  <td className="w-px py-3 pl-3 text-[13px] text-ink-secondary text-right tabular-nums whitespace-nowrap">
                     {s.updatedAt.split(",")[0]}
                   </td>
                   <td className="w-8 py-3 pl-2 text-right" onClick={(e) => e.stopPropagation()}>
