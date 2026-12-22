@@ -157,13 +157,16 @@
       </section>
       <section class="gallery-section" data-component="switch">
         <h3 class="gallery-title">Switch（独立拨动开关）</h3>
-        <p class="gallery-note"><code>.cds-switch</code> · Settings 等独立布尔控件；开启态轨道用陶土色 <code>--cds-fill-brand</code>，滑块用 <code>--cds-text-on-brand</code>。菜单里的布尔项仍用更小的 <code>.cds-menu-switch</code>。</p>
+        <p class="gallery-note"><code>.cds-switch</code> · Settings 等独立布尔控件；开启态轨道用陶土色 <code>--cds-fill-brand</code>，滑块用 <code>--cds-text-on-brand</code>。菜单里的开关项用更小的 <code>.cds-menu-switch</code>（右侧示例）；筛选、显示类多选项改用行首复选框 <code>.cds-menu-checkbox</code>。</p>
         <div class="gallery-stage">
           <div class="gallery-row" style="align-items:center;">
             <button class="cds-switch" type="button" role="switch" aria-checked="true" aria-label="Notifications" data-demo="standalone-switch"></button>
             <span class="gallery-note" style="margin:0;">Notifications</span>
             <button class="cds-switch" type="button" role="switch" aria-checked="false" aria-label="Memory" data-demo="standalone-switch-off"></button>
             <span class="gallery-note" style="margin:0;">Memory</span>
+            <div class="cds-popover-menu" data-demo="menu-switch" role="menu" aria-label="Runs on" style="position:static; width:180px;">
+              <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1"><span class="cds-popover-item-label">Worktree</span><span class="cds-menu-switch" aria-hidden="true"></span></button></div>
+            </div>
           </div>
         </div>
       </section>
@@ -545,7 +548,7 @@
       </section>
       <section class="gallery-section" data-component="nested-menu">
         <h3 class="gallery-title">Nested menu（层级菜单）</h3>
-        <p class="gallery-note">在 <code>.cds-popover-menu</code> 上叠加 <code>.cds-menu-sub</code>、<code>.cds-menu-hint</code>、<code>.cds-menu-label</code>、<code>.cds-menu-search</code> 与 <code>.cds-menu-switch</code>。左右方向键进出子菜单，根层支持单键快捷键，开关项切换不关闭菜单。真实实现中，可滚动层级的子菜单必须 portal 到 <code>.cds-menu-scroll</code> 外定位，避免被滚动容器裁剪。</p>
+        <p class="gallery-note">在 <code>.cds-popover-menu</code> 上叠加 <code>.cds-menu-sub</code>、<code>.cds-menu-hint</code>、<code>.cds-menu-label</code>、<code>.cds-menu-search</code> 与行首复选框 <code>.cds-menu-checkbox</code>（Show 子菜单，勾选态为墨色）。左右方向键进出子菜单，根层支持单键快捷键，复选项切换不关闭菜单。真实实现中，可滚动层级的子菜单必须 portal 到 <code>.cds-menu-scroll</code> 外定位，避免被滚动容器裁剪。</p>
         <div class="gallery-stage">
           <div class="gallery-row" style="align-items:center;">
             <div class="cds-popover-wrap" style="display:inline-block;">
@@ -579,8 +582,8 @@
                     <button class="cds-popover-item" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1"><span class="cds-popover-item-label"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-eye" /></svg><span>Show</span></span><svg class="cds-icon" width="11" height="11" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-caret-right" /></svg></button>
                     <div class="cds-popover-menu cds-menu-sub" role="menu" aria-label="Show" style="min-width:196px;" hidden>
                       <div class="cds-menu-scroll">
-                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1"><span class="cds-popover-item-label">Metadata</span><span class="cds-menu-switch" aria-hidden="true"></span></button></div>
-                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="cds-popover-item-label">Empty groups</span><span class="cds-menu-switch" aria-hidden="true"></span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1"><span class="cds-popover-item-label"><span class="cds-menu-checkbox" aria-hidden="true"><svg class="cds-icon" width="10" height="10" aria-hidden="true"><use href="#ph-check" /></svg></span><span>Metadata</span></span></button></div>
+                        <div class="cds-menu-row"><button class="cds-popover-item" type="button" role="menuitemcheckbox" aria-checked="false" tabindex="-1"><span class="cds-popover-item-label"><span class="cds-menu-checkbox" aria-hidden="true"><svg class="cds-icon" width="10" height="10" aria-hidden="true"><use href="#ph-check" /></svg></span><span>Empty groups</span></span></button></div>
                       </div>
                     </div>
                   </div>

@@ -184,3 +184,12 @@ Approved by the user. The local app marks sessions that need attention with an o
 
 - The dot uses the existing `--cds-warning` status token. Clay is not used: iron rule 2 reserves it and names badges and system emphasis as neutral-ink cases, while status colours are separate tokens. No new colour value is introduced, so the dot is amber-brown in light mode rather than the local app's brighter orange.
 - It hides while the row is hovered, where the `…` button takes its place.
+
+### Correction 2026-12-22 — `Show` items are checkboxes
+
+From a user screenshot of the local app ("本机claude不是按钮，是复选框", issue #7).
+
+- In the Code `Group and sort › Show` submenu, `Metadata`, `Scheduled`, `Side chats`, `Empty groups`, `Lists in full` and each item under `Sections` are checkbox items: a small square box before the label, ticked when on. They are not switches on the right.
+- Toggling an item keeps the menu open, as before.
+- The checked box uses ink (`--cds-text-primary` fill with a `--cds-surface-0` tick), matching the prototype's other checkboxes; no new clay position is introduced. The local app's blue system accent is not copied.
+- Other menu booleans (Composer `Worktree`) keep `.cds-menu-switch` until checked against the local app.

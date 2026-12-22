@@ -297,7 +297,7 @@ export function Sidebar({
     const toggle = (key: "metadata" | "scheduled" | "sideChats" | "emptyGroups" | "listsInFull", label: string): MenuNode => ({
       id: key,
       label,
-      switchOn: codeView[key],
+      checkbox: codeView[key],
       onSelect: () => setCodeView((prev) => ({ ...prev, [key]: !prev[key] })),
     });
     const isDefault = JSON.stringify(codeView) === JSON.stringify(CODE_VIEW_DEFAULTS);
@@ -319,7 +319,7 @@ export function Sidebar({
             ? [
                 { type: "separator" } as MenuNode,
                 { type: "label", label: "Sections" } as MenuNode,
-                ...sections.map<MenuNode>((sec) => ({ id: `sec-${sec.id}`, label: sec.name, switchOn: true })),
+                ...sections.map<MenuNode>((sec) => ({ id: `sec-${sec.id}`, label: sec.name, checkbox: true })),
               ]
             : []),
         ],

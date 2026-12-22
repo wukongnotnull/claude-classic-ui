@@ -30,3 +30,14 @@ test("prototype settings switch uses the shared switch primitive", () => {
   assert.doesNotMatch(source, /--cds-clay-emphasized/);
   assert.doesNotMatch(source, /background: "var\(--cds-surface-2\)"/);
 });
+
+test("prototype Group and sort › Show uses checkbox items, not switches (issue #7)", () => {
+  const sidebar = read("examples/claude-app/src/components/Sidebar.tsx");
+  const show = sidebar.match(/id: "show",[\s\S]*?\n {6}\},/)?.[0] ?? "";
+  assert.ok(show, "Show submenu not found in Sidebar.tsx");
+  assert.doesNotMatch(sidebar.match(/const codeViewMenu[\s\S]*?\n {2}\};/)?.[0] ?? "", /switchOn/);
+  assert.match(sidebar, /checkbox: codeView\[key\]/);
+  assert.match(show, /checkbox: true/);
+  const menu = read("examples/claude-app/src/components/NestedMenu.tsx");
+  assert.match(menu, /className="cds-menu-checkbox"/);
+});

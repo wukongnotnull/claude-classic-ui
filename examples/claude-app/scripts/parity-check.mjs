@@ -337,6 +337,9 @@ check("Menus: Code sidebar popups", async (page) => {
   expectList(await subItems(page, "Last activity"), ["1d", "3d", "7d", "30d", "All"], "Last activity");
   await rootItem(page, /^Show/).hover();
   expectList((await subItems(page, "Show")).slice(0, 5), ["Metadata", "Scheduled", "Side chats", "Empty groups", "Lists in full"], "Show");
+  const showMenu = page.getByRole("menu", { name: "Show", exact: true });
+  expect((await showMenu.locator(".cds-menu-switch").count()) === 0, "Show items should be checkboxes, not switches");
+  expect((await showMenu.locator("[role=menuitemcheckbox] .cds-menu-checkbox").count()) >= 5, "Show items lack a leading checkbox");
   await rootItem(page, /^Group by/).hover();
   expectList(await subItems(page, "Group by"), ["Date", "Status", "Folder", "Environment", "None"], "Group by");
   await page.getByRole("menu", { name: "Group by" }).getByRole("menuitemradio", { name: "None" }).click();

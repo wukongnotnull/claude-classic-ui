@@ -220,22 +220,41 @@ test("nested menu: single-key shortcuts run root items, disabled items are skipp
   assert.ok(await activeIs(page, '[data-demo="nested-trigger"]'));
 });
 
-test("nested menu: switch items toggle without closing, radio items show the value on the parent", async (t) => {
+test("menu switch: checked track uses the clay brand fill", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const sw = light(page, '[data-demo="menu-switch"] [role="menuitemcheckbox"][aria-checked="true"] .cds-menu-switch');
+  assert.equal(
+    await sw.evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(198, 97, 63)",
+    "checked menu switch uses clay brand fill (#c6613f)"
+  );
+});
+
+test("nested menu: Show checkbox items toggle without closing, radio items show the value on the parent", async (t) => {
   const page = await open(t);
   if (!page) return;
   const trigger = await openNestedMenu(page);
   const item = (name) => light(page, `[data-demo="nested-menu"] .cds-menu-row > [role="menuitem"]:has-text("${name}")`);
   await item("Show").focus();
   await page.keyboard.press("ArrowRight");
-  const first = light(page, '[data-demo="nested-menu"] [role="menuitemcheckbox"]');
+  const first = light(page, '[data-demo="nested-menu"] [role="menu"][aria-label="Show"] [role="menuitemcheckbox"]');
   const before = await first.getAttribute("aria-checked");
-  assert.equal(
-    await first.locator(".cds-menu-switch").evaluate((el) => getComputedStyle(el).backgroundColor),
-    "rgb(198, 97, 63)",
-    "checked menu switch uses clay brand fill (#c6613f)"
-  );
+  assert.equal(await first.locator(".cds-menu-switch").count(), 0, "Show items are checkboxes, not switches");
+  const box = await first.locator(".cds-popover-item-label > .cds-menu-checkbox:first-child").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { bg: cs.backgroundColor, w: el.getBoundingClientRect().width, tick: getComputedStyle(el.querySelector("svg")).visibility };
+  });
+  assert.equal(box.bg, "rgb(20, 20, 19)", "checked box uses the ink fill (--cds-text-primary)");
+  assert.equal(box.w, 14, "checkbox is 14px square");
+  assert.equal(box.tick, "visible", "checked box shows the tick");
   await page.keyboard.press("Enter");
-  assert.notEqual(await first.getAttribute("aria-checked"), before, "Enter toggles the switch item");
+  assert.notEqual(await first.getAttribute("aria-checked"), before, "Enter toggles the checkbox item");
+  assert.equal(
+    await first.locator(".cds-menu-checkbox svg").evaluate((el) => getComputedStyle(el).visibility),
+    "hidden",
+    "unchecked box hides the tick"
+  );
   assert.equal(await trigger.getAttribute("aria-expanded"), "true", "the menu stays open after toggling");
   await page.keyboard.press("ArrowLeft");
   await item("Group by").focus();

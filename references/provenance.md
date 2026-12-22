@@ -77,6 +77,7 @@
 | `.cds-app-shell`、`.cds-dialog-header / title / body / footer`、`.cds-thinking-chevron`、`.cds-pill-tabs / .cds-pill-tab`、`.cds-btn--ghost[aria-pressed="true"]` | 框架落地补齐的布局骨架、弹窗分区、思考折叠箭头旋转、多项目切换与赞踩激活态原语 |
 | 弹窗遮罩 `rgba(20, 20, 19, 0.08)` / `rgba(0, 0, 0, 0.18)` 与 `blur(0.5px)` | 极轻透磨砂遮罩，保留弹窗聚焦层次同时保证底层文字清晰可读（用户决定） |
 | 层级菜单（`.cds-menu-sub` 最小宽 `176px`、`2px` 间距、`-4px` 顶对齐，`.cds-menu-search` 列表限高 `240px`，`.cds-menu-switch` `28×16px` 开启态陶土色轨道，`.cds-menu-hint` / `.cds-menu-label`） | P2 层级菜单。依据本机 `Claude 19.39161.4` 的交互结构与用户对陶土色开关的预览确认（用户决定），颜色、圆角与阴影全部复用已有令牌 |
+| 菜单复选项 `.cds-menu-checkbox`（`14×14px`、`1px` `--cds-border-strong` 描边、`4px` 圆角、勾号 `10px`；勾选态 `--cds-text-primary` 底配 `--cds-surface-0` 勾） | 层级菜单里筛选、显示类多选项。行首复选框的控件形态依据用户提供的本机 Claude 截图（`Group and sort › Show`，用户决定，issue #7）；尺寸与圆角为推断；勾选态用墨色而非本机的系统蓝，也不新增陶土色位置，颜色全部复用已有令牌 |
 | 独立拨动开关 `.cds-switch`（`36×20px`、滑块 `14px`、开启态位移 `16px`） | Settings 等菜单外布尔控件。尺寸沿用原型对本机 `Claude 19.39161.4` 的逼近；开启态陶土色轨道与白色滑块经用户预览确认（用户决定），颜色与圆角全部复用已有令牌 |
 | 标签页组与可停靠面板（`.cds-tabstrip` / `.cds-tab` `28px` 高与斜体预览态，`.cds-dock` 五向默认占比 `54%` / `34%` / `42%`，`.cds-dock-resizer` `8px` 热区、`4px` 死区与 `16px` 键盘步进，`.cds-launcher` 最大宽 `280px`） | P2 可停靠标签页面板。依据本机 `Claude 19.39161.4` 的交互结构（用户决定），尺寸与色值取自已有令牌与分割条守卫 |
 | 浮层辅助面板与可排序分区（`.cds-side-panel` 默认宽复用 `--cds-sidebar-width`、浮层宽 `340px` 配 `--radius-xl` 与 `--cds-shadow-popover`，`.cds-panel-section` / `.cds-panel-section-head` / `.cds-panel-section-handle`） | P2 辅助信息面板。依据本机 `Claude 19.39161.4` 的双形态面板与分区拖动结构（用户决定），全部使用已有令牌 |

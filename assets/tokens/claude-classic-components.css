@@ -1203,6 +1203,7 @@
   .cds-popover-menu,
   .cds-menu-switch,
   .cds-menu-switch::after,
+  .cds-menu-checkbox,
   .cds-split-resizer,
   .cds-pill-tab,
   .cds-tab,
@@ -1486,6 +1487,28 @@
   transform: translateX(12px);
   background: var(--cds-text-on-brand);
 }
+/* Menu checkbox: leading box for multi-select show / filter items (role="menuitemcheckbox").
+   Checked state is ink, not clay; the tick is a sprite check icon inside the box. */
+.cds-menu-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--cds-border-strong);
+  border-radius: 4px;
+  background: var(--cds-surface-2);
+  color: var(--cds-surface-0);
+  flex-shrink: 0;
+  transition: background-color var(--cds-dur-snap) ease, border-color var(--cds-dur-snap) ease;
+}
+.cds-menu-checkbox > svg { visibility: hidden; }
+[aria-checked="true"] .cds-menu-checkbox {
+  border-color: var(--cds-text-primary);
+  background: var(--cds-text-primary);
+}
+[aria-checked="true"] .cds-menu-checkbox > svg { visibility: visible; }
 
 /* P2: Tab groups & dockable panels (Left / Right / Top / Bottom / Side panel) */
 .cds-dock-layout {

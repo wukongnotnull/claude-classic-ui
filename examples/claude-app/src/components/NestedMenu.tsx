@@ -19,6 +19,8 @@ export type MenuNode =
       checked?: boolean;
       /** Renders an on/off switch instead of a check mark. */
       switchOn?: boolean;
+      /** Renders a leading checkbox (multi-select show / filter items). */
+      checkbox?: boolean;
       onSelect?: () => void;
       children?: MenuNode[];
       /** Adds a filter field above `children`. */
@@ -143,7 +145,7 @@ function Panel({
       return;
     }
     node.onSelect?.();
-    if (node.switchOn === undefined) onClose(true);
+    if (node.switchOn === undefined && node.checkbox === undefined) onClose(true);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -236,7 +238,7 @@ function Panel({
           }
           const hasChildren = Boolean(node.children);
           const role =
-            node.switchOn !== undefined
+            node.switchOn !== undefined || node.checkbox !== undefined
               ? "menuitemcheckbox"
               : node.checked !== undefined
                 ? "menuitemradio"
@@ -252,13 +254,18 @@ function Panel({
                 data-open={openId === node.id ? "true" : undefined}
                 aria-haspopup={hasChildren ? "menu" : undefined}
                 aria-expanded={hasChildren ? openId === node.id : undefined}
-                aria-checked={node.switchOn ?? node.checked}
+                aria-checked={node.switchOn ?? node.checkbox ?? node.checked}
                 disabled={node.disabled}
                 tabIndex={-1}
                 onPointerEnter={(e) => (hasChildren ? openSubmenu(node, e.currentTarget) : closeSubmenu())}
                 onClick={(e) => activate(node, e.currentTarget)}
               >
                 <span className="cds-popover-item-label">
+                  {node.checkbox !== undefined && (
+                    <span className="cds-menu-checkbox" aria-hidden="true">
+                      <Icon name="check" size={10} />
+                    </span>
+                  )}
                   {node.icon && <Icon name={node.icon} size={14} className="shrink-0" />}
                   <span className="truncate">{node.label}</span>
                 </span>
