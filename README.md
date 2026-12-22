@@ -1,6 +1,6 @@
 # claude-classic-ui
 
-符合 **Agent Skills 开放规范** 的设计系统 Skill，提供一套 **以经典 Claude 暖羊皮纸色板为基础的对话界面再设计**：色板取经典版，对话方式参考最新 Claude，不是对某个真实版本的逐像素复刻。
+符合 **Agent Skills 开放规范** 的设计系统 Skill（`v4.0.0`），提供一套 **以经典 Claude 暖羊皮纸色板为基础的对话界面再设计**：色板取经典版，对话方式参考最新 Claude，并支持用经典暖纸色板承载新版桌面客户端的工作区结构（层级菜单、标签页组与五向可停靠面板、双形态辅助面板），不是对某个真实版本的逐像素复刻。
 
 > **核心视觉锚点**：浅色暖羊皮纸 `#FAF9F5` / `#F5F4ED` / `#F0EEE6`，深色暖炭灰 `#262624` / `#1F1E1D` / `#30302E`，陶土橙 `#D97757` / `#C6613F`，`20px` 圆角输入框，右对齐暖灰用户气泡与无边框 AI 回复，暖纸代码块，三档字体切换，双态悬浮侧栏与 Artifacts 弹性分屏。
 
@@ -55,7 +55,8 @@ claude-classic-ui/
 │   ├── design-system.md                    # 色板、排版、圆角、阴影、模块布局与动效
 │   ├── provenance.md                       # 每组数值的来源等级
 │   ├── interaction-guards.md               # IME / 滚动图钉 / 分屏 / 中间截断 / 提示音参考实现
-│   ├── a11y.md                             # 菜单、弹窗、Tooltip 的键盘与 ARIA 约定
+│   ├── a11y.md                             # 菜单、弹窗、Tooltip、停靠标签页与辅助面板的键盘与 ARIA 约定
+│   ├── modern-shell.md                     # 用经典色板套新版客户端结构的组件映射与令牌边界
 │   └── framework-integration.md            # React / Vue / Tailwind / Electron / Tauri 接入与字体加载
 ├── assets/
 │   ├── tokens/
