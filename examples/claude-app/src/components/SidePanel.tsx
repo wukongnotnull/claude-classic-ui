@@ -809,10 +809,10 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
             ))}
           </div>
           <label className="flex items-center gap-2">
-            <span className="whitespace-nowrap">{prompt}</span>
+            <span className="whitespace-nowrap truncate min-w-0 shrink">{prompt}</span>
             <input
               type="text"
-              className="flex-1 min-w-0 bg-transparent border-0 outline-none p-0 font-mono text-[12.5px] text-ink-primary"
+              className="flex-1 min-w-[60px] bg-transparent border-0 outline-none p-0 font-mono text-[12.5px] text-ink-primary"
               aria-label="Terminal input"
               autoFocus
               value={terminalInput}

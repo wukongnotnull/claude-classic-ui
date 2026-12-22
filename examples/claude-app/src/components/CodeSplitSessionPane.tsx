@@ -292,7 +292,10 @@ export function CodeSplitSessionPane({
           style={{ display: panels.expanded === "Top" || panels.expanded === "Bottom" ? "none" : "flex" }}
         >
           {panels.zone("Left")}
-          <div className="cds-dock-main" style={{ display: panels.expanded ? "none" : "flex" }}>
+          <div
+            className="cds-dock-main"
+            style={{ display: panels.expanded ? "none" : "flex", minWidth: 240 }}
+          >
       <div className="cds-session-split-body">
         <div className="cds-session-split-conversation">
           <div className="cds-chat-stream flex-1 min-h-0 overflow-y-auto px-6 py-6">

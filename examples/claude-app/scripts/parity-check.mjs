@@ -1070,6 +1070,38 @@ check("Split view: sidebar marks every split-open session active", async (page) 
   expect(!(await isActive("Token build pipeline cleanup")), "closed session should lose the active row");
 });
 
+check("Split view: moving a panel tab to a dock keeps the transcript visible", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const pane = page.locator("[data-split-session-pane]").nth(1);
+  await pane.getByRole("button", { name: "Side panel", exact: true }).click();
+  const panel = pane.getByRole("complementary", { name: "Side panel" });
+  await panel.waitFor();
+
+  // Changes in the side panel, then Browser moved into the Right dock.
+  await panel.getByRole("group", { name: "Open in side panel" }).getByRole("button", { name: /^Changes/ }).click();
+  await panel.getByRole("button", { name: "New tab" }).click();
+  await rootItem(page, /^Browser/).click();
+  await panel.getByRole("tab", { name: "Browser" }).click({ button: "right" });
+  await rootItem(page, /^Move to$/).hover();
+  await page.getByRole("menu", { name: "Move to" }).getByRole("menuitem", { name: "Right", exact: true }).click();
+
+  const rightDock = pane.getByRole("complementary", { name: "Right dock" });
+  await rightDock.waitFor();
+  await panel.getByRole("tab", { name: "Changes" }).waitFor();
+
+  // The transcript column must keep a usable width instead of being squeezed away.
+  const main = pane.locator(".cds-dock-main");
+  const mainBox = await box(main);
+  expect(mainBox.width >= 200, `transcript column should keep a usable width, got ${mainBox.width}`);
+  await pane.getByRole("textbox", { name: "Prompt" }).waitFor();
+  expect(await pane.getByRole("textbox", { name: "Prompt" }).isVisible(), "composer should stay visible with two docks open");
+
+  // Order inside the pane: transcript, then the side panel dock, then the Right dock.
+  const panelBox = await box(panel);
+  const rightBox = await box(rightDock);
+  expect(mainBox.x < panelBox.x && panelBox.x < rightBox.x, "expected transcript, side panel dock, then Right dock left-to-right");
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");
