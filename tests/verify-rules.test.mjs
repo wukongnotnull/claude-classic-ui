@@ -56,6 +56,7 @@ test("clay in new spots emits a preview note (not a warning) for downstream apps
   assert.equal(notes('[aria-checked="true"] .cds-menu-switch { background: var(--cds-fill-brand); }'), "");
   assert.equal(notes('.cds-menu-switch[data-checked="true"] { background: var(--cds-fill-brand); }'), "");
   assert.equal(notes('[role="switch"][aria-checked="true"] { background: var(--cds-fill-brand); }'), "");
+  assert.equal(notes('.cds-switch[aria-checked="true"] { background: var(--cds-fill-brand); }'), "");
   assert.match(notes(".cds-menu-switch { background: var(--cds-fill-brand); }"), /preview/i, "unchecked switch track is not pre-confirmed");
 });
 

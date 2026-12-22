@@ -69,6 +69,27 @@ test("focus ring is the clay ring, not the system blue", async (t) => {
   assert.doesNotMatch(shadow, /42, 120, 214/);
 });
 
+test("standalone switch: Space toggles aria state and checked track uses clay brand fill", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const sw = light(page, '[data-demo="standalone-switch"]');
+  assert.equal(await sw.getAttribute("aria-checked"), "true");
+  const colors = () => sw.evaluate((el) => ({
+    track: getComputedStyle(el).backgroundColor,
+    knob: getComputedStyle(el, "::after").backgroundColor,
+  }));
+  assert.deepEqual(await colors(), { track: "rgb(198, 97, 63)", knob: "rgb(255, 255, 255)" });
+  await sw.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await sw.getAttribute("aria-checked"), "false");
+  await page.waitForTimeout(180);
+  assert.notEqual((await colors()).track, "rgb(198, 97, 63)");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(180);
+  assert.equal(await sw.getAttribute("aria-checked"), "true");
+  assert.deepEqual(await colors(), { track: "rgb(198, 97, 63)", knob: "rgb(255, 255, 255)" });
+});
+
 test("menu: arrow keys move, Escape closes and returns focus to the trigger", async (t) => {
   const page = await open(t);
   if (!page) return;

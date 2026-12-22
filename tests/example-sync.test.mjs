@@ -23,3 +23,10 @@ test("prototype unread dot uses the approved clay token", () => {
   assert.match(block, /background:\s*var\(--cds-clay\)/);
   assert.doesNotMatch(block, /--cds-warning/);
 });
+
+test("prototype settings switch uses the shared switch primitive", () => {
+  const source = read("examples/claude-app/src/components/SettingsControls.tsx");
+  assert.match(source, /className="cds-switch"/);
+  assert.doesNotMatch(source, /--cds-clay-emphasized/);
+  assert.doesNotMatch(source, /background: "var\(--cds-surface-2\)"/);
+});

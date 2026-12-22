@@ -80,6 +80,45 @@
   box-shadow: inset 0 0 0 0.5px var(--cds-border), 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
+/* Standalone Switch (Settings booleans; menu booleans use .cds-menu-switch) */
+.cds-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: var(--cds-ring-hairline) solid var(--cds-border);
+  border-radius: var(--cds-radius-pill);
+  outline: 0;
+  background: var(--cds-segmented-track);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--cds-dur-snap) ease, border-color var(--cds-dur-snap) ease, opacity var(--cds-dur-snap) ease;
+}
+.cds-switch:focus-visible { box-shadow: var(--cds-focus-shadow); }
+.cds-switch::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cds-surface-2);
+  box-shadow: var(--cds-shadow-sm);
+  transition: transform var(--cds-dur-snap) var(--cds-ease-swift), background-color var(--cds-dur-snap) ease;
+}
+.cds-switch[aria-checked="true"] {
+  background: var(--cds-fill-brand);
+}
+.cds-switch[aria-checked="true"]::after {
+  transform: translateX(16px);
+  background: var(--cds-text-on-brand);
+}
+.cds-switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* --------------------------------------------------------------------------
    2. Dual-Platform Titlebar & Dual-Mode Sidebar (Pinned / Floating Hover)
    -------------------------------------------------------------------------- */

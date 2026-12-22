@@ -730,6 +730,33 @@ check("Code: View all opens the Sessions page", async (page) => {
   await main.getByRole("textbox", { name: "Prompt" }).waitFor({ timeout: 2000 });
 });
 
+check("Settings switch uses brand tokens in dark mode", async (page) => {
+  const dialog = await openSettings(page);
+  await dialog.getByRole("button", { name: "Account", exact: true }).click();
+  const sw = dialog.getByRole("switch", { name: "Greet you by name in this app" });
+  const info = await sw.evaluate((el) => {
+    document.documentElement.setAttribute("data-mode", "dark");
+    const trackProbe = document.createElement("span");
+    const knobProbe = document.createElement("span");
+    trackProbe.style.background = "var(--cds-fill-brand)";
+    knobProbe.style.background = "var(--cds-text-on-brand)";
+    document.body.append(trackProbe, knobProbe);
+    const knobEl = el.firstElementChild;
+    const knob = knobEl ? getComputedStyle(knobEl).backgroundColor : getComputedStyle(el, "::after").backgroundColor;
+    const out = {
+      track: getComputedStyle(el).backgroundColor,
+      expectedTrack: getComputedStyle(trackProbe).backgroundColor,
+      knob,
+      expectedKnob: getComputedStyle(knobProbe).backgroundColor,
+    };
+    trackProbe.remove();
+    knobProbe.remove();
+    return out;
+  });
+  expect(info.track === info.expectedTrack, `switch track ${info.track}, expected ${info.expectedTrack}`);
+  expect(info.knob === info.expectedKnob, `switch knob ${info.knob}, expected ${info.expectedKnob}`);
+});
+
 check("Unread dot is clay and sits on the right", async (page) => {
   const dotInfo = (scope) =>
     scope.locator('[data-unread="true"]').first().evaluate((el) => {

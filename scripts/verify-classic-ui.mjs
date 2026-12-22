@@ -69,7 +69,7 @@ function checkRelativeMarkdownLinks(mdPath, errors) {
 
 const CSS_RULE_EXTS = new Set([".css", ".scss", ".html", ".vue", ".svelte"]);
 const TEXT_EXTS = new Set([...CSS_RULE_EXTS, ".tsx", ".jsx", ".ts", ".js"]);
-const CLAY_CONFIRMED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval|focus|new-chat|popover-item\[data-selected="true"\]|(?:aria-checked="true"|data-checked="true")[^\n{]*switch|switch\[data-checked="true"\]|toggle\[aria-checked="true"\]|\[role="switch"\]\[aria-checked="true"\]/i;
+const CLAY_CONFIRMED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval|focus|new-chat|popover-item\[data-selected="true"\]|(?:aria-checked="true"|data-checked="true")[^\n{]*switch|switch\[(?:data-checked|aria-checked)="true"\]|toggle\[aria-checked="true"\]|\[role="switch"\]\[aria-checked="true"\]/i;
 const CLAY_VALUE = /var\(--(?:cds-clay[\w-]*|brand|cds-fill-brand[\w-]*)\b|#d97757|#c6613f/i;
 const TEXT_SELECTOR = /text|label|caption|hint|muted|secondary|placeholder|subtitle|description|timestamp/i;
 const STATE_SELECTOR = /:disabled|\[disabled|aria-disabled|enter|exit|leave|appear|hidden|closed|collapsed|fade|skeleton/i;

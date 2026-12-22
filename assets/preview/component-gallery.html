@@ -155,6 +155,18 @@
             <button class="cds-segmented__btn" aria-pressed="false">Diff</button>
           </div></div>
       </section>
+      <section class="gallery-section" data-component="switch">
+        <h3 class="gallery-title">Switch（独立拨动开关）</h3>
+        <p class="gallery-note"><code>.cds-switch</code> · Settings 等独立布尔控件；开启态轨道用陶土色 <code>--cds-fill-brand</code>，滑块用 <code>--cds-text-on-brand</code>。菜单里的布尔项仍用更小的 <code>.cds-menu-switch</code>。</p>
+        <div class="gallery-stage">
+          <div class="gallery-row" style="align-items:center;">
+            <button class="cds-switch" type="button" role="switch" aria-checked="true" aria-label="Notifications" data-demo="standalone-switch"></button>
+            <span class="gallery-note" style="margin:0;">Notifications</span>
+            <button class="cds-switch" type="button" role="switch" aria-checked="false" aria-label="Memory" data-demo="standalone-switch-off"></button>
+            <span class="gallery-note" style="margin:0;">Memory</span>
+          </div>
+        </div>
+      </section>
       <section class="gallery-section" data-component="icon">
         <h3 class="gallery-title">Icon</h3>
         <p class="gallery-note"><code>.cds-icon</code> · Phosphor regular，256 网格，继承文字颜色。<code>.cds-icon-inline</code> / <code>.cds-icon-inline-sm</code> 用于与文字基线对齐的原始 SVG。</p>
@@ -1290,6 +1302,11 @@
       panel.querySelector('[data-demo="toast"]').addEventListener('click', () => {
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 1900);
+      });
+      panel.querySelectorAll('.cds-switch[data-demo^="standalone-switch"]').forEach((sw) => {
+        sw.addEventListener('click', () => {
+          sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true'));
+        });
       });
       panel.querySelector('[data-demo="segmented"]').addEventListener('click', (e) => {
         const btn = e.target.closest('.cds-segmented__btn');

@@ -54,19 +54,8 @@ export function ToggleSwitch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="relative inline-flex items-center w-9 h-5 rounded-full border border-border-token transition-colors cursor-pointer disabled:opacity-40"
-      style={{
-        background: checked ? "var(--cds-clay-emphasized)" : "var(--cds-segmented-track)",
-      }}
-    >
-      <span
-        className="inline-block w-3.5 h-3.5 rounded-full transition-transform"
-        style={{
-          background: "var(--cds-surface-2)",
-          transform: checked ? "translateX(18px)" : "translateX(2px)",
-        }}
-      />
-    </button>
+      className="cds-switch"
+    />
   );
 }
 
