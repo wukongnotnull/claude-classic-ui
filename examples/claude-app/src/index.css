@@ -80,7 +80,7 @@
     flex-direction: column;
     overflow: hidden;
     background: var(--cds-surface-1);
-    border-left: var(--cds-ring-hairline) solid var(--cds-border);
+    border-left: var(--cds-ring-hairline) solid var(--cds-border-strong);
   }
   .cds-session-split-pane[hidden] {
     display: none;
@@ -101,7 +101,7 @@
     width: 2px;
     height: 36px;
     border-radius: var(--cds-radius-pill);
-    background: transparent;
+    background: var(--cds-alpha-4);
     transition: background-color 150ms ease;
   }
   .cds-session-split-resizer:hover::before,

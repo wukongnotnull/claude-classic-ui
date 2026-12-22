@@ -1146,6 +1146,34 @@ check("Split view: exactly one side panel button per pane", async (page) => {
   expect((await panel.getByRole("button", { name: "Side panel", exact: true }).count()) === 1, "the remaining button should be the corner dock hide button");
 });
 
+check("Split view: column boundaries are visually distinct", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const second = page.locator("[data-split-session-pane]").nth(1);
+
+  // The boundary uses the strong border token rather than the faint default hairline.
+  const colors = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.borderColor = "var(--cds-border-strong)";
+    document.body.appendChild(probe);
+    const strong = getComputedStyle(probe).borderTopColor;
+    probe.style.borderColor = "var(--cds-border)";
+    const faint = getComputedStyle(probe).borderTopColor;
+    probe.remove();
+    const pane = document.querySelectorAll("[data-split-session-pane]")[1];
+    return { strong, faint, actual: getComputedStyle(pane).borderLeftColor };
+  });
+  expect(colors.strong !== colors.faint, "strong and faint border tokens should differ for this test to mean anything");
+  expect(colors.actual === colors.strong, `column boundary should use the strong border token, got ${colors.actual}`);
+
+  // The splitter handle is visible at rest, not only on hover.
+  const handle = await page.evaluate(() => {
+    const splitter = document.querySelector(".cds-session-split-resizer");
+    if (!splitter) return null;
+    return getComputedStyle(splitter, "::before").backgroundColor;
+  });
+  expect(handle && handle !== "rgba(0, 0, 0, 0)" && handle !== "transparent", `splitter handle should be visible at rest, got ${handle}`);
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");
