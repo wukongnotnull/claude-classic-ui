@@ -235,3 +235,92 @@ test("nested menu: a filter field narrows a long list and ArrowDown enters it", 
   assert.match(await focusedText(page), /token/i);
   assert.ok(await visible.isVisible());
 });
+
+// --- P2: dockable tab groups & panels ---------------------------------------
+
+test("dockable tabs: arrow keys switch tabs, preview tab is italic, closing focuses adjacent tab and reveals launcher when empty", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const side = light(page, '[data-demo="dock-layout"] .cds-dock[data-dock="side"]');
+  const firstTab = side.locator('[role="tab"][aria-selected="true"]');
+  assert.equal((await firstTab.textContent()).trim(), "Changes");
+  await firstTab.focus();
+  await page.keyboard.press("ArrowRight");
+  const secondTab = side.locator('[role="tab"][aria-selected="true"]');
+  assert.equal((await secondTab.textContent()).trim(), "README.md");
+  const fontStyle = await secondTab.evaluate((el) => getComputedStyle(el).fontStyle);
+  assert.equal(fontStyle, "italic", "preview tab renders in italic");
+
+  await page.keyboard.press("Delete");
+  assert.equal(await side.locator('[role="tab"]').count(), 2);
+  assert.ok(await activeIs(page, '[data-gallery-panel="light"] [data-dock="side"] [role="tab"][aria-selected="true"]'), "closing a tab focuses its neighbor");
+  assert.equal(await focusedText(page), "Terminal");
+
+  while ((await side.locator(".cds-tab-close").count()) > 0) {
+    await side.locator(".cds-tab-close").first().click();
+  }
+  assert.equal(await side.isVisible(), true, "side panel stays open when its last tab closes");
+  const launcher = side.locator(".cds-launcher");
+  assert.equal(await launcher.isVisible(), true, "empty side panel shows the launcher");
+  await launcher.locator("button", { hasText: "Changes" }).click();
+  assert.equal(await side.locator('[role="tab"][aria-selected="true"]').textContent(), "Changes");
+});
+
+test("dockable tabs: context menu Move to opens target dock and hides empty non-side docks", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const layout = light(page, '[data-demo="dock-layout"]');
+  const side = layout.locator('.cds-dock[data-dock="side"]');
+  const left = layout.locator('.cds-dock[data-dock="left"]');
+  const bottom = layout.locator('.cds-dock[data-dock="bottom"]');
+  const main = layout.locator(".cds-dock-main");
+
+  assert.equal(await left.isHidden(), true);
+  await side.locator('[role="tab"]', { hasText: "Changes" }).click({ button: "right" });
+  const menu = light(page, '[data-demo="tab-context-menu"]');
+  await menu.locator('[aria-haspopup="menu"]', { hasText: "Move to" }).hover();
+  await menu.locator('.cds-menu-sub [role="menuitem"]', { hasText: "Left" }).click();
+
+  assert.equal(await left.isVisible(), true, "Left dock appears when a tab moves into it");
+  assert.ok((await left.boundingBox()).x < (await main.boundingBox()).x, "Left dock sits left of main content");
+
+  await left.locator('[role="tab"]', { hasText: "Changes" }).click({ button: "right" });
+  await menu.locator('[aria-haspopup="menu"]', { hasText: "Move to" }).hover();
+  await menu.locator('.cds-menu-sub [role="menuitem"]', { hasText: "Bottom" }).click();
+
+  assert.equal(await left.isHidden(), true, "empty Left dock disappears");
+  assert.equal(await bottom.isVisible(), true, "Bottom dock appears");
+  assert.ok((await bottom.boundingBox()).y > (await main.boundingBox()).y, "Bottom dock sits below main row");
+});
+
+test("dockable tabs: resizer has 4px dead zone, shields iframes, supports arrow keys and double-click reset", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const side = light(page, '[data-demo="dock-layout"] .cds-dock[data-dock="side"]');
+  const resizer = side.locator(".cds-dock-resizer");
+  await resizer.scrollIntoViewIfNeeded();
+  const initialWidth = Math.round((await side.boundingBox()).width);
+  const box = await resizer.boundingBox();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 3, cy);
+  assert.equal(Math.round((await side.boundingBox()).width), initialWidth, "movement <= 4px stays in dead zone");
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-pane-dragging")), null);
+
+  await page.mouse.move(cx - 44, cy, { steps: 3 });
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-pane-dragging")), "true", "dragging shields iframes");
+  const draggedWidth = Math.round((await side.boundingBox()).width);
+  assert.ok(draggedWidth >= initialWidth + 36, `expected width >= ${initialWidth + 36}, got ${draggedWidth}`);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-pane-dragging")), null);
+
+  await resizer.focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(Math.round((await side.boundingBox()).width), draggedWidth + 16, "ArrowLeft widens side dock by 16px");
+
+  await resizer.dblclick();
+  assert.equal(Math.round((await side.boundingBox()).width), initialWidth, "double-click resets dock size");
+});

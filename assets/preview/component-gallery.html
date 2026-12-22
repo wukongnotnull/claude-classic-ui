@@ -23,6 +23,7 @@
     .gallery-cap { font-family: var(--cds-font-mono); font-size: 11px; color: var(--cds-text-muted); margin-right: 8px; }
     .gallery-sidebar-frame { height: 330px; width: 288px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
     .gallery-split { height: 190px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
+    .gallery-dock-frame { height: 280px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
     @media (max-width: 1100px) { .gallery-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -592,6 +593,40 @@
             <span data-demo="nested-status" style="font-size:12px; color:var(--cds-text-muted);">Idle</span>
           </div></div>
       </section>
+      <section class="gallery-section" data-component="dockable-tabs">
+        <h3 class="gallery-title">Tab groups &amp; dockable panels（标签页组与可停靠面板）</h3>
+        <p class="gallery-note"><code>.cds-dock-layout</code> 组织上、下、左、主区、侧面板与右停靠区；<code>.cds-tabstrip</code> 支持方向键切换、<code>Delete</code> 关闭与 <code>data-preview</code> 斜体预览态；右键标签页打开“Move to”移往其他停靠区，侧面板清空后显示 <code>.cds-launcher</code>；<code>.cds-dock-resizer</code> 带 4px 死区、iframe 护盾与双击复位。</p>
+        <div class="gallery-stage">
+          <div class="cds-dock-layout gallery-dock-frame" data-demo="dock-layout">
+            <aside class="cds-dock" data-dock="top" aria-label="Top dock" hidden></aside>
+            <div class="cds-dock-row">
+              <aside class="cds-dock" data-dock="left" aria-label="Left dock" hidden></aside>
+              <div class="cds-dock-main">
+                <div style="padding:12px 14px; font-size:12.5px; color:var(--cds-text-secondary);">主会话区（右键右侧标签页可移到 Left / Right / Top / Bottom）</div>
+              </div>
+              <aside class="cds-dock" data-dock="side" aria-label="Side panel">
+                <div class="cds-dock-resizer" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize side panel"></div>
+                <div class="cds-dock-bar" role="toolbar" aria-label="Side panel controls">
+                  <div class="cds-tabstrip" role="tablist" aria-label="Side panel tabs">
+                    <span class="cds-tab"><button type="button" role="tab" aria-selected="true"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-plus-minus" /></svg><span>Changes</span></button><button type="button" class="cds-tab-close" aria-label="Close tab Changes"><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-x" /></svg></button></span>
+                    <span class="cds-tab" data-preview="true"><button type="button" role="tab" aria-selected="false" data-preview="true" tabindex="-1"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-file-text" /></svg><span>README.md</span></button><button type="button" class="cds-tab-close" aria-label="Close tab README.md"><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-x" /></svg></button></span>
+                    <span class="cds-tab"><button type="button" role="tab" aria-selected="false" tabindex="-1"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-terminal" /></svg><span>Terminal</span></button><button type="button" class="cds-tab-close" aria-label="Close tab Terminal"><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-x" /></svg></button></span>
+                  </div>
+                </div>
+                <div class="cds-dock-body" role="tabpanel">
+                  <div style="padding:12px 14px; font-size:12.5px; color:var(--cds-text-secondary);">3 changed files (+142 -18)</div>
+                  <div class="cds-launcher" role="group" aria-label="Open in side panel" hidden>
+                    <button type="button" class="cds-session-row" style="border:0; width:100%; text-align:left;"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-plus-minus" /></svg><span>Changes</span></span><span class="cds-menu-hint">Shift+Cmd+D</span></button>
+                  </div>
+                </div>
+              </aside>
+              <aside class="cds-dock" data-dock="right" aria-label="Right dock" hidden></aside>
+            </div>
+            <aside class="cds-dock" data-dock="bottom" aria-label="Bottom dock" hidden></aside>
+          </div>
+          <div class="cds-popover-menu" data-floating="true" data-demo="tab-context-menu" role="menu" aria-label="Tab actions" hidden></div>
+        </div>
+      </section>
   </template>
 
   <div class="gallery-grid">
@@ -816,11 +851,262 @@
       document.addEventListener('pointerdown', (e) => { if (!root.hidden && !trigger.parentElement.contains(e.target)) closeAll(false); });
     }
 
+    function setupDockLayout(layout) {
+      const stage = layout.closest('.gallery-stage');
+      const ctxMenu = stage.querySelector('[data-demo="tab-context-menu"]');
+      const DOCK_LABELS = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom', side: 'Side panel' };
+      const TOOLS = {
+        Changes: { icon: '#ph-plus-minus', shortcut: 'Shift+Cmd+D', body: '3 changed files (+142 -18)' },
+        'README.md': { icon: '#ph-file-text', preview: true, body: 'Previewing README.md (italic tab until kept open)' },
+        Terminal: { icon: '#ph-terminal', shortcut: 'Cmd+J', body: 'wukong@Mac claude-classic-ui %' },
+        Browser: { icon: '#ph-globe', shortcut: 'Shift+Cmd+P', body: 'Preview your app at localhost:5173' },
+      };
+      const LAUNCHER_KINDS = ['Changes', 'Browser', 'Terminal'];
+      const state = {
+        top: { tabs: [], active: null },
+        left: { tabs: [], active: null },
+        side: { tabs: ['Changes', 'README.md', 'Terminal'], active: 'Changes' },
+        right: { tabs: [], active: null },
+        bottom: { tabs: [], active: null },
+      };
+
+      const closeCtx = () => { ctxMenu.hidden = true; ctxMenu.innerHTML = ''; };
+
+      const closeTab = (dock, id, restoreFocus) => {
+        const cur = state[dock];
+        const idx = cur.tabs.indexOf(id);
+        if (idx < 0) return;
+        const nextTabs = cur.tabs.filter((t) => t !== id);
+        const neighbor = nextTabs[Math.min(idx, nextTabs.length - 1)] ?? null;
+        state[dock] = { tabs: nextTabs, active: cur.active === id ? neighbor : cur.active };
+        render();
+        if (restoreFocus) {
+          const dockEl = layout.querySelector(`.cds-dock[data-dock="${dock}"]`);
+          const target = neighbor
+            ? dockEl?.querySelector('[role="tab"][aria-selected="true"]')
+            : dockEl?.querySelector('.cds-launcher button');
+          target?.focus();
+        }
+      };
+
+      const moveTo = (fromDock, toDock, id) => {
+        if (fromDock === toDock) return;
+        const fromTabs = state[fromDock].tabs.filter((t) => t !== id);
+        state[fromDock] = {
+          tabs: fromTabs,
+          active: state[fromDock].active === id ? (fromTabs[fromTabs.length - 1] ?? null) : state[fromDock].active,
+        };
+        const toTabs = state[toDock].tabs.includes(id) ? state[toDock].tabs : [...state[toDock].tabs, id];
+        state[toDock] = { tabs: toTabs, active: id };
+        render();
+      };
+
+      const openContextMenu = (dock, id, x, y) => {
+        const tabs = state[dock].tabs;
+        const targets = Object.keys(DOCK_LABELS).filter((d) => d !== dock);
+        ctxMenu.innerHTML = `<div class="cds-menu-scroll">
+          <div class="cds-menu-row"><button type="button" class="cds-popover-item" role="menuitem" data-act="close" tabindex="-1"><span class="cds-popover-item-label">Close tab</span></button></div>
+          ${tabs.length > 1 ? `
+            <div class="cds-menu-row"><button type="button" class="cds-popover-item" role="menuitem" data-act="others" tabindex="-1"><span class="cds-popover-item-label">Close other tabs</span></button></div>
+            <div class="cds-menu-row"><button type="button" class="cds-popover-item" role="menuitem" data-act="all" tabindex="-1"><span class="cds-popover-item-label">Close all tabs</span></button></div>
+          ` : ''}
+          <div class="cds-popover-separator" role="separator"></div>
+          <div class="cds-menu-row">
+            <button type="button" class="cds-popover-item" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="-1"><span class="cds-popover-item-label">Move to</span><svg class="cds-icon" width="11" height="11" aria-hidden="true" style="color:var(--cds-text-muted);"><use href="#ph-caret-right" /></svg></button>
+            <div class="cds-popover-menu cds-menu-sub" role="menu" aria-label="Move to" hidden>
+              <div class="cds-menu-scroll">
+                ${targets.map((d) => `<div class="cds-menu-row"><button type="button" class="cds-popover-item" role="menuitem" data-move="${d}" tabindex="-1"><span class="cds-popover-item-label">${DOCK_LABELS[d]}</span></button></div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+        ctxMenu.style.left = `${Math.min(x, window.innerWidth - 200)}px`;
+        ctxMenu.style.top = `${Math.min(y, window.innerHeight - 180)}px`;
+        ctxMenu.hidden = false;
+        const parentBtn = ctxMenu.querySelector('[aria-haspopup="menu"]');
+        const sub = ctxMenu.querySelector('.cds-menu-sub');
+        const setSub = (open) => {
+          sub.hidden = !open;
+          parentBtn.setAttribute('aria-expanded', String(open));
+          parentBtn.toggleAttribute('data-open', open);
+          if (open) {
+            sub.removeAttribute('data-flip');
+            if (sub.getBoundingClientRect().right > window.innerWidth - 8) sub.setAttribute('data-flip', 'true');
+          }
+        };
+        for (const rowBtn of ctxMenu.querySelectorAll(':scope > .cds-menu-scroll > .cds-menu-row > [role="menuitem"]')) {
+          rowBtn.addEventListener('pointerenter', () => setSub(rowBtn === parentBtn));
+        }
+        ctxMenu.onclick = (ev) => {
+          const btn = ev.target.closest('[role="menuitem"]');
+          if (!btn) return;
+          if (btn === parentBtn) { setSub(sub.hidden); return; }
+          if (btn.dataset.act === 'close') closeTab(dock, id, false);
+          else if (btn.dataset.act === 'others') { state[dock] = { tabs: [id], active: id }; render(); }
+          else if (btn.dataset.act === 'all') { state[dock] = { tabs: [], active: null }; render(); }
+          else if (btn.dataset.move) moveTo(dock, btn.dataset.move, id);
+          closeCtx();
+        };
+      };
+
+      const attachResizer = (dockEl, dock) => {
+        const resizer = dockEl.querySelector(':scope > .cds-dock-resizer');
+        if (!resizer || resizer.dataset.wired) return;
+        resizer.dataset.wired = 'true';
+        const horizontal = dock !== 'top' && dock !== 'bottom';
+        const minSize = horizontal ? 150 : 84;
+        const clampSize = (raw) => {
+          const hostRect = (horizontal ? dockEl.parentElement : layout).getBoundingClientRect();
+          const maxSize = Math.max(minSize, (horizontal ? hostRect.width - 130 : hostRect.height - 96));
+          return Math.round(Math.max(minSize, Math.min(maxSize, raw)));
+        };
+        const applySize = (px) => { dockEl.style.flex = `0 0 ${clampSize(px)}px`; };
+        let startCoord = null;
+        let startSize = 0;
+        let dragging = false;
+
+        resizer.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          startCoord = horizontal ? e.clientX : e.clientY;
+          startSize = horizontal ? dockEl.getBoundingClientRect().width : dockEl.getBoundingClientRect().height;
+          dragging = false;
+          const onMove = (ev) => {
+            if (startCoord === null) return;
+            const coord = horizontal ? ev.clientX : ev.clientY;
+            const delta = coord - startCoord;
+            if (!dragging && Math.abs(delta) <= 4) return;
+            if (!dragging) {
+              dragging = true;
+              resizer.setAttribute('data-dragging', 'true');
+              document.documentElement.setAttribute('data-pane-dragging', 'true');
+            }
+            const signed = (dock === 'left' || dock === 'top') ? delta : -delta;
+            applySize(startSize + signed);
+          };
+          const onUp = () => {
+            startCoord = null;
+            dragging = false;
+            resizer.removeAttribute('data-dragging');
+            document.documentElement.removeAttribute('data-pane-dragging');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+        resizer.addEventListener('dblclick', () => { dockEl.style.flex = ''; });
+        resizer.addEventListener('keydown', (e) => {
+          const cur = horizontal ? dockEl.getBoundingClientRect().width : dockEl.getBoundingClientRect().height;
+          if (e.key === 'Enter') { e.preventDefault(); dockEl.style.flex = ''; }
+          else if (horizontal && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            const step = e.key === 'ArrowLeft' ? -16 : 16;
+            applySize(cur + (dock === 'left' ? step : -step));
+          } else if (!horizontal && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            const step = e.key === 'ArrowUp' ? -16 : 16;
+            applySize(cur + (dock === 'top' ? step : -step));
+          }
+        });
+      };
+
+      const render = () => {
+        for (const dock of Object.keys(DOCK_LABELS)) {
+          const dockEl = layout.querySelector(`.cds-dock[data-dock="${dock}"]`);
+          const { tabs, active } = state[dock];
+          const isSide = dock === 'side';
+          const visible = isSide || tabs.length > 0;
+          dockEl.hidden = !visible;
+          if (!visible) { dockEl.style.flex = ''; dockEl.innerHTML = ''; continue; }
+          const horizontal = dock !== 'top' && dock !== 'bottom';
+          const tabHtml = tabs.map((id) => {
+            const meta = TOOLS[id];
+            const sel = active === id;
+            const prev = meta.preview ? ' data-preview="true"' : '';
+            return `<span class="cds-tab"${prev} data-tab-id="${id}">
+              <button type="button" role="tab" aria-selected="${sel}"${prev} tabindex="${sel ? '0' : '-1'}"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="${meta.icon}" /></svg><span>${id}</span></button>
+              <button type="button" class="cds-tab-close" aria-label="Close tab ${id}" data-close="${id}"><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-x" /></svg></button>
+            </span>`;
+          }).join('');
+          const bodyHtml = active
+            ? `<div style="padding:12px 14px; font-size:12.5px; color:var(--cds-text-secondary);">${TOOLS[active].body}</div>`
+            : `<div class="cds-launcher" role="group" aria-label="Open in side panel">
+                ${LAUNCHER_KINDS.map((k) => `<button type="button" class="cds-session-row" data-launch="${k}" style="border:0; width:100%; text-align:left;"><span class="cds-popover-item-label"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="${TOOLS[k].icon}" /></svg><span>${k}</span></span><span class="cds-menu-hint">${TOOLS[k].shortcut}</span></button>`).join('')}
+              </div>`;
+          dockEl.innerHTML = `
+            <div class="cds-dock-resizer" tabindex="0" role="separator" aria-orientation="${horizontal ? 'vertical' : 'horizontal'}" aria-label="Resize ${DOCK_LABELS[dock]}"></div>
+            <div class="cds-dock-bar" role="toolbar" aria-label="${DOCK_LABELS[dock]} controls">
+              <div class="cds-tabstrip" role="tablist" aria-label="${DOCK_LABELS[dock]} tabs">${tabHtml}</div>
+            </div>
+            <div class="cds-dock-body" role="tabpanel">${bodyHtml}</div>
+          `;
+          attachResizer(dockEl, dock);
+        }
+      };
+
+      layout.addEventListener('click', (e) => {
+        const dockEl = e.target.closest('.cds-dock');
+        if (!dockEl) return;
+        const dock = dockEl.dataset.dock;
+        const closeBtn = e.target.closest('[data-close]');
+        if (closeBtn) { closeTab(dock, closeBtn.dataset.close, false); return; }
+        const tabBtn = e.target.closest('[role="tab"]');
+        if (tabBtn) {
+          const id = tabBtn.closest('[data-tab-id]').dataset.tabId;
+          state[dock].active = id;
+          render();
+          layout.querySelector(`.cds-dock[data-dock="${dock}"] [data-tab-id="${id}"] [role="tab"]`)?.focus();
+          return;
+        }
+        const launchBtn = e.target.closest('[data-launch]');
+        if (launchBtn) {
+          const id = launchBtn.dataset.launch;
+          const tabs = state[dock].tabs.includes(id) ? state[dock].tabs : [...state[dock].tabs, id];
+          state[dock] = { tabs, active: id };
+          render();
+        }
+      });
+      layout.addEventListener('contextmenu', (e) => {
+        const tabEl = e.target.closest('[data-tab-id]');
+        if (!tabEl) return;
+        e.preventDefault();
+        openContextMenu(tabEl.closest('.cds-dock').dataset.dock, tabEl.dataset.tabId, e.clientX, e.clientY);
+      });
+      layout.addEventListener('keydown', (e) => {
+        const tabBtn = e.target.closest('[role="tab"]');
+        if (!tabBtn) return;
+        const dock = tabBtn.closest('.cds-dock').dataset.dock;
+        const tabs = state[dock].tabs;
+        const id = tabBtn.closest('[data-tab-id]').dataset.tabId;
+        const idx = tabs.indexOf(id);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+          state[dock].active = next;
+          render();
+          layout.querySelector(`.cds-dock[data-dock="${dock}"] [data-tab-id="${next}"] [role="tab"]`)?.focus();
+        } else if (e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          const next = tabs[e.key === 'Home' ? 0 : tabs.length - 1];
+          state[dock].active = next;
+          render();
+          layout.querySelector(`.cds-dock[data-dock="${dock}"] [data-tab-id="${next}"] [role="tab"]`)?.focus();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          closeTab(dock, id, true);
+        }
+      });
+      document.addEventListener('pointerdown', (e) => { if (!ctxMenu.hidden && !ctxMenu.contains(e.target)) closeCtx(); });
+      document.addEventListener('keydown', (e) => { if (!ctxMenu.hidden && e.key === 'Escape') { e.stopPropagation(); closeCtx(); } });
+      render();
+    }
+
     const template = document.getElementById('galleryTemplate');
     for (const panel of document.querySelectorAll('[data-gallery-panel]')) {
       panel.appendChild(template.content.cloneNode(true));
       panel.querySelectorAll('[data-demo="menu-trigger"]').forEach(setupMenu);
       panel.querySelectorAll('[data-demo="nested-trigger"]').forEach(setupNestedMenu);
+      panel.querySelectorAll('[data-demo="dock-layout"]').forEach(setupDockLayout);
       panel.querySelectorAll('[data-demo="tooltip-trigger"]').forEach(setupTooltip);
       setupDialog(panel.querySelector('[data-demo="dialog-open"]'), panel.querySelector('[data-demo="dialog-backdrop"]'));
 
