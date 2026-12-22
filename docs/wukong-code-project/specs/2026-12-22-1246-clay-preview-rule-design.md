@@ -25,7 +25,7 @@
 
 ### 3.1 铁律 2 新表述（拟稿）
 
-> 2. **唯一强调色为陶土色，用色前先预览确认**：本 Skill 唯一的强调色是 `#D97757`（`--cds-clay`）与 `#C6613F`（`--brand` / `--cds-fill-brand`），没有蓝色强调色。已确认的默认位置包括：品牌星芒、发送按钮、Thinking 脉冲、拖拽高亮、键盘焦点环、菜单选中项、开启态拨动开关（Switch），以及主 CTA（如侧栏 New chat）。不硬性禁止在其他控件上使用陶土色，但**每次在新的位置使用陶土色时，必须先生成视觉预览交由用户确认，确认后再写入样式**。普通正文超链接默认仍用墨色加下划线。
+> 2. **唯一强调色为陶土色，用色前先预览确认**：本 Skill 唯一的强调色是 `#D97757`（`--cds-clay`）与 `#C6613F`（`--brand` / `--cds-fill-brand`），没有蓝色强调色。已确认的默认位置包括：品牌星芒、发送按钮、Thinking 脉冲、拖拽高亮、键盘焦点环、菜单选中项、开启态拨动开关（Switch），以及 Claude 动作/推进型 CTA。Create、Save、Done 等对象管理或表单主确认用反色 Strong；Cancel、Copy link 等取消与 utility 操作用 Secondary/Ghost。不硬性禁止在其他控件上使用陶土色，但**每次在新的位置使用陶土色时，必须先生成视觉预览交由用户确认，确认后再写入样式**。普通正文超链接默认仍用墨色加下划线。
 
 ### 3.2 菜单开关 `.cds-menu-switch` 开启态
 
@@ -58,3 +58,13 @@
 1. 先更新 `tests/verify-rules.test.mjs` 与 `tests/gallery-a11y.test.mjs`（断言开启态 `.cds-menu-switch` 计算背景色为 `rgb(198, 97, 63)`），确认实现前失败、实现后通过。
 2. `npm run verify`、`npm test`、`npm run build:tokens`（无漂移）全部通过。
 3. `examples/claude-app` 的 `npm run build`、`node scripts/verify-classic-ui.mjs examples/claude-app` 与 `npm run parity` 全部通过（若待定 B 选改为 `--cds-clay`，同步更新对应的未读圆点颜色断言）。
+
+## 7. 增补：按钮三层语义（2026-12-22 用户采纳）
+
+用户补充提供新版 Claude Desktop 视频证据，并在审阅结论后明确回复“采纳”。本规范据此修正“主 CTA”表述：不再把所有主 CTA 一概视为陶土色默认位置，而采用三层按钮语义。
+
+1. **陶土 Primary / `.cds-send-btn`**：只用于 Claude 动作/推进型 CTA，例如发送、Continue、Let's go；MCP `Allow Once` 因直接授权 Claude 执行工具，归入此类。
+2. **反色 Strong**：用于 Create、Save、Done 等对象管理或表单主确认，例如项目创建、instructions 保存、消息编辑保存。它不是陶土色，也不是破坏操作。
+3. **Secondary / Ghost**：用于 Cancel、Copy link、Unpublish 等取消与 utility 操作。`Copy link` 不使用 Strong，也不使用陶土 Primary。
+
+2024 classic 截图显示陶土色使用范围更广；本仓库定位为经典色板上的再设计，因此按用户决定采用上述新版语义分层。状态按钮（如 Scheduled 的 Active）与错误恢复按钮（如 Recover）暂无直接证据，维持现状，后续有证据或用户决定时单独处理。

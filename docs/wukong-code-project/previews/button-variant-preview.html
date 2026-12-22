@@ -143,7 +143,7 @@
 <main class="preview-page">
   <header class="preview-header">
     <h1>原型墨色按钮变体预览</h1>
-    <p>本页只用于视觉决策，不改动生产实现。范围是 <code>examples/claude-app</code> 中 15 处 <code>.cds-btn--strong</code>。三列按钮使用同一份 Skill 组件样式：当前墨色 <code>.cds-btn--strong</code>、陶土色 <code>.cds-btn--primary</code>、灰底 <code>.cds-btn--secondary</code>。</p>
+    <p><strong>历史决策稿：</strong>本页记录了当时的视觉对比，不再代表最终分类规则；最终采用“Claude 动作/推进型 CTA 用陶土、对象管理与表单确认用 Strong、取消与 utility 用 Secondary/Ghost”的三层语义（见陶土色规范第 7 节）。范围是 <code>examples/claude-app</code> 中当时的 15 处 <code>.cds-btn--strong</code>。三列按钮使用同一份 Skill 组件样式：当前墨色 <code>.cds-btn--strong</code>、陶土色 <code>.cds-btn--primary</code>、灰底 <code>.cds-btn--secondary</code>。</p>
     <div class="preview-summary" aria-label="分类统计">
       <span class="preview-chip">主 CTA · 6</span>
       <span class="preview-chip">普通确认 · 7</span>
@@ -416,7 +416,7 @@
     </section>
   </div>
 
-  <p class="preview-note">分类口径：「主 CTA」只指页面级创建/添加入口；「普通确认」包括对话框、表单与编辑态里的最终提交。陶土色列使用现有的 <code>.cds-btn--primary</code>，不是原型里未定义的 <code>.cds-btn--brand</code>。</p>
+  <p class="preview-note">历史分类口径：「主 CTA」只指页面级创建/添加入口；「普通确认」包括对话框、表单与编辑态里的最终提交。该口径已被三层语义取代；状态按钮与错误恢复按钮仍无直接证据，维持现状并等待单独决策。</p>
 </main>
 </body>
 </html>

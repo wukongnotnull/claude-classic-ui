@@ -50,7 +50,7 @@
 | 令牌 | 浅色模式 | 深色模式 | 说明 |
 | :--- | :--- | :--- | :--- |
 | `--cds-clay` | **`#D97757`** | **`#D97757`** | 经典陶土橙：星芒图标、思考脉冲、拖拽导轨 |
-| `--brand` / `--cds-clay-emphasized` | **`#C6613F`** | **`#C6613F`** | 发送主按钮、Brand CTA（双模同值） |
+| `--brand` / `--cds-clay-emphasized` | **`#C6613F`** | **`#C6613F`** | Claude 动作/推进型 CTA（发送、Continue、Let's go；双模同值） |
 | `--cds-clay-hover` | **`#CC5A36`** | **`#E08264`** | 陶土悬停态 |
 | `--cds-clay-light` | **`#FBF3EF`** | **`rgba(217, 119, 87, 0.16)`** | 陶土浅底衬（Thinking 激活胶囊、菜单选中项） |
 | `--cds-oat` | **`#E3DACC`** | **`#3D3D3A`** | 暖燕麦辅助色 |
@@ -160,13 +160,14 @@
 
 ### P1 界面（由上述原语组合，来源等级为“推断”）
 
+- **按钮语义分层**：陶土 Primary / `.cds-send-btn` 只用于 Claude 动作/推进型 CTA（发送、Continue、Let's go）；Create、Save、Done 等对象管理或表单主确认用反色 Strong；Cancel、Copy link 等取消与 utility 操作用 Secondary/Ghost。
 - **Cmd/Ctrl+K 搜索（`.cds-command`）**：靠上的 Dialog（遮罩 `data-align="top"`，最大宽 `600px`），`52px` 高的搜索输入行加发丝分隔线，下方按时间分组列出 `38px` 会话条目；无结果时显示 `.cds-empty-state`。
 - **会话菜单**：条目悬停或聚焦时在右端出现 `24px` 的“更多”按钮（`.cds-session-more`），打开浮动 Popover 菜单（Star / Rename / Delete，危险项用 `--cds-danger`）；右键条目打开同一菜单。Rename 在条目内就地编辑（`.cds-session-rename`），Delete 先过二次确认弹窗。
 - **消息编辑态**：用户块加 `data-editing="true"`，内容区换成 `12px` 圆角的输入区与 Cancel / Save；Save 用墨色强调按钮 `.cds-btn--strong`，不使用陶土色。保存即生成新分支。
 - **分支导航（`.cds-branch-nav`）**：两个 XXS Ghost 图标按钮夹一个 `tabular-nums` 计数（`2 / 3`），位于用户消息操作条最左，到头时按钮禁用。
 - **引用块**：正文内 `18px` 高的编号药丸（`.cds-citation`，中性浅底），悬停或聚焦显示含标题与域名的 Tooltip；回复末尾一条发丝线后是 `.cds-sources` 来源列表，每行为编号、标题、右对齐域名，点击药丸定位到对应行。
 - **`+` 附件菜单**：输入框工具栏最左的 `28px` 图标按钮打开 Popover 菜单（Upload a file / Take a screenshot / Add from project）。
-- **分享弹窗**：说明文字加 `.cds-share-row`（只读 `.cds-input` 与 Copy link 按钮），复制状态 `2.5s` 后复原。
+- **分享弹窗**：说明文字加 `.cds-share-row`（只读 `.cds-input` 与 Copy link 按钮）；Copy link 是 utility 操作，用 Secondary，复制状态 `2.5s` 后复原。
 - **空态与错误态**：`.cds-empty-state`（图标、一行标题、一行提示）；发送失败在消息下方放一行 `.cds-message-error` 加 Retry，不加边框；断网用 `.cds-banner--danger`。
 - **窄窗口**：窗口宽度小于 `900px` 时侧栏自动转为收起加左边缘浮层，放宽后恢复；用户手动收起的不自动展开。
 

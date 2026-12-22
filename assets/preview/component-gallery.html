@@ -126,7 +126,7 @@
   <template id="galleryTemplate">
       <section class="gallery-section" data-component="button">
         <h3 class="gallery-title">Button</h3>
-        <p class="gallery-note"><code>.cds-btn</code> · 五档尺寸 × 四种变体。容器内的 Secondary / Ghost 一律无边框。</p>
+        <p class="gallery-note"><code>.cds-btn</code> · 五档尺寸 × 五种变体。语义分层：陶土 Primary 只用于 Claude 动作/推进型 CTA；Strong 用于对象管理/表单主确认；Secondary / Ghost 用于取消与 utility；Danger 仅用于破坏操作。容器内的 Secondary / Ghost 一律无边框。</p>
         <div class="gallery-stage">
           <div class="gallery-row">
             <button class="cds-btn cds-btn--xxs cds-btn--ghost">XXS 20</button>
@@ -136,7 +136,8 @@
             <button class="cds-btn cds-btn--lg cds-btn--primary cds-btn-squish">LG 40 Brand</button>
           </div>
           <div class="gallery-row">
-            <button class="cds-btn cds-btn--primary cds-btn-squish">Primary</button>
+            <button class="cds-btn cds-btn--primary cds-btn-squish">Primary · Claude action</button>
+            <button class="cds-btn cds-btn--strong cds-btn-squish">Strong · Confirm</button>
             <button class="cds-btn cds-btn--secondary cds-btn-squish">Secondary</button>
             <button class="cds-btn cds-btn--ghost cds-btn-squish">Ghost</button>
             <button class="cds-btn cds-btn--danger cds-btn-squish">Danger</button>
@@ -375,7 +376,7 @@
               </div>
               <div class="cds-dialog-footer">
                 <button class="cds-btn cds-btn--sm cds-btn--ghost" data-demo="dialog-close">Cancel</button>
-                <button class="cds-btn cds-btn--sm cds-btn--primary cds-btn-squish" data-demo="dialog-close">Save</button>
+                <button class="cds-btn cds-btn--sm cds-btn--strong cds-btn-squish" data-demo="dialog-close">Save</button>
               </div>
             </div>
           </div>
@@ -520,7 +521,7 @@
       </section>
       <section class="gallery-section" data-component="attach-share">
         <h3 class="gallery-title">Attach menu & share dialog</h3>
-        <p class="gallery-note">输入框的 <code>+</code> 按钮打开 Popover 菜单，菜单项带图标用 <code>.cds-popover-item-label</code>。分享弹窗用 <code>.cds-share-row</code> 放只读 <code>.cds-input</code> 与复制按钮；容器内的输入框无边框。</p>
+        <p class="gallery-note">输入框的 <code>+</code> 按钮打开 Popover 菜单，菜单项带图标用 <code>.cds-popover-item-label</code>。分享弹窗用 <code>.cds-share-row</code> 放只读 <code>.cds-input</code> 与复制按钮；Copy link 是 utility 操作，用中性 Secondary，不占陶土色或 Strong。容器内的输入框无边框。</p>
         <div class="gallery-stage">
           <div class="gallery-row" style="align-items:flex-start;">
             <div class="cds-popover-menu" role="menu" aria-label="添加附件" style="position:static; width:196px;">
@@ -528,7 +529,7 @@
             </div>
             <div class="cds-dialog" role="group" aria-label="Share chat 示例" style="animation:none; max-width:380px; padding:18px; gap:12px;">
               <div style="font-size:15px; font-weight:600;">Share chat</div>
-              <div class="cds-share-row"><input class="cds-input" type="text" readonly value="https://claude.example/share/7f3a9c2e" aria-label="分享链接" /><button class="cds-btn cds-btn--strong cds-btn-squish" style="flex-shrink:0;"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-link" /></svg> Copy link</button></div>
+              <div class="cds-share-row"><input class="cds-input" type="text" readonly value="https://claude.example/share/7f3a9c2e" aria-label="分享链接" /><button class="cds-btn cds-btn--secondary cds-btn-squish" style="flex-shrink:0;"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-link" /></svg> Copy link</button></div>
             </div>
           </div></div>
       </section>

@@ -73,7 +73,7 @@
 | 红绿灯三色 | 桌面壳占位 |
 | Cmd+K 搜索、会话菜单与重命名、消息编辑态、分支导航、引用药丸与来源列表、`+` 附件菜单、分享弹窗、空态与错误态 | 全部 P1 组件，由 P0 原语组合 |
 | `900px` | 侧栏自动收起的窗口宽度断点 |
-| `.cds-btn--strong`（墨色底的强调按钮） | Save、Copy link 等非 Claude 动作的确认按钮，避免占用陶土色 |
+| 按钮三层语义分层：`.cds-btn--primary` / `.cds-send-btn` 陶土色只用于 Claude 动作/推进型 CTA；`.cds-btn--strong`（墨色底的强调按钮）用于 Create、Save、Done 等对象管理与表单主确认；Cancel、Copy link 等取消与 utility 操作用 secondary/ghost | 依据用户提供的新版 Claude Desktop 视频证据与用户 2026-12-22 采纳的决策；2024 classic 截图中陶土色使用范围更广，本仓库作为再设计采用新版语义分层，不标经典实测 |
 | `.cds-app-shell`、`.cds-dialog-header / title / body / footer`、`.cds-thinking-chevron`、`.cds-pill-tabs / .cds-pill-tab`、`.cds-btn--ghost[aria-pressed="true"]` | 框架落地补齐的布局骨架、弹窗分区、思考折叠箭头旋转、多项目切换与赞踩激活态原语 |
 | 弹窗遮罩 `rgba(20, 20, 19, 0.08)` / `rgba(0, 0, 0, 0.18)` 与 `blur(0.5px)` | 极轻透磨砂遮罩，保留弹窗聚焦层次同时保证底层文字清晰可读（用户决定） |
 | 层级菜单（`.cds-menu-sub` 最小宽 `176px`、`2px` 间距、`-4px` 顶对齐，`.cds-menu-search` 列表限高 `240px`，`.cds-menu-switch` `28×16px` 开启态陶土色轨道，`.cds-menu-hint` / `.cds-menu-label`） | P2 层级菜单。依据本机 `Claude 19.39161.4` 的交互结构与用户对陶土色开关的预览确认（用户决定），颜色、圆角与阴影全部复用已有令牌 |

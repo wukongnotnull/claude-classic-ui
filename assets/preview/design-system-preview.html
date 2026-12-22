@@ -746,13 +746,14 @@
 
     <section class="spec-section">
       <h2>五阶按钮尺寸（XXS–LG）、分段胶囊、星芒与 105° 级联骨架屏</h2>
-      <p class="spec-desc">单闭合边框原则：Secondary / Ghost 均无硬边框，按压触发 15 阶 CSS linear() 物理回弹。</p>
+      <p class="spec-desc">单闭合边框原则：Secondary / Ghost 均无硬边框，按压触发 15 阶 CSS linear() 物理回弹。陶土 Primary 保留给 Claude 动作/推进型 CTA；Strong 用于对象管理/表单主确认；Copy link 等 utility 用 Secondary/Ghost。</p>
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;">
         <button class="cds-btn cds-btn--xxs cds-btn--secondary cds-btn-squish">XXS 20px</button>
         <button class="cds-btn cds-btn--xs cds-btn--secondary cds-btn-squish">XS 24px</button>
         <button class="cds-btn cds-btn--sm cds-btn--secondary cds-btn-squish">SM 28px</button>
         <button class="cds-btn cds-btn--secondary cds-btn-squish">MD 32px (Default)</button>
         <button class="cds-btn cds-btn--lg cds-btn--primary cds-btn-squish">LG 40px Brand</button>
+        <button class="cds-btn cds-btn--strong cds-btn-squish">Strong Confirm</button>
         <button class="cds-btn cds-btn--ghost cds-btn-squish">Ghost</button>
         <button class="cds-btn cds-btn--danger cds-btn-squish">Danger</button>
       </div>
@@ -889,7 +890,7 @@
       <div style="font-size:13px; color:var(--cds-text-secondary); line-height:1.5;">拿到链接的人可以查看这段会话到目前为止的内容，之后新增的消息不会被分享。</div>
       <div class="cds-share-row">
         <input class="cds-input" id="shareLink" type="text" readonly value="https://claude.example/share/7f3a9c2e" aria-label="分享链接" />
-        <button class="cds-btn cds-btn--strong cds-btn-squish" id="copyShareLinkBtn" style="flex-shrink:0;"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-link" /></svg> Copy link</button>
+        <button class="cds-btn cds-btn--secondary cds-btn-squish" id="copyShareLinkBtn" style="flex-shrink:0;"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-link" /></svg> Copy link</button>
       </div>
     </div>
   </div>
