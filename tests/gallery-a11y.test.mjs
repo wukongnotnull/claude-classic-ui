@@ -208,6 +208,11 @@ test("nested menu: switch items toggle without closing, radio items show the val
   await page.keyboard.press("ArrowRight");
   const first = light(page, '[data-demo="nested-menu"] [role="menuitemcheckbox"]');
   const before = await first.getAttribute("aria-checked");
+  assert.equal(
+    await first.locator(".cds-menu-switch").evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgb(198, 97, 63)",
+    "checked menu switch uses clay brand fill (#c6613f)"
+  );
   await page.keyboard.press("Enter");
   assert.notEqual(await first.getAttribute("aria-checked"), before, "Enter toggles the switch item");
   assert.equal(await trigger.getAttribute("aria-expanded"), "true", "the menu stays open after toggling");
