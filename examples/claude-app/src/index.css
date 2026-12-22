@@ -108,7 +108,7 @@
     width: 2px;
     height: 36px;
     border-radius: var(--cds-radius-pill);
-    background: var(--cds-alpha-4);
+    background: transparent;
     transition: background-color 150ms ease;
   }
   .cds-session-split-resizer:hover::before,

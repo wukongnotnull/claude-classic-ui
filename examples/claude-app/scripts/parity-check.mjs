@@ -1179,13 +1179,19 @@ check("Split view: column boundaries are visually distinct", async (page) => {
   expect(m.shadow !== "none", "card should cast a subtle shadow");
   expect(m.gap >= 8, `a clear gap should separate adjacent columns, got ${m.gap}px`);
 
-  // The splitter grip stays visible at rest inside the gap.
-  const handle = await page.evaluate(() => {
+  // The grip is not persistent: it only appears while hovering or dragging the splitter.
+  const gripColor = () => page.evaluate(() => {
     const splitter = document.querySelector(".cds-session-split-resizer");
     if (!splitter) return null;
     return getComputedStyle(splitter, "::before").backgroundColor;
   });
-  expect(handle && handle !== "rgba(0, 0, 0, 0)" && handle !== "transparent", `splitter grip should be visible at rest, got ${handle}`);
+  const atRest = await gripColor();
+  expect(atRest === "rgba(0, 0, 0, 0)" || atRest === "transparent", `splitter grip should be hidden at rest, got ${atRest}`);
+  const sb = await box(page.getByRole("separator", { name: "Resize pane columns" }).first());
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+  await page.waitForTimeout(250);
+  const onHover = await gripColor();
+  expect(onHover && onHover !== "rgba(0, 0, 0, 0)" && onHover !== "transparent", `splitter grip should appear on hover, got ${onHover}`);
 });
 
 check("Split view: close controls collapse back to single session", async (page) => {
