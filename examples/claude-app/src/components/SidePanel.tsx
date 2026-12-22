@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icons";
-import { MenuTrigger, type MenuNode } from "./NestedMenu";
+import { MenuTrigger, NestedMenu, type MenuNode } from "./NestedMenu";
 
 interface SidePanelProps {
   /** Kept mounted while hidden so open tabs survive hiding the panel. */
@@ -10,6 +10,9 @@ interface SidePanelProps {
   folderName: string;
   branch: string;
   expanded: boolean;
+  /** Edge of the main area the panel is docked to ("Move to" in the tab menu). */
+  dock: SidePanelDock;
+  onDockChange: (dock: SidePanelDock) => void;
   onToggleExpanded: () => void;
   onHide: () => void;
   onNotice: (message: string) => void;
@@ -17,6 +20,9 @@ interface SidePanelProps {
 
 // Side panel from local Claude 19.39161.4: a launcher when no tab is open, then one tab
 // per tool. File names, tasks and diff numbers are demo data.
+export const SIDE_PANEL_DOCKS = ["Left", "Right", "Top", "Bottom"] as const;
+export type SidePanelDock = (typeof SIDE_PANEL_DOCKS)[number];
+
 export const SIDE_PANEL_KINDS = ["Changes", "Browser", "Files", "Terminal", "Side chat", "Background tasks"] as const;
 export type SidePanelKind = (typeof SIDE_PANEL_KINDS)[number];
 type Kind = SidePanelKind;
@@ -80,10 +86,17 @@ export function SidePanel({
   folderName,
   branch,
   expanded,
+  dock,
+  onDockChange,
   onToggleExpanded,
   onHide,
   onNotice,
 }: SidePanelProps) {
+  const asideRef = useRef<HTMLElement | null>(null);
+  const [tabMenu, setTabMenu] = useState<{ kind: Kind; x: number; y: number } | null>(null);
+  const [fileKept, setFileKept] = useState(false);
+  const [fileView, setFileView] = useState<"Preview" | "Code">("Preview");
+  const [showTree, setShowTree] = useState(true);
   const [width, setWidth] = useState<number | null>(null);
   const [tabs, setTabs] = useState<Kind[]>([]);
   const [active, setActive] = useState<Kind | null>(null);
@@ -94,7 +107,12 @@ export function SidePanel({
   const [wordWrap, setWordWrap] = useState(true);
   const [hideWhitespace, setHideWhitespace] = useState(false);
   const [treeFilter, setTreeFilter] = useState("");
-  const [previewFile, setPreviewFile] = useState<string | null>(null);
+  const [previewFile, setPreviewFileRaw] = useState<string | null>(null);
+  // A newly opened file starts as a preview tab (italic title) until "Keep open".
+  const setPreviewFile = (path: string | null) => {
+    setPreviewFileRaw(path);
+    setFileKept(false);
+  };
   const [terminalLines, setTerminalLines] = useState<string[]>([]);
   const [terminalInput, setTerminalInput] = useState("");
   const [chat, setChat] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
@@ -107,6 +125,7 @@ export function SidePanel({
     setActive(kind);
   };
   const close = (kind: Kind) => {
+    if (kind === "Files") setPreviewFile(null);
     const next = tabs.filter((t) => t !== kind);
     setTabs(next);
     if (active === kind) setActive(next[next.length - 1] ?? null);
@@ -116,10 +135,118 @@ export function SidePanel({
     // Only a new request opens a tab.
   }, [request]);
 
+  const horizontal = dock === "Left" || dock === "Right";
+  const fileName = previewFile?.split("/").pop() ?? null;
+  const fileDir = previewFile?.includes("/") ? previewFile.slice(0, previewFile.lastIndexOf("/")) : "";
+  const tabLabel = (kind: Kind) => (kind === "Files" && fileName ? fileName : kind);
+  const tabName = (kind: Kind) =>
+    kind === "Files" && fileName && !fileKept ? `${fileName}, preview` : tabLabel(kind);
+  const copy = (text: string, message: string) => () => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    onNotice(message);
+  };
+
+  // Tab context menus as read from the local app (tool tab vs. file tab).
+  const tabMenuItems = (kind: Kind): MenuNode[] => {
+    const index = tabs.indexOf(kind);
+    const several = tabs.length > 1;
+    const isFile = kind === "Files" && Boolean(previewFile);
+    const move = (delta: number) => () =>
+      setTabs((prev) => {
+        const next = [...prev];
+        [next[index], next[index + delta]] = [next[index + delta], next[index]];
+        return next;
+      });
+    return [
+      { id: "close", label: "Close tab", onSelect: () => close(kind) },
+      ...(isFile && !fileKept ? [{ id: "keep", label: "Keep open", onSelect: () => setFileKept(true) } as MenuNode] : []),
+      ...(several
+        ? ([
+            {
+              id: "close-others",
+              label: "Close other tabs",
+              onSelect: () => {
+                setTabs([kind]);
+                setActive(kind);
+              },
+            },
+            {
+              id: "close-all",
+              label: "Close all tabs",
+              onSelect: () => {
+                setTabs([]);
+                setActive(null);
+              },
+            },
+          ] as MenuNode[])
+        : []),
+      SEP,
+      ...(isFile
+        ? ([
+            { id: "attach", label: "Attach as context", onSelect: () => onNotice(`Attached ${fileName}`) },
+            {
+              id: "copy",
+              label: "Copy",
+              children: [
+                { id: "abs", label: "Absolute path", onSelect: copy(`~/Workspace/${folderName}/${previewFile}`, "Path copied") },
+                { id: "rel", label: "Relative path", onSelect: copy(previewFile ?? "", "Path copied") },
+                { id: "name", label: "Filename", onSelect: copy(fileName ?? "", "Filename copied") },
+                { id: "contents", label: "File contents", onSelect: copy("", "File contents copied") },
+              ],
+            },
+            SEP,
+            {
+              id: "open-in",
+              label: "Open in",
+              children: [{ id: "default", label: "Default app", onSelect: notInPrototype("Opening other apps") }],
+            },
+            { id: "finder", label: "Show in Finder", onSelect: notInPrototype("Showing files in Finder") },
+            { id: "tree", label: "Show in file tree", onSelect: () => setShowTree(true) },
+            SEP,
+            { id: "find", label: "Find in file", hint: "⌘F", onSelect: notInPrototype("Find in file") },
+            { id: "reload", label: "Reload file", onSelect: () => onNotice("File reloaded") },
+          ] as MenuNode[])
+        : [{ id: "refresh", label: "Refresh", onSelect: () => onNotice(`${kind} refreshed`) } as MenuNode]),
+      SEP,
+      ...(several
+        ? [
+            {
+              id: "reorder",
+              label: "Reorder",
+              children: [
+                { id: "left", label: "Move left", disabled: index === 0, onSelect: move(-1) },
+                { id: "right", label: "Move right", disabled: index === tabs.length - 1, onSelect: move(1) },
+              ],
+            } as MenuNode,
+          ]
+        : []),
+      {
+        id: "move-to",
+        label: "Move to",
+        children: SIDE_PANEL_DOCKS.map<MenuNode>((d) => ({
+          id: d,
+          label: d,
+          checked: d === dock ? true : undefined,
+          onSelect: () => onDockChange(d),
+        })),
+      },
+      { id: "new-window", label: "Move to new window", onSelect: notInPrototype("Separate windows") },
+    ];
+  };
+
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
+    const rect = asideRef.current?.getBoundingClientRect();
     const onMove = (ev: PointerEvent) =>
-      setWidth(Math.max(320, Math.min(window.innerWidth - ev.clientX, window.innerWidth - 640)));
+      setWidth(
+        Math.max(
+          320,
+          Math.min(
+            dock === "Left" ? ev.clientX - (rect?.left ?? 0) : window.innerWidth - ev.clientX,
+            window.innerWidth - 640
+          )
+        )
+      );
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -137,19 +264,23 @@ export function SidePanel({
 
   return (
     <aside
+      ref={asideRef}
       aria-label="Side panel"
-      className="relative border-l border-border-token bg-surface-1 flex-col min-w-0"
+      className={`relative bg-surface-1 flex-col min-w-0 min-h-0 border-border-token ${
+        { Right: "border-l", Left: "border-r", Top: "border-b", Bottom: "border-t" }[dock]
+      }`}
       style={{
         display: hidden ? "none" : "flex",
-        flex: expanded ? "1 1 100%" : width ? `0 1 ${width}px` : "0 1 66%",
+        order: dock === "Left" || dock === "Top" ? -1 : undefined,
+        flex: expanded ? "1 1 100%" : !horizontal ? "0 1 50%" : width ? `0 1 ${width}px` : "0 1 66%",
       }}
     >
-      {!expanded && (
+      {!expanded && horizontal && (
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label={`Resize Chat and ${active ?? "side panel"}`}
-          className="absolute top-0 bottom-0 -left-1 w-2 cursor-col-resize z-10"
+          aria-label={`Resize Chat and ${active ? tabLabel(active) : "side panel"}`}
+          className={`absolute top-0 bottom-0 w-2 cursor-col-resize z-10 ${dock === "Left" ? "-right-1" : "-left-1"}`}
           onPointerDown={startResize}
           onDoubleClick={() => setWidth(null)}
         />
@@ -165,7 +296,11 @@ export function SidePanel({
             {tabs.map((kind) => (
               <span
                 key={kind}
-                className={`inline-flex items-center gap-0.5 rounded-lg border pl-2 pr-0.5 h-7 text-[13px] ${
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setTabMenu({ kind, x: e.clientX, y: e.clientY });
+                }}
+                className={`inline-flex items-center gap-0.5 min-w-0 rounded-lg border pl-2 pr-0.5 h-7 text-[13px] ${
                   active === kind
                     ? "border-border-token bg-surface-2 text-ink-primary"
                     : "border-transparent text-ink-secondary"
@@ -175,16 +310,19 @@ export function SidePanel({
                   type="button"
                   role="tab"
                   aria-selected={active === kind}
-                  className="inline-flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer text-inherit font-inherit whitespace-nowrap"
+                  aria-label={tabName(kind)}
+                  className="inline-flex items-center gap-1.5 min-w-0 bg-transparent border-0 p-0 cursor-pointer text-inherit font-inherit whitespace-nowrap"
                   onClick={() => setActive(kind)}
                 >
-                  <Icon name={KIND_META[kind].icon} size={14} />
-                  <span>{kind}</span>
+                  <Icon name={kind === "Files" && fileName ? "file" : KIND_META[kind].icon} size={14} className="shrink-0" />
+                  <span className={`truncate ${kind === "Files" && fileName && !fileKept ? "italic" : ""}`}>
+                    {tabLabel(kind)}
+                  </span>
                 </button>
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
-                  aria-label={`Close tab ${kind}`}
+                  aria-label={`Close tab ${tabName(kind)}`}
                   onClick={() => close(kind)}
                 >
                   <Icon name="x" size={12} />
@@ -469,45 +607,96 @@ export function SidePanel({
       )}
 
       {active === "Files" && (
-        <div className="flex-1 min-h-0 flex">
-          {previewFile ? (
-            <div className="flex-1 min-w-0 p-4">
-              <div className="text-[13px] font-medium text-ink-primary mb-2 font-mono">{previewFile}</div>
-              <p className="text-[12.5px] text-ink-secondary m-0">File contents are not part of this prototype.</p>
-            </div>
-          ) : (
-            <EmptyState
-              icon="folder"
-              title="Open files appear here"
-              hint="Pick a file in the tree, or click a file path in the conversation."
-            />
-          )}
-          <div className="w-[220px] shrink-0 border-l border-border-token p-2 flex flex-col gap-1.5">
-            <input
-              type="text"
-              className="cds-input text-[12.5px]"
-              style={{ height: 28 }}
-              placeholder="Filter, or ? to search"
-              aria-label="Filter files"
-              value={treeFilter}
-              onChange={(e) => setTreeFilter(e.target.value)}
-            />
-            <div role="tree" aria-label="Project files" className="flex flex-col gap-0.5">
-              {FILE_TREE.filter((n) => n.name.toLowerCase().includes(treeFilter.trim().toLowerCase())).map((node) => (
-                <button
-                  key={node.name}
-                  type="button"
-                  role="treeitem"
-                  aria-selected={previewFile === node.name}
-                  className="cds-session-row w-full border-0 text-left justify-start gap-2"
-                  style={{ height: 28, fontSize: 12.5 }}
-                  onClick={() => (node.folder ? onNotice("Folders do not expand in this prototype") : setPreviewFile(node.name))}
-                >
-                  <Icon name={node.folder ? "caret-right" : "file"} size={12} className="text-ink-muted shrink-0" />
-                  <span className="truncate">{node.name}</span>
+        <div className="flex-1 min-h-0 flex flex-col">
+          {previewFile && (
+            <div className="flex items-center justify-between gap-2 px-3 h-10 border-b border-border-token shrink-0" role="toolbar" aria-label="Files controls">
+              <div className="flex items-center gap-1.5 min-w-0 text-[12.5px]">
+                {fileDir && <span className="text-ink-secondary truncate">{fileDir}</span>}
+                <span className="text-ink-primary font-medium truncate">{fileName}</span>
+              </div>
+              <div className="flex items-center gap-0.5 shrink-0">
+                <div className="cds-segmented" role="radiogroup" aria-label="File view mode">
+                  {(["Preview", "Code"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={fileView === mode}
+                      aria-selected={fileView === mode}
+                      aria-label={mode}
+                      title={mode}
+                      className={`cds-segmented__btn px-2 ${fileView === mode ? "active" : ""}`}
+                      onClick={() => setFileView(mode)}
+                    >
+                      <Icon name={mode === "Preview" ? "eye" : "code"} size={14} />
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className={ICON_BTN} aria-label="Copy file contents" title="Copy file contents" onClick={copy("", "File contents copied")}>
+                  <Icon name="copy" size={15} />
                 </button>
-              ))}
+                <button
+                  type="button"
+                  className={ICON_BTN}
+                  aria-label="Show file tree"
+                  title="Show file tree"
+                  aria-pressed={showTree}
+                  onClick={() => setShowTree((v) => !v)}
+                >
+                  <Icon name="list-bullets" size={15} />
+                </button>
+              </div>
             </div>
+          )}
+          <div className="flex-1 min-h-0 flex">
+            {previewFile ? (
+              <div className="flex-1 min-w-0 p-4 overflow-y-auto">
+                {fileView === "Preview" ? (
+                  <>
+                    <h3 className="font-prose text-[20px] font-medium text-ink-primary mt-0 mb-2">{fileName}</h3>
+                    <p className="text-[13px] text-ink-secondary m-0">File contents are not part of this prototype.</p>
+                  </>
+                ) : (
+                  <pre className="m-0 font-mono text-[12.5px] text-ink-secondary leading-relaxed">{`// ${previewFile}\n// File contents are not part of this prototype.`}</pre>
+                )}
+              </div>
+            ) : (
+              <EmptyState
+                icon="folder"
+                title="Open files appear here"
+                hint="Pick a file in the tree, or click a file path in the conversation."
+              />
+            )}
+            {(showTree || !previewFile) && (
+              <div className="w-[220px] shrink-0 border-l border-border-token p-2 flex flex-col gap-1.5">
+                <input
+                  type="text"
+                  className="cds-input text-[12.5px]"
+                  style={{ height: 28 }}
+                  placeholder="Filter, or ? to search"
+                  aria-label="Filter files"
+                  value={treeFilter}
+                  onChange={(e) => setTreeFilter(e.target.value)}
+                />
+                <div role="tree" aria-label="Project files" className="flex flex-col gap-0.5">
+                  {FILE_TREE.filter((n) => n.name.toLowerCase().includes(treeFilter.trim().toLowerCase())).map((node) => (
+                    <button
+                      key={node.name}
+                      type="button"
+                      role="treeitem"
+                      aria-selected={previewFile === node.name}
+                      aria-label={node.name}
+                      className="cds-session-row w-full border-0 text-left justify-start gap-2"
+                      style={{ height: 28, fontSize: 12.5 }}
+                      onClick={() => (node.folder ? onNotice("Folders do not expand in this prototype") : setPreviewFile(node.name))}
+                    >
+                      <Icon name={node.folder ? "caret-right" : "file"} size={12} className="text-ink-muted shrink-0" />
+                      <span className="truncate">{node.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -624,6 +813,17 @@ export function SidePanel({
             </ul>
           )}
         </div>
+      )}
+
+      {tabMenu && (
+        <NestedMenu
+          label={`Tab options for ${tabLabel(tabMenu.kind)}`}
+          items={tabMenuItems(tabMenu.kind)}
+          anchor={{ left: tabMenu.x, top: tabMenu.y, right: tabMenu.x, bottom: tabMenu.y }}
+          placement="point"
+          minWidth={200}
+          onClose={() => setTabMenu(null)}
+        />
       )}
     </aside>
   );

@@ -14,7 +14,7 @@ import { RecentsView } from "./components/RecentsView";
 import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
-import { SidePanel, type SidePanelKind } from "./components/SidePanel";
+import { SidePanel, type SidePanelDock, type SidePanelKind } from "./components/SidePanel";
 import { Sidebar } from "./components/Sidebar";
 import { buildProjectMenu, buildSessionMenu, type SessionMenuContext } from "./utils/sessionMenu";
 import {
@@ -100,6 +100,7 @@ export default function App() {
   const [activityPanelOpen, setActivityPanelOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [sidePanelExpanded, setSidePanelExpanded] = useState(false);
+  const [sidePanelDock, setSidePanelDock] = useState<SidePanelDock>("Right");
   const [sidePanelRequest, setSidePanelRequest] = useState<{ kind: SidePanelKind; nonce: number } | null>(null);
   const openSidePanelTab = useCallback((kind: SidePanelKind) => {
     setSidePanelOpen(true);
@@ -837,9 +838,12 @@ export default function App() {
       />
 
       {/* Primary pane */}
-      <main className="flex-1 min-w-0 flex bg-surface-1 overflow-hidden">
+      <main
+        className="flex-1 min-w-0 flex bg-surface-1 overflow-hidden"
+        style={{ flexDirection: sidePanelDock === "Top" || sidePanelDock === "Bottom" ? "column" : "row" }}
+      >
         <div
-          className="flex-1 min-w-0 flex-col overflow-hidden"
+          className="flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
           style={{
             display: sidePanelShown && sidePanelExpanded ? "none" : "flex",
             // Keep the chat readable when the Activity and side panels are both open.
@@ -1270,6 +1274,8 @@ export default function App() {
             folderName={activeFolder?.name ?? "workspace"}
             branch={activeSession?.branch ?? activeFolder?.branch ?? "main"}
             expanded={sidePanelExpanded}
+            dock={sidePanelDock}
+            onDockChange={setSidePanelDock}
             onToggleExpanded={() => setSidePanelExpanded((v) => !v)}
             onHide={() => {
               setSidePanelOpen(false);

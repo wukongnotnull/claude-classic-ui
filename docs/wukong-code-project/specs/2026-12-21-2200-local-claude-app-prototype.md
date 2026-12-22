@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (34 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (35 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -121,3 +121,14 @@ Approved by the user ("要").
 - The divider between chat and side panel drags to resize (panel at least 320px, chat area at least 640px minus panels) and resets on double-click. Open tabs survive hiding the panel.
 - Correction: the Activity panel stays visible beside the side panel, as in the local app; the earlier note that it gives way was wrong.
 - The Code-mode Activity panel gains collapsible `Outputs` (file list with `Show more` / `Show less`; a file opens the Files tab) and `Changes` (`Open changes, N added, M removed` opens the Changes tab; `Commit changes`). Section reordering by drag is not implemented.
+
+### Addendum 2026-12-22 — side panel tab context menus
+
+Reported by the user (tabs could not be right-clicked). Both menus were read from the local app.
+
+- Tool tab: `Close tab`, `Close other tabs`, `Close all tabs` | `Refresh` | `Reorder ›`, `Move to ›` (Left, Right, Top, Bottom), `Move to new window`. The "other / all" and `Reorder` entries are shown only when several tabs are open (observed with two tabs; the single-tab file menu had none of them).
+- File tab: `Close tab`, `Keep open` | `Attach as context`, `Copy ›` (Absolute path, Relative path, Filename, File contents) | `Open in ›` (apps | Default app), `Show in Finder`, `Show in file tree` | `Find in file ⌘F`, `Reload file` | `Move to ›`, `Move to new window`.
+- Opening a file turns the `Files` tab into a file tab: italic title until `Keep open`, a toolbar with the path, `Preview` / `Code` view switch, `Copy file contents` and `Show file tree`.
+- `Move to` docks the whole side panel on that edge of the main area. In the local app it moves a single tab into a split; the prototype has one tab group.
+
+Inferred: the `Reorder` submenu (Move left / Move right) and which tool tabs offer `Refresh`. Editor apps under `Open in` are machine-specific and omitted. The prototype keeps a single file tab; opening another file replaces it.

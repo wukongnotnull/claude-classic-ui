@@ -570,6 +570,53 @@ check("Activity panel: Outputs and Changes sections", async (page) => {
   expect((await panel.count()) === 1, "Activity panel should stay next to the side panel");
 });
 
+check("Side panel: tab context menus", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  await page.keyboard.press("Meta+Shift+d");
+  const panel = page.getByRole("complementary", { name: "Side panel" });
+  await panel.getByRole("tab", { name: "Changes" }).click({ button: "right" });
+  expectList(await rootItems(page), ["Close tab", "Refresh", "Move to", "Move to new window"], "single tool tab");
+  await page.keyboard.press("Escape");
+
+  await page.keyboard.press("Meta+Shift+f");
+  await panel.getByRole("tab", { name: "Changes" }).click({ button: "right" });
+  expectList(
+    await rootItems(page),
+    ["Close tab", "Close other tabs", "Close all tabs", "Refresh", "Reorder", "Move to", "Move to new window"],
+    "tool tab among several"
+  );
+  await rootItem(page, /^Move to$/).hover();
+  expectList(await subItems(page, "Move to"), ["Left", "Right", "Top", "Bottom"], "Move to");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  await panel.getByRole("treeitem", { name: "README.md" }).click();
+  const fileTab = panel.getByRole("tab", { name: "README.md, preview" });
+  await fileTab.waitFor({ timeout: 2000 });
+  for (const mode of ["Preview", "Code"]) await panel.getByRole("radio", { name: mode, exact: true }).waitFor();
+  await panel.getByRole("button", { name: "Copy file contents" }).waitFor();
+  await fileTab.click({ button: "right" });
+  expectList(
+    await rootItems(page),
+    ["Close tab", "Keep open", "Close other tabs", "Close all tabs", "Attach as context", "Copy", "Open in", "Show in Finder", "Show in file tree", "Find in file", "Reload file", "Reorder", "Move to", "Move to new window"],
+    "file tab"
+  );
+  await rootItem(page, /^Copy/).hover();
+  expectList(await subItems(page, "Copy"), ["Absolute path", "Relative path", "Filename", "File contents"], "Copy");
+  await rootItem(page, "Keep open").click();
+  await panel.getByRole("tab", { name: "README.md", exact: true }).waitFor({ timeout: 2000 });
+
+  await panel.getByRole("tab", { name: "README.md", exact: true }).click({ button: "right" });
+  await rootItem(page, "Close other tabs").click();
+  expect((await panel.getByRole("tab").count()) === 1, "Close other tabs left more than one tab");
+  await panel.getByRole("tab").click({ button: "right" });
+  await rootItem(page, /^Move to$/).hover();
+  await page.getByRole("menu", { name: "Move to" }).getByRole("menuitem", { name: "Left" }).click();
+  const side = await box(panel);
+  const chat = await box(page.getByRole("textbox", { name: "Prompt" }));
+  expect(side.x < chat.x, "Move to Left did not dock the panel on the left of the chat");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
