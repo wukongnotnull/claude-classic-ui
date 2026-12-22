@@ -857,16 +857,16 @@ export default function App() {
       />
 
       {/* Primary pane */}
-      <main className="flex-1 min-w-0 flex flex-col bg-surface-1 overflow-hidden">
+      <main className="cds-dock-layout flex-1">
         {panels.zone("Top")}
         <div
-          className="flex-1 min-h-0"
+          className="cds-dock-row"
           style={{ display: panels.expanded === "Top" || panels.expanded === "Bottom" ? "none" : "flex" }}
         >
         {panels.zone("Left")}
         <div
           ref={chatColumnRef}
-          className="relative flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
+          className="cds-dock-main"
           style={{
             display: panels.expanded ? "none" : "flex",
             minWidth: 320,
@@ -939,6 +939,7 @@ export default function App() {
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
                 aria-label="Activity panel"
                 aria-pressed={activityPanelOpen}
+                aria-expanded={activityPanelShown}
                 title="Activity panel"
                 onClick={() => setActivityPanelOpen((v) => !v)}
               >

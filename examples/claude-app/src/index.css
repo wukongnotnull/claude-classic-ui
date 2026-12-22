@@ -59,11 +59,4 @@
   .cds-session-row[data-menu-open="true"] .cds-unread-dot {
     display: none;
   }
-  .cds-popover-item:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  .cds-popover-item[data-open="true"] {
-    background: var(--cds-fill-ghost-hover);
-  }
 }

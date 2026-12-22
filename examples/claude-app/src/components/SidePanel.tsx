@@ -258,11 +258,24 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
           onSelect: () => openIn(zone, kind),
         },
       ]);
+    const dockAttr = ({ Left: "left", Right: "right", Top: "top", Bottom: "bottom", "Side panel": "side" } as const)[
+      zone
+    ];
     const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault();
       const rect = zoneRefs.current[zone]?.getBoundingClientRect();
       if (!rect) return;
+      const resizerEl = e.currentTarget;
+      const startCoord = horizontal ? e.clientX : e.clientY;
+      let dragging = false;
       const onMove = (ev: PointerEvent) => {
+        const coord = horizontal ? ev.clientX : ev.clientY;
+        if (!dragging && Math.abs(coord - startCoord) <= 4) return;
+        if (!dragging) {
+          dragging = true;
+          resizerEl.setAttribute("data-dragging", "true");
+          document.documentElement.setAttribute("data-pane-dragging", "true");
+        }
         const raw =
           zone === "Left"
             ? ev.clientX - rect.left
@@ -275,6 +288,8 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
         setSizes((prev) => ({ ...prev, [zone]: Math.max(horizontal ? 280 : 160, Math.min(raw, max)) }));
       };
       const onUp = () => {
+        resizerEl.removeAttribute("data-dragging");
+        document.documentElement.removeAttribute("data-pane-dragging");
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
       };
@@ -288,10 +303,10 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       ref={(el) => {
         zoneRefs.current[zone] = el;
       }}
+      data-dock={dockAttr}
+      data-expanded={isExpanded ? "true" : undefined}
       aria-label={isSide ? "Side panel" : `${zone} dock`}
-      className={`relative bg-surface-1 flex flex-col min-w-0 min-h-0 border-border-token ${
-        { Left: "border-r", Right: "border-l", "Side panel": "border-l", Top: "border-b", Bottom: "border-t" }[zone]
-      }`}
+      className="cds-dock"
       style={{
         minWidth: horizontal && !isExpanded ? 200 : undefined,
         flex: isExpanded
@@ -308,61 +323,96 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       {!isExpanded && (
         <div
           role="separator"
+          tabIndex={0}
           aria-orientation={horizontal ? "vertical" : "horizontal"}
           aria-label={
             isSide ? `Resize Chat and ${active ? tabLabel(active) : "side panel"}` : `Resize ${zone} dock`
           }
-          className={`absolute z-10 ${
-            horizontal ? "top-0 bottom-0 w-2 cursor-col-resize" : "left-0 right-0 h-2 cursor-row-resize"
-          } ${{ Left: "-right-1", Right: "-left-1", "Side panel": "-left-1", Top: "-bottom-1", Bottom: "-top-1" }[zone]}`}
+          className="cds-dock-resizer"
           onPointerDown={startResize}
           onDoubleClick={() => setSizes((prev) => ({ ...prev, [zone]: undefined }))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              setSizes((prev) => ({ ...prev, [zone]: undefined }));
+            } else if (horizontal && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+              e.preventDefault();
+              const cur = zoneRefs.current[zone]?.getBoundingClientRect().width ?? 320;
+              const delta = e.key === "ArrowLeft" ? -16 : 16;
+              const next = cur + (zone === "Left" ? delta : -delta);
+              setSizes((prev) => ({ ...prev, [zone]: Math.max(280, Math.min(next, window.innerWidth - 640)) }));
+            } else if (!horizontal && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+              e.preventDefault();
+              const cur = zoneRefs.current[zone]?.getBoundingClientRect().height ?? 240;
+              const delta = e.key === "ArrowUp" ? -16 : 16;
+              const next = cur + (zone === "Top" ? delta : -delta);
+              setSizes((prev) => ({ ...prev, [zone]: Math.max(160, Math.min(next, window.innerHeight - 220)) }));
+            }
+          }}
         />
       )}
       <div
-        className="flex items-center justify-between gap-2 px-2.5 border-b border-border-token shrink-0 cds-desktop-drag-strip"
-        style={{ height: "var(--cds-titlebar-height)" }}
+        className="cds-dock-bar cds-desktop-drag-strip"
         role="toolbar"
         aria-label="Side panel controls"
       >
         <div className="flex items-center gap-1 min-w-0 cds-no-drag">
-          <div role="tablist" aria-label="Side panel tabs" className="flex items-center gap-1 min-w-0">
-            {tabs.map((kind) => (
-              <span
-                key={kind}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  setTabMenu({ zone, kind, x: e.clientX, y: e.clientY });
-                }}
-                className={`inline-flex items-center gap-0.5 min-w-0 rounded-lg border pl-2 pr-0.5 h-7 text-[13px] ${
-                  active === kind
-                    ? "border-border-token bg-surface-2 text-ink-primary"
-                    : "border-transparent text-ink-secondary"
-                }`}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={active === kind}
-                  aria-label={tabName(kind)}
-                  className="inline-flex items-center gap-1.5 min-w-0 bg-transparent border-0 p-0 cursor-pointer text-inherit font-inherit whitespace-nowrap"
-                  onClick={() => setActive(kind)}
+          <div
+            role="tablist"
+            aria-label="Side panel tabs"
+            className="cds-tabstrip"
+            onKeyDown={(e) => {
+              const target = e.target as HTMLElement;
+              if (target.getAttribute("role") !== "tab" || tabs.length === 0 || !active) return;
+              const idx = tabs.indexOf(active);
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                const next = tabs[(idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+                setActive(next);
+                const list = e.currentTarget;
+                requestAnimationFrame(() =>
+                  list.querySelectorAll<HTMLElement>('[role="tab"]')[tabs.indexOf(next)]?.focus()
+                );
+              } else if (e.key === "Delete" || e.key === "Backspace") {
+                e.preventDefault();
+                closeIn(zone, active);
+              }
+            }}
+          >
+            {tabs.map((kind) => {
+              const isPreview = kind === "Files" && Boolean(fileName) && !fileKept;
+              return (
+                <span
+                  key={kind}
+                  data-preview={isPreview ? "true" : undefined}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setTabMenu({ zone, kind, x: e.clientX, y: e.clientY });
+                  }}
+                  className="cds-tab"
                 >
-                  <Icon name={kind === "Files" && fileName ? "file" : KIND_META[kind].icon} size={14} className="shrink-0" />
-                  <span className={`truncate ${kind === "Files" && fileName && !fileKept ? "italic" : ""}`}>
-                    {tabLabel(kind)}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
-                  aria-label={`Close tab ${tabName(kind)}`}
-                  onClick={() => closeIn(zone, kind)}
-                >
-                  <Icon name="x" size={12} />
-                </button>
-              </span>
-            ))}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={active === kind}
+                    data-preview={isPreview ? "true" : undefined}
+                    aria-label={tabName(kind)}
+                    onClick={() => setActive(kind)}
+                  >
+                    <Icon name={kind === "Files" && fileName ? "file" : KIND_META[kind].icon} size={14} className="shrink-0" />
+                    <span className="truncate">{tabLabel(kind)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cds-tab-close"
+                    aria-label={`Close tab ${tabName(kind)}`}
+                    onClick={() => closeIn(zone, kind)}
+                  >
+                    <Icon name="x" size={12} />
+                  </button>
+                </span>
+              );
+            })}
           </div>
           <MenuTrigger
             label="New tab"
@@ -406,8 +456,8 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       </div>
 
       {active === null && (
-        <div className="flex-1 flex items-center justify-center">
-          <div role="group" aria-label="Open in side panel" className="flex flex-col gap-1 w-[280px]">
+        <div className="cds-dock-body">
+          <div role="group" aria-label="Open in side panel" className="cds-launcher">
             {KINDS.map((kind) => (
               <button
                 key={kind}
@@ -421,7 +471,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                   <span className="truncate text-[14px]">{kind}</span>
                   {kind === "Changes" && <DiffCount added={CHANGES_ADDED} removed={CHANGES_REMOVED} />}
                 </span>
-                <span aria-hidden="true" className="text-[11.5px] text-ink-muted">
+                <span aria-hidden="true" className="cds-menu-hint">
                   {KIND_META[kind].shortcut}
                 </span>
               </button>

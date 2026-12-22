@@ -145,8 +145,9 @@ function Panel({
   return (
     <div
       ref={panelRef}
-      className="cds-popover-menu"
+      className={isRoot ? "cds-popover-menu" : "cds-popover-menu cds-menu-sub"}
       data-floating="true"
+      data-flip={!isRoot && flip ? "true" : undefined}
       data-menu-root={isRoot ? "true" : undefined}
       role="menu"
       aria-label={label}
@@ -154,21 +155,22 @@ function Panel({
         isRoot
           ? { position: "static" }
           : {
-              position: "absolute",
-              top: -5 + shiftY,
-              left: flip ? "auto" : "calc(100% + 2px)",
-              right: flip ? "calc(100% + 2px)" : "auto",
-              minWidth: searchPlaceholder ? 320 : 176,
+              top: -4 + shiftY,
+              minWidth: searchPlaceholder ? 320 : undefined,
             }
       }
       onKeyDown={handleKeyDown}
     >
-      {header && <div className="px-2 pt-1.5 pb-1 text-[11.5px] text-ink-muted">{header}</div>}
+      {header && (
+        <div className="cds-menu-label" role="presentation">
+          {header}
+        </div>
+      )}
       {searchPlaceholder && (
         <>
           <input
             type="text"
-            className="bg-transparent border-0 outline-none px-2 py-1.5 text-[13px] text-ink-primary placeholder:text-ink-muted"
+            className="cds-menu-search"
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             value={query}
@@ -178,15 +180,15 @@ function Panel({
         </>
       )}
       <div
-        className="cds-menu-scroll flex flex-col gap-0.5"
-        style={searchPlaceholder ? { maxHeight: 264, overflowY: "auto" } : undefined}
+        className="cds-menu-scroll"
+        style={searchPlaceholder ? { maxHeight: 264 } : undefined}
       >
         {visible.map((node, i) => {
           if (!isItem(node)) {
             return node.type === "separator" ? (
               <div key={`sep-${i}`} className="cds-popover-separator" role="separator" />
             ) : (
-              <div key={`label-${i}`} className="px-2 pt-1.5 pb-0.5 text-[11.5px] text-ink-muted">
+              <div key={`label-${i}`} className="cds-menu-label" role="presentation">
                 {node.label}
               </div>
             );
@@ -199,7 +201,7 @@ function Panel({
                 ? "menuitemradio"
                 : "menuitem";
           return (
-            <div key={node.id} className="cds-menu-row relative flex flex-col">
+            <div key={node.id} className="cds-menu-row">
               <button
                 type="button"
                 role={role}
@@ -215,29 +217,18 @@ function Panel({
                 onPointerEnter={() => setOpenId(hasChildren ? node.id : null)}
                 onClick={() => activate(node)}
               >
-                <span className="cds-popover-item-label min-w-0">
+                <span className="cds-popover-item-label">
                   {node.icon && <Icon name={node.icon} size={14} className="shrink-0" />}
                   <span className="truncate">{node.label}</span>
                 </span>
-                <span className="flex items-center gap-1.5 shrink-0 text-ink-muted">
-                  {node.hint && <span className="text-[12px] max-w-[160px] truncate">{node.hint}</span>}
-                  {node.shortcut && <span className="text-[11px] w-3 text-center">{node.shortcut}</span>}
+                <span className="flex items-center gap-1.5 shrink-0 ml-auto text-ink-muted">
+                  {node.hint && <span className="cds-menu-hint">{node.hint}</span>}
+                  {node.shortcut && (
+                    <span className="cds-menu-hint text-[11px] w-3 text-center">{node.shortcut}</span>
+                  )}
                   {node.checked && <Icon name="check" size={13} className="text-ink-primary" />}
                   {node.switchOn !== undefined && (
-                    <span
-                      className="relative inline-flex items-center w-7 h-4 rounded-full border border-border-token"
-                      style={{
-                        background: node.switchOn ? "var(--cds-clay-emphasized)" : "var(--cds-segmented-track)",
-                      }}
-                    >
-                      <span
-                        className="inline-block w-2.5 h-2.5 rounded-full transition-transform"
-                        style={{
-                          background: "var(--cds-surface-2)",
-                          transform: node.switchOn ? "translateX(14px)" : "translateX(2px)",
-                        }}
-                      />
-                    </span>
+                    <span className="cds-menu-switch" aria-hidden="true" />
                   )}
                   {hasChildren && <Icon name="caret-right" size={11} />}
                 </span>

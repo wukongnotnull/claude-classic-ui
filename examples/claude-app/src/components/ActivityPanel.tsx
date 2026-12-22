@@ -10,8 +10,6 @@ type SectionName = (typeof SECTIONS)[number];
 
 function ActivitySection({
   name,
-  first,
-  divided,
   expanded,
   onToggle,
   onMove,
@@ -19,9 +17,6 @@ function ActivitySection({
   children,
 }: {
   name: SectionName;
-  first: boolean;
-  /** The floating panel separates sections with hairlines; the column uses spacing only. */
-  divided: boolean;
   expanded: boolean;
   onToggle: () => void;
   onMove: (delta: number) => void;
@@ -32,22 +27,22 @@ function ActivitySection({
     <section
       aria-label={name}
       data-activity-section={name}
-      className={`group/section flex flex-col gap-2 ${first ? "" : divided ? "pt-3 border-t border-border-token" : "pt-2"}`}
+      className="cds-panel-section"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="cds-panel-section-head">
         <button
           type="button"
-          className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer text-left"
+          className="cds-panel-section-toggle"
           aria-expanded={expanded}
           aria-label={name}
           onClick={onToggle}
         >
-          <span className="text-[12.5px] text-ink-secondary">{name}</span>
+          <span>{name}</span>
           <Icon name={expanded ? "caret-down" : "caret-right"} size={11} className="text-ink-muted" />
         </button>
         <button
           type="button"
-          className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon cursor-grab opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100"
+          className="cds-panel-section-handle"
           aria-label={`Reorder ${name}`}
           title="Drag to reorder, or use the arrow keys"
           onPointerDown={onDragStart}
@@ -100,6 +95,7 @@ export function ActivityPanel({
   const asideRef = useRef<HTMLElement | null>(null);
   const sectionsRef = useRef<HTMLDivElement | null>(null);
   const [order, setOrder] = useState<SectionName[]>(["Environment", "Outputs", "Changes"]);
+  const [liveStatus, setLiveStatus] = useState("");
   const [collapsed, setCollapsed] = useState<SectionName[]>([]);
   const [showAllOutputs, setShowAllOutputs] = useState(false);
   const [dialog, setDialog] = useState<"instructions" | "memory" | "environment" | null>(null);
@@ -127,6 +123,7 @@ export function ActivityPanel({
       if (from === to) return prev;
       const next = prev.filter((n) => n !== name);
       next.splice(to, 0, name);
+      setLiveStatus(`${name} moved to position ${to + 1} of ${next.length}`);
       return next;
     });
 
@@ -168,15 +165,29 @@ export function ActivityPanel({
       }
       onDismiss();
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
+      e.preventDefault();
+      onDismiss();
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('[aria-label="Activity panel"]')?.focus()
+      );
+    };
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [floating, onDismiss]);
 
   if (mode === "claude") {
     return (
       <aside
         aria-label="Session activity panel"
-        className="w-[290px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col items-center text-center px-8 pt-16"
+        className="cds-side-panel items-center text-center px-8 pt-16"
+        style={{ width: 290 }}
       >
         <Icon name="shapes" size={44} className="text-ink-secondary mb-4" />
         <h2 className="text-[14px] font-medium text-ink-primary m-0">Nothing here yet</h2>
@@ -410,24 +421,18 @@ export function ActivityPanel({
       ref={asideRef}
       aria-label="Activity panel"
       data-floating={floating ? "true" : undefined}
-      className={
-        floating
-          ? "absolute z-40 right-1.5 w-[396px] max-w-[calc(100%-12px)] rounded-xl border border-border-token bg-surface-popover shadow-popover flex flex-col overflow-y-auto"
-          : "w-[320px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col overflow-y-auto"
-      }
+      className="cds-side-panel"
       style={
         floating
-          ? { top: "calc(var(--cds-titlebar-height) + 6px)", maxHeight: "calc(100% - var(--cds-titlebar-height) - 116px)" }
-          : undefined
+          ? { width: 396, maxHeight: "calc(100% - var(--cds-titlebar-height) - 116px)" }
+          : { width: 320 }
       }
     >
       <div ref={sectionsRef} className="p-4 flex flex-col gap-3">
-        {order.map((name, index) => (
+        {order.map((name) => (
           <ActivitySection
             key={name}
             name={name}
-            divided={floating}
-            first={index === 0}
             expanded={!collapsed.includes(name)}
             onToggle={() =>
               setCollapsed((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
@@ -438,6 +443,9 @@ export function ActivityPanel({
             {sectionBodies[name]}
           </ActivitySection>
         ))}
+      </div>
+      <div className="cds-sr-only" aria-live="polite">
+        {liveStatus}
       </div>
 
       <Dialog
