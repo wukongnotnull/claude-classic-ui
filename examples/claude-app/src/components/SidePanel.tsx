@@ -866,7 +866,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
               />
-              <button type="submit" className="cds-btn cds-btn--brand cds-btn--sm cds-btn--icon shrink-0" aria-label="Send" disabled={!chatInput.trim()}>
+              <button type="submit" className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0" aria-label="Send" disabled={!chatInput.trim()}>
                 <Icon name="arrow-up" size={16} />
               </button>
             </div>

@@ -266,7 +266,8 @@ export function Composer({
                 {isStreaming ? (
                   <button
                     type="button"
-                    className="cds-btn cds-btn--brand cds-btn--sm cds-btn--icon"
+                    className="cds-send-btn cds-btn-squish"
+                    data-action="stop"
                     aria-label="Stop response"
                     onClick={onStop}
                   >
@@ -275,7 +276,7 @@ export function Composer({
                 ) : (
                   <button
                     type="button"
-                    className="cds-btn cds-btn--brand cds-btn--sm cds-btn--icon"
+                    className="cds-send-btn cds-btn-squish"
                     aria-label="Send message"
                     disabled={!canSend}
                     onClick={onSend}
@@ -309,7 +310,7 @@ export function Composer({
             {isStreaming ? (
               <button
                 type="button"
-                className="cds-btn cds-btn--brand cds-btn--sm cds-btn--icon shrink-0"
+                className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0"
                 aria-label="Stop response"
                 onClick={onStop}
               >
@@ -318,7 +319,7 @@ export function Composer({
             ) : (
               <button
                 type="button"
-                className="cds-btn cds-btn--brand cds-btn--sm cds-btn--icon shrink-0"
+                className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0"
                 aria-label="Send message"
                 disabled={!canSend}
                 onClick={onSend}
