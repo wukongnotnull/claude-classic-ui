@@ -153,7 +153,7 @@
 - **附件磁贴与灯箱**：`120×120px` 卡片磁贴，右上角 `-7px` 悬浮 `20px` 圆形移除钮；长文件名采用**双向中间截断**（`.cds-mid-truncate` 永远完整保留 `.tsx`/`.pdf` 扩展名）；图片附件点击可唤起居中高清灯箱。
 
 ### 模块五：Settings 设置弹窗与边界容灾态
-- **经典 Settings 模态框**：`16px` 圆角、`--cds-shadow-popover` 双环投影、极轻磨砂遮罩（`blur(0.5px)`，极低不透明度保持底层文字清晰可读）；内含 `Appearance`（浅色暖羊皮纸 / 深色暖炭灰）、`Chat font`（Default 衬线 / Match system 无衬线 / Dyslexic friendly）、`Host platform`（Web / macOS Desktop 预览）、`Sound effects`（Web Audio 纯代码轻提示音开关）与 `MCP Servers` 状态清单；支持嵌套弹窗时对父弹窗施加 `blur(2px)` 虚化。
+- **经典 Settings 模态框**：`16px` 圆角、`--cds-shadow-popover` 双环投影、极轻磨砂遮罩（`blur(0.25px)`，极低不透明度保持底层文字清晰可读）；内含 `Appearance`（浅色暖羊皮纸 / 深色暖炭灰）、`Chat font`（Default 衬线 / Match system 无衬线 / Dyslexic friendly）、`Host platform`（Web / macOS Desktop 预览）、`Sound effects`（Web Audio 纯代码轻提示音开关）与 `MCP Servers` 状态清单；支持嵌套弹窗时对父弹窗施加 `blur(2px)` 虚化。
 - **边界容灾态**：429 速率限制 / 503 过载退避重试横幅（含等宽倒计时，指数退避最多自动重试 3 次）、网络断开提示条、105° 倾角级联骨架屏（`2s linear infinite`，级联偏移 `90ms`）。
 
 ---

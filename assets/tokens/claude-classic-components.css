@@ -482,7 +482,7 @@
   inset: 0;
   z-index: 80;
   background: var(--cds-backdrop);
-  backdrop-filter: blur(0.5px);
+  backdrop-filter: blur(0.25px);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -75,7 +75,7 @@
 | `900px` | 侧栏自动收起的窗口宽度断点 |
 | 按钮三层语义分层：`.cds-btn--primary` / `.cds-send-btn` 陶土色只用于 Claude 动作/推进型 CTA；`.cds-btn--strong`（墨色底的强调按钮）用于 Create、Save、Done 等对象管理与表单主确认；Cancel、Copy link 等取消与 utility 操作用 secondary/ghost | 依据用户提供的新版 Claude Desktop 视频证据与用户 2026-12-22 采纳的决策；2024 classic 截图中陶土色使用范围更广，本仓库作为再设计采用新版语义分层，不标经典实测 |
 | `.cds-app-shell`、`.cds-dialog-header / title / body / footer`、`.cds-thinking-chevron`、`.cds-pill-tabs / .cds-pill-tab`、`.cds-btn--ghost[aria-pressed="true"]` | 框架落地补齐的布局骨架、弹窗分区、思考折叠箭头旋转、多项目切换与赞踩激活态原语 |
-| 弹窗遮罩 `rgba(20, 20, 19, 0.08)` / `rgba(0, 0, 0, 0.18)` 与 `blur(0.5px)` | 极轻透磨砂遮罩，保留弹窗聚焦层次同时保证底层文字清晰可读（用户决定） |
+| 弹窗遮罩 `rgba(20, 20, 19, 0.04)` / `rgba(0, 0, 0, 0.10)` 与 `blur(0.25px)` | 极轻透磨砂遮罩，保留弹窗聚焦层次同时保证底层文字清晰可读（用户决定） |
 | 层级菜单（`.cds-menu-sub` 最小宽 `176px`、`2px` 间距、`-4px` 顶对齐，`.cds-menu-search` 列表限高 `240px`，`.cds-menu-switch` `28×16px` 开启态陶土色轨道，`.cds-menu-hint` / `.cds-menu-label`） | P2 层级菜单。依据本机 `Claude 19.39161.4` 的交互结构与用户对陶土色开关的预览确认（用户决定），颜色、圆角与阴影全部复用已有令牌 |
 | 菜单复选项 `.cds-menu-checkbox`（`14×14px`、`1px` `--cds-border-strong` 描边、`4px` 圆角、勾号 `10px`；勾选态 `--cds-text-primary` 底配 `--cds-surface-0` 勾） | 层级菜单里筛选、显示类多选项。行首复选框的控件形态依据用户提供的本机 Claude 截图（`Group and sort › Show`，用户决定，issue #7）；尺寸与圆角为推断；勾选态用墨色而非本机的系统蓝，也不新增陶土色位置，颜色全部复用已有令牌 |
 | 独立拨动开关 `.cds-switch`（`36×20px`、滑块 `14px`、开启态位移 `16px`） | Settings 等菜单外布尔控件。尺寸沿用原型对本机 `Claude 19.39161.4` 的逼近；开启态陶土色轨道与白色滑块经用户预览确认（用户决定），颜色与圆角全部复用已有令牌 |
