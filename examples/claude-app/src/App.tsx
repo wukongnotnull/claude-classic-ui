@@ -1101,6 +1101,11 @@ export default function App() {
         route={route}
         sessions={sessions}
         splitSessionIds={splitViewActive ? splitPaneIds : undefined}
+        focusedSplitSessionId={
+          splitViewActive
+            ? splitPaneIds[Math.max(0, Math.min(focusedSplitPaneIndex, splitPaneIds.length - 1))]
+            : undefined
+        }
         projects={visibleProjects}
         codeFolders={codeFolders}
         collapsed={sidebarCollapsed}

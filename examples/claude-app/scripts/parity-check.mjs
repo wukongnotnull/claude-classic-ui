@@ -1052,23 +1052,46 @@ check("Split view: column splitter resizes panes", async (page) => {
 
 check("Split view: sidebar marks every split-open session active", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
-  const row = (title) => page.locator("aside .cds-session-row", { hasText: title }).first();
-  const isActive = async (title) => (await row(title).getAttribute("data-active")) === "true";
+  const alpha = (color) => {
+    const m = color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+    return m ? parseFloat(m[1]) : 0;
+  };
+  const fillAlpha = async (title) =>
+    alpha(await page.locator("aside .cds-session-row", { hasText: title }).first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor));
+  // Move the mouse off the sidebar and let fill transitions settle.
+  await page.mouse.move(700, 650);
+  await page.waitForTimeout(350);
 
-  expect(await isActive("Quick workspace check"), "first split session should stay active in the sidebar");
-  expect(await isActive("Token build pipeline cleanup"), "second split session should be active in the sidebar");
-  expect(!(await isActive("Window focus & traffic light spacer")), "sessions outside split view should not be active");
+  // Both split-open rows are filled, but the focused pane's row is stronger.
+  let first = await fillAlpha("Quick workspace check");
+  let second = await fillAlpha("Token build pipeline cleanup");
+  expect(Math.abs(first - second) > 0.02, `focused and unfocused rows should differ in strength: ${first} vs ${second}`);
+  expect(Math.max(first, second) > 0.08, `focused row should carry the strong fill (~0.09): ${first} vs ${second}`);
+  expect(Math.min(first, second) > 0.02, `unfocused row should keep a lighter fill (~0.05): ${first} vs ${second}`);
 
-  // Focus moves between panes, but both rows keep the active treatment.
-  await page.locator("[data-split-session-pane]").nth(0).getByRole("heading", { name: "Quick workspace check" }).click();
-  expect(await isActive("Quick workspace check"), "focused pane session should be active");
-  expect(await isActive("Token build pipeline cleanup"), "unfocused pane session should keep the active row");
+  // Rows outside split view stay unfilled.
+  expect((await fillAlpha("Window focus & traffic light spacer")) < 0.02, "sessions outside split view should not be filled");
+
+  // Moving focus to the other pane moves the strong fill with it.
+  const weakTitle = first < second ? "Quick workspace check" : "Token build pipeline cleanup";
+  const pane = page.locator("[data-split-session-pane]", { hasText: weakTitle }).first();
+  await pane.getByRole("heading").first().click();
+  await page.mouse.move(700, 650);
+  await page.waitForTimeout(350);
+  const firstAfter = await fillAlpha("Quick workspace check");
+  const secondAfter = await fillAlpha("Token build pipeline cleanup");
+  expect((first < second) === (firstAfter > secondAfter),
+    `strong fill should follow focus to ${weakTitle}: ${first}/${second} -> ${firstAfter}/${secondAfter}`);
 
   // Collapsing back to one session returns to single active row semantics.
   await page.locator("[data-split-session-pane]").nth(1).getByRole("button", { name: "Close split view" }).click();
-  await page.getByRole("main").getByRole("heading", { name: "Quick workspace check" }).waitFor();
-  expect(await isActive("Quick workspace check"), "remaining session should be active");
-  expect(!(await isActive("Token build pipeline cleanup")), "closed session should lose the active row");
+  await page.mouse.move(700, 650);
+  await page.waitForTimeout(350);
+  const remainingAlpha = await fillAlpha("Quick workspace check");
+  const closedAlpha = await fillAlpha("Token build pipeline cleanup");
+  expect(Math.max(remainingAlpha, closedAlpha) > 0.08, "the surviving session should keep the strong active fill");
+  expect(Math.min(remainingAlpha, closedAlpha) < 0.02, "the closed session should lose the fill");
 });
 
 check("Split view: moving a panel tab to a dock keeps the transcript visible", async (page) => {

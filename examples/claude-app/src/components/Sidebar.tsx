@@ -32,6 +32,7 @@ interface SidebarProps {
   onNavigate: (route: NavRoute) => void;
   onOpenCodeSession: (sessionId: string, openSplitView?: boolean) => void;
   splitSessionIds?: string[];
+  focusedSplitSessionId?: string;
   onOpenSearch: (initialTab?: "all" | "sessions" | "code") => void;
   onOpenSettings: (tab?: "appearance" | "code" | "desktop-app" | "account") => void;
   onCreateProject: () => void;
@@ -131,6 +132,7 @@ export function Sidebar({
   onNavigate,
   onOpenCodeSession,
   splitSessionIds = [],
+  focusedSplitSessionId,
   onOpenSearch,
   onOpenSettings,
   onCreateProject,
@@ -404,11 +406,15 @@ export function Sidebar({
   };
 
   const renderCodeSession = ({ session: s, depth }: { session: ChatSession; depth: number }) => {
-    // In split view every session open in a pane keeps the active row treatment,
-    // matching the local app; otherwise only the single current session is active.
-    const splitActive = splitSessionIds.length > 1 && splitSessionIds.includes(s.id);
-    const isActive =
-      splitActive || (route.mode === "code" && route.view === "session" && route.sessionId === s.id);
+    // In split view every session open in a pane stays filled, but the focused
+    // pane's row carries the strong active treatment while the others stay lighter,
+    // so the focus target reads at a glance (user decision 2026-12-22).
+    const inSplit = splitSessionIds.length > 1;
+    const splitOpen = inSplit && splitSessionIds.includes(s.id);
+    const splitFocused = splitOpen && s.id === focusedSplitSessionId;
+    const isActive = inSplit
+      ? splitFocused
+      : route.mode === "code" && route.view === "session" && route.sessionId === s.id;
     const isMenuOpen = menuState?.kind === "session" && menuState.id === s.id;
     const isRenaming = renamingId === s.id;
     const nested = depth > 0;
@@ -420,6 +426,7 @@ export function Sidebar({
         style={{ height: "auto", marginLeft: depth * 20 || undefined }}
         data-nested={nested ? "true" : undefined}
         data-active={isActive ? "true" : undefined}
+        data-split-open={splitOpen && !splitFocused ? "true" : undefined}
         data-menu-open={isMenuOpen ? "true" : undefined}
         onClick={(e) => {
           if (!isRenaming) onOpenCodeSession(s.id, e.altKey);

@@ -86,6 +86,18 @@ test("prototype sidebar marks every split-open session active (issue #11)", () =
   assert.match(app, /splitSessionIds=/);
 });
 
+test("prototype sidebar distinguishes the focused split row by fill strength (issue #11)", () => {
+  const sidebar = read("examples/claude-app/src/components/Sidebar.tsx");
+  // The focused pane's row keeps the strong active fill while the other split-open
+  // rows use a lighter treatment, so the focus target reads at a glance.
+  assert.match(sidebar, /focusedSplitSessionId/);
+  assert.match(sidebar, /data-split-open/);
+  const app = read("examples/claude-app/src/App.tsx");
+  assert.match(app, /focusedSplitSessionId=/);
+  const css = read("examples/claude-app/src/styles/claude-classic-components.css");
+  assert.match(css, /\.cds-session-row\[data-split-open="true"\]/);
+});
+
 test("prototype split pane header shares the dock tab row (issue #11)", () => {
   const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
   // The session header renders inside the dock-main column so the title cluster,
