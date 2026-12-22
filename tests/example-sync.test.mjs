@@ -98,6 +98,14 @@ test("prototype sidebar distinguishes the focused split row by fill strength (is
   assert.match(css, /\.cds-session-row\[data-split-open="true"\]/);
 });
 
+test("prototype normalizes split column fractions when panes are added or closed (issue #11)", () => {
+  const app = read("examples/claude-app/src/App.tsx");
+  // Explicit drag fractions rescale into the budget left by fairly-shared unset panes,
+  // so a newly added column is never starved off-screen and totals never overflow.
+  assert.match(app, /normalizedSplitColumnSizes/);
+  assert.match(app, /widthFraction=\{normalizedSplitColumnSizes\[/);
+});
+
 test("prototype split pane header shares the dock tab row (issue #11)", () => {
   const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
   // The session header renders inside the dock-main column so the title cluster,

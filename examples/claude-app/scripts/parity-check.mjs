@@ -1217,6 +1217,39 @@ check("Split view: column boundaries are visually distinct", async (page) => {
   expect(onHover && onHover !== "rgba(0, 0, 0, 0)" && onHover !== "transparent", `splitter grip should appear on hover, got ${onHover}`);
 });
 
+check("Split view: adding a column after manual resize leaves room for it", async (page) => {
+  // Wide enough that three minimum-width columns genuinely fit; otherwise the
+  // horizontal-scroll fallback is the designed behavior and this test is meaningless.
+  await page.setViewportSize({ width: 1520, height: 786 });
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+
+  // Manually resize the first pair so both carry explicit width fractions.
+  const splitter = page.getByRole("separator", { name: "Resize pane columns" }).first();
+  const b = await box(splitter);
+  const cy = b.y + b.height / 2;
+  const cx = b.x + b.width / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 100, cy, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+
+  // Adding a third column must not starve it: existing fractions rescale to leave room.
+  await openCodeSplit(page, "Window focus & traffic light spacer");
+  await panes.nth(2).waitFor();
+  await page.waitForTimeout(200);
+  const widths = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-split-session-pane]")].map((p) => p.getBoundingClientRect().width));
+  const rowWidth = await page.evaluate(() =>
+    document.querySelector(".cds-session-split-row").getBoundingClientRect().width);
+  const total = widths.reduce((a, w) => a + w, 0);
+  expect(widths.length === 3, `expected 3 panes, got ${widths.length}`);
+  expect(total <= rowWidth + 4, `columns should fit the row without overflow: total ${total} vs row ${rowWidth}`);
+  const narrowest = Math.min(...widths);
+  expect(narrowest >= rowWidth * 0.18, `new column should not be starved: widths ${widths.map((w) => Math.round(w)).join("/")} in row ${Math.round(rowWidth)}`);
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");

@@ -1073,6 +1073,23 @@ export default function App() {
       }),
     [splitPaneIds, sessions]
   );
+  const normalizedSplitColumnSizes = useMemo(() => {
+    const n = splitSessions.length;
+    if (n === 0) return {};
+    const explicit = splitSessions.filter((pane) => splitColumnSizes[pane.id] != null);
+    if (explicit.length === 0) return {};
+    const fair = 1 / n;
+    const budget = Math.max(0, 1 - (n - explicit.length) * fair);
+    const explicitSum = explicit.reduce((acc, pane) => acc + splitColumnSizes[pane.id], 0);
+    const scale = explicitSum > 0 ? budget / explicitSum : 0;
+    return Object.fromEntries(
+      splitSessions.map((pane) => [
+        pane.id,
+        splitColumnSizes[pane.id] != null ? splitColumnSizes[pane.id] * scale : fair,
+      ])
+    );
+  }, [splitSessions, splitColumnSizes]);
+
   const splitViewActive =
     route.mode === "code" && route.view === "session" && splitSessions.length > 1;
 
@@ -1302,7 +1319,7 @@ export default function App() {
                     />
                   )}
                   <CodeSplitSessionPane
-                    widthFraction={splitColumnSizes[paneSession.id]}
+                    widthFraction={normalizedSplitColumnSizes[paneSession.id]}
                     session={paneSession}
                     folder={paneFolder}
                     codeFolders={codeFolders}
