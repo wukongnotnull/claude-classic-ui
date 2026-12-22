@@ -60,3 +60,35 @@
     display: none;
   }
 }
+
+@layer components {
+  .cds-session-split-row {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: var(--cds-surface-1);
+  }
+  .cds-session-split-pane {
+    flex: 1 1 0;
+    min-width: 320px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--cds-surface-1);
+    border-left: var(--cds-ring-hairline) solid var(--cds-border);
+  }
+  .cds-session-split-pane:first-child {
+    border-left: 0;
+  }
+  .cds-session-split-pane[data-focused="false"] .cds-chat-stream,
+  .cds-session-split-pane[data-focused="false"] .cds-session-split-composer {
+    opacity: 0.58;
+  }
+  .cds-session-split-pane[data-focused="false"] .cds-chat-header {
+    background: color-mix(in srgb, var(--cds-surface-0) 42%, var(--cds-surface-1));
+  }
+}

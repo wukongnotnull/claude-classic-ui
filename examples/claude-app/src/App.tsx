@@ -5,6 +5,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { CreateProjectDialog } from "./components/CreateProjectDialog";
 import { Dialog } from "./components/Dialog";
 import { Composer } from "./components/Composer";
+import { CodeSplitSessionPane } from "./components/CodeSplitSessionPane";
 import { Icon, IconSprite, SparkIcon } from "./components/Icons";
 import { MessageItem } from "./components/MessageItem";
 import { MenuTrigger } from "./components/NestedMenu";
@@ -99,6 +100,8 @@ export default function App() {
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const [activityPanelOpen, setActivityPanelOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
+  const [splitPaneIds, setSplitPaneIds] = useState<string[]>([]);
+  const [focusedSplitPaneIndex, setFocusedSplitPaneIndex] = useState(0);
   // The panels hook is created further down (it needs the active folder); shortcuts and
   // the Activity panel reach it through this ref.
   const chatColumnRef = useRef<HTMLDivElement | null>(null);
@@ -134,11 +137,10 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>("appearance");
 
   // Streaming & toast
-  const [isStreaming, setIsStreaming] = useState(false);
   const [streamTick, setStreamTick] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const activeStreamRef = useRef<ActiveStream | null>(null);
+  const activeStreamsRef = useRef<Map<string, ActiveStream>>(new Map());
   const toastTimerRef = useRef<number | null>(null);
   const chatStreamRef = useRef<HTMLDivElement | null>(null);
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -256,11 +258,118 @@ export default function App() {
     setSidebarHoverOpen(false);
   }, []);
 
+  const focusSplitPane = useCallback(
+    (index: number) => {
+      const bounded = Math.max(0, Math.min(index, splitPaneIds.length - 1));
+      setFocusedSplitPaneIndex(bounded);
+      const id = splitPaneIds[bounded];
+      if (id) navigate({ mode: "code", view: "session", sessionId: id });
+    },
+    [splitPaneIds, navigate]
+  );
+
+  const openSessionInSplit = useCallback(
+    (id: string) => {
+      const target = sessions.find((s) => s.id === id && s.mode === "code");
+      if (!target) return;
+      const currentId =
+        route.mode === "code" && route.view === "session" ? route.sessionId : undefined;
+      if (!currentId) {
+        navigate({ mode: "code", view: "session", sessionId: id });
+        return;
+      }
+
+      const base = splitPaneIds.length > 1 ? [...splitPaneIds] : [currentId];
+      const existingIndex = base.indexOf(id);
+      if (existingIndex >= 0) {
+        if (base.length === 1) {
+          showToast("Choose another session for split view");
+          return;
+        }
+        setFocusedSplitPaneIndex(existingIndex);
+        navigate({ mode: "code", view: "session", sessionId: id });
+        return;
+      }
+
+      const next = [...base, id];
+      setSplitPaneIds(next);
+      setFocusedSplitPaneIndex(next.length - 1);
+      navigate({ mode: "code", view: "session", sessionId: id });
+    },
+    [sessions, route, splitPaneIds, navigate, showToast]
+  );
+
+  const openCodeSession = useCallback(
+    (id: string, openSplitView = false) => {
+      if (openSplitView) {
+        openSessionInSplit(id);
+        return;
+      }
+
+      const inCodeSession = route.mode === "code" && route.view === "session";
+      if (!inCodeSession || splitPaneIds.length < 2) {
+        navigate({ mode: "code", view: "session", sessionId: id });
+        return;
+      }
+
+      const existingIndex = splitPaneIds.indexOf(id);
+      if (existingIndex >= 0) {
+        setFocusedSplitPaneIndex(existingIndex);
+        navigate({ mode: "code", view: "session", sessionId: id });
+        return;
+      }
+
+      const targetIndex = Math.max(0, Math.min(focusedSplitPaneIndex, splitPaneIds.length - 1));
+      const next = [...splitPaneIds];
+      next[targetIndex] = id;
+      setSplitPaneIds(next);
+      setFocusedSplitPaneIndex(targetIndex);
+      navigate({ mode: "code", view: "session", sessionId: id });
+    },
+    [route, splitPaneIds, focusedSplitPaneIndex, openSessionInSplit, navigate]
+  );
+
+  const closeSplitPane = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= splitPaneIds.length) return;
+      const remaining = splitPaneIds.filter((_, i) => i !== index);
+      if (remaining.length <= 1) {
+        setSplitPaneIds([]);
+        setFocusedSplitPaneIndex(0);
+        if (remaining[0]) navigate({ mode: "code", view: "session", sessionId: remaining[0] });
+        return;
+      }
+
+      let nextFocus = focusedSplitPaneIndex;
+      if (index < focusedSplitPaneIndex) nextFocus -= 1;
+      if (index === focusedSplitPaneIndex) nextFocus = Math.min(index, remaining.length - 1);
+      nextFocus = Math.max(0, Math.min(nextFocus, remaining.length - 1));
+      setSplitPaneIds(remaining);
+      setFocusedSplitPaneIndex(nextFocus);
+      navigate({ mode: "code", view: "session", sessionId: remaining[nextFocus] });
+    },
+    [splitPaneIds, focusedSplitPaneIndex, navigate]
+  );
+
+  const exitSplitView = useCallback(() => {
+    if (splitPaneIds.length < 2) return;
+    const index = Math.max(0, Math.min(focusedSplitPaneIndex, splitPaneIds.length - 1));
+    const id = splitPaneIds[index] ?? splitPaneIds[0];
+    setSplitPaneIds([]);
+    setFocusedSplitPaneIndex(0);
+    if (id) navigate({ mode: "code", view: "session", sessionId: id });
+  }, [splitPaneIds, focusedSplitPaneIndex, navigate]);
+
   // Global shortcuts: Cmd+K Search, Cmd+N New, Cmd+, Settings
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const key = e.key.toLowerCase();
+      if (key === "w" && e.metaKey && e.ctrlKey && splitPaneIds.length > 1) {
+        e.preventDefault();
+        exitSplitView();
+        return;
+      }
       // Side panel tabs, as listed in the local app's New tab menu.
       const inSession = route.view === "chat" || route.view === "session";
       const tab: SidePanelKind | undefined = e.shiftKey
@@ -285,7 +394,26 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, navigate, route.view, openSidePanelTab]);
+  }, [mode, navigate, route.view, openSidePanelTab, splitPaneIds.length, exitSplitView]);
+
+  useEffect(() => {
+    if (splitPaneIds.length === 0) return;
+    const inCodeSession = route.mode === "code" && route.view === "session";
+    const valid = splitPaneIds.filter((id) =>
+      sessions.some((s) => s.id === id && s.mode === "code")
+    );
+    if (
+      !inCodeSession ||
+      valid.length < 2 ||
+      (route.view === "session" && !valid.includes(route.sessionId))
+    ) {
+      setSplitPaneIds([]);
+      setFocusedSplitPaneIndex(0);
+      return;
+    }
+    if (valid.length !== splitPaneIds.length) setSplitPaneIds(valid);
+    if (focusedSplitPaneIndex >= valid.length) setFocusedSplitPaneIndex(valid.length - 1);
+  }, [route, sessions, splitPaneIds, focusedSplitPaneIndex]);
 
   const activeSession = useMemo(() => {
     if (route.mode === "claude" && route.view === "chat") {
@@ -311,44 +439,57 @@ export default function App() {
   }, [activeSession, route, selectedFolderId, codeFolders]);
 
   // Stop streaming helper
-  const stopStreaming = useCallback(() => {
-    const current = activeStreamRef.current;
-    if (!current) return;
-    window.clearInterval(current.intervalId);
-    activeStreamRef.current = null;
-    setIsStreaming(false);
+  const stopStreaming = useCallback((sessionId?: string) => {
+    const currents = (
+      sessionId
+        ? [activeStreamsRef.current.get(sessionId)]
+        : [...activeStreamsRef.current.values()]
+    ).filter((stream): stream is ActiveStream => Boolean(stream));
+    if (currents.length === 0) return;
+
+    for (const current of currents) {
+      window.clearInterval(current.intervalId);
+      activeStreamsRef.current.delete(current.sessionId);
+    }
+
     setSessions((prev) =>
       prev.map((s) => {
-        if (s.id !== current.sessionId) return s;
-        const node = s.nodes[current.msgId];
-        if (!node) return s;
-        return {
-          ...s,
-          nodes: {
-            ...s.nodes,
-            [current.msgId]: { ...node, isStreaming: false },
-          },
-        };
+        const stopped = currents.filter((current) => current.sessionId === s.id);
+        if (stopped.length === 0) return s;
+        const nodes = { ...s.nodes };
+        for (const current of stopped) {
+          const node = nodes[current.msgId];
+          if (node) nodes[current.msgId] = { ...node, isStreaming: false };
+        }
+        return { ...s, nodes };
       })
     );
   }, []);
 
   useEffect(() => () => stopStreaming(), [stopStreaming]);
 
+  const activeSessionIsStreaming = useMemo(
+    () =>
+      activeSession
+        ? Object.values(activeSession.nodes).some((node) => node.isStreaming)
+        : false,
+    [activeSession]
+  );
+
   // Streaming scroll pinning (150ms cooldown + 40px tolerance; only auto-pin while streaming)
   useEffect(() => {
-    if (!isStreaming || !settings.scrollToBottomOnSend) return;
+    if (!activeSessionIsStreaming || !settings.scrollToBottomOnSend) return;
     const el = chatStreamRef.current;
     if (!el || !isScrollPinnedRef.current) return;
     if (performance.now() - lastUserScrollInputAtRef.current < RUNTIME_GUARDS.scrollPinCooldownMs) {
       return;
     }
     el.scrollTop = el.scrollHeight;
-  }, [isStreaming, activeThread.length, streamTick, settings.scrollToBottomOnSend]);
+  }, [activeSessionIsStreaming, activeThread.length, streamTick, settings.scrollToBottomOnSend]);
 
   const startSimulatedResponse = useCallback(
     (sessionId: string, parentMsgId: string, prompt: string, sessionMode: AppMode) => {
-      stopStreaming();
+      stopStreaming(sessionId);
       const assistantId = `msg-a-${Date.now()}`;
       const fullReply = buildSimulatedReply(prompt, sessionMode);
       const chunks = fullReply.match(/\S+\s*/g) ?? [fullReply];
@@ -383,7 +524,6 @@ export default function App() {
         })
       );
 
-      setIsStreaming(true);
       isScrollPinnedRef.current = true;
 
       let cursor = 0;
@@ -414,41 +554,37 @@ export default function App() {
 
         if (done) {
           window.clearInterval(intervalId);
-          activeStreamRef.current = null;
-          setIsStreaming(false);
+          if (activeStreamsRef.current.get(sessionId)?.intervalId === intervalId) {
+            activeStreamsRef.current.delete(sessionId);
+          }
           if (settings.soundEnabled) playClassicChime("complete");
         }
       }, 36);
 
-      activeStreamRef.current = { sessionId, msgId: assistantId, intervalId };
+      activeStreamsRef.current.set(sessionId, { sessionId, msgId: assistantId, intervalId });
     },
     [stopStreaming, settings.soundEnabled]
   );
 
-  const handleSend = useCallback(() => {
-    const trimmed = composerText.trim();
-    if (!trimmed && composerAttachments.length === 0) return;
+  const sendMessageToSession = useCallback(
+    (targetSession: ChatSession, content: string, attachments: AttachmentItem[]) => {
+      if (settings.soundEnabled) playClassicChime("send");
 
-    if (settings.soundEnabled) playClassicChime("send");
-
-    const userMsgId = `msg-u-${Date.now()}`;
-    const userNode: MessageNode = {
-      id: userMsgId,
-      parentId: null,
-      role: "user",
-      content: trimmed || "Attached files for review.",
-      timestamp: formatShortTime(),
-      attachments: composerAttachments.length > 0 ? [...composerAttachments] : undefined,
-    };
-
-    if (activeSession) {
-      const thread = getActiveThread(activeSession);
+      const userMsgId = `msg-u-${Date.now()}`;
+      const thread = getActiveThread(targetSession);
       const lastId = thread.length > 0 ? thread[thread.length - 1].id : "__root__";
-      userNode.parentId = lastId === "__root__" ? null : lastId;
+      const userNode: MessageNode = {
+        id: userMsgId,
+        parentId: lastId === "__root__" ? null : lastId,
+        role: "user",
+        content,
+        timestamp: formatShortTime(),
+        attachments: attachments.length > 0 ? [...attachments] : undefined,
+      };
 
       setSessions((prev) =>
         prev.map((s) => {
-          if (s.id !== activeSession.id) return s;
+          if (s.id !== targetSession.id) return s;
           const siblings = s.childrenByParent[lastId] ?? [];
           return {
             ...s,
@@ -464,11 +600,37 @@ export default function App() {
           };
         })
       );
+      startSimulatedResponse(targetSession.id, userMsgId, userNode.content, targetSession.mode);
+    },
+    [settings.soundEnabled, startSimulatedResponse]
+  );
+
+  const handleSend = useCallback(() => {
+    const trimmed = composerText.trim();
+    if (!trimmed && composerAttachments.length === 0) return;
+
+    if (activeSession) {
+      sendMessageToSession(
+        activeSession,
+        trimmed || "Attached files for review.",
+        composerAttachments
+      );
       setComposerText("");
       setComposerAttachments([]);
-      startSimulatedResponse(activeSession.id, userMsgId, userNode.content, activeSession.mode);
       return;
     }
+
+    if (settings.soundEnabled) playClassicChime("send");
+
+    const userMsgId = `msg-u-${Date.now()}`;
+    const userNode: MessageNode = {
+      id: userMsgId,
+      parentId: null,
+      role: "user",
+      content: trimmed || "Attached files for review.",
+      timestamp: formatShortTime(),
+      attachments: composerAttachments.length > 0 ? [...composerAttachments] : undefined,
+    };
 
     // Create new session in current mode
     const newId = `${mode}-session-${Date.now()}`;
@@ -502,6 +664,7 @@ export default function App() {
     composerAttachments,
     settings.soundEnabled,
     activeSession,
+    sendMessageToSession,
     mode,
     welcomeProjectId,
     activeFolder,
@@ -585,10 +748,10 @@ export default function App() {
     startSimulatedResponse(newId, seedNode.id, seedNode.content, "claude");
   };
 
-  const handleEditSave = (messageId: string, nextContent: string) => {
-    if (!activeSession) return;
-    const orig = activeSession.nodes[messageId];
-    if (!orig) return;
+  const editMessageInSession = (sessionId: string, messageId: string, nextContent: string) => {
+    const sourceSession = sessions.find((s) => s.id === sessionId);
+    const orig = sourceSession?.nodes[messageId];
+    if (!sourceSession || !orig) return;
     const parentKey = orig.parentId ?? "__root__";
     const branchId = `msg-u-${Date.now()}`;
     const branchNode: MessageNode = {
@@ -599,7 +762,7 @@ export default function App() {
     };
     setSessions((prev) =>
       prev.map((s) => {
-        if (s.id !== activeSession.id) return s;
+        if (s.id !== sessionId) return s;
         const siblings = s.childrenByParent[parentKey] ?? [];
         return {
           ...s,
@@ -615,14 +778,17 @@ export default function App() {
         };
       })
     );
-    startSimulatedResponse(activeSession.id, branchId, nextContent, activeSession.mode);
+    startSimulatedResponse(sessionId, branchId, nextContent, sourceSession.mode);
   };
 
-  const handleSwitchBranch = (parentKey: string, direction: -1 | 1) => {
-    if (!activeSession) return;
+  const handleEditSave = (messageId: string, nextContent: string) => {
+    if (activeSession) editMessageInSession(activeSession.id, messageId, nextContent);
+  };
+
+  const switchBranchInSession = (sessionId: string, parentKey: string, direction: -1 | 1) => {
     setSessions((prev) =>
       prev.map((s) => {
-        if (s.id !== activeSession.id) return s;
+        if (s.id !== sessionId) return s;
         const siblings = s.childrenByParent[parentKey] ?? [];
         const currentId = s.activeChildByParent[parentKey] ?? siblings[siblings.length - 1];
         const idx = siblings.indexOf(currentId);
@@ -638,18 +804,21 @@ export default function App() {
     );
   };
 
-  const handleRetry = (assistantMsgId: string) => {
-    if (!activeSession) return;
-    const node = activeSession.nodes[assistantMsgId];
-    if (!node || !node.parentId) return;
-    const parentUser = activeSession.nodes[node.parentId];
+  const handleSwitchBranch = (parentKey: string, direction: -1 | 1) => {
+    if (activeSession) switchBranchInSession(activeSession.id, parentKey, direction);
+  };
+
+  const retryMessageInSession = (sessionId: string, assistantMsgId: string) => {
+    const sourceSession = sessions.find((s) => s.id === sessionId);
+    const node = sourceSession?.nodes[assistantMsgId];
+    if (!sourceSession || !node || !node.parentId) return;
+    const parentUser = sourceSession.nodes[node.parentId];
     if (!parentUser) return;
-    startSimulatedResponse(
-      activeSession.id,
-      parentUser.id,
-      parentUser.content,
-      activeSession.mode
-    );
+    startSimulatedResponse(sessionId, parentUser.id, parentUser.content, sourceSession.mode);
+  };
+
+  const handleRetry = (assistantMsgId: string) => {
+    if (activeSession) retryMessageInSession(activeSession.id, assistantMsgId);
   };
 
   const handleDeleteSession = (id: string) => {
@@ -728,6 +897,7 @@ export default function App() {
       navigator.clipboard?.writeText(text).catch(() => {});
       showToast(message);
     },
+    openSplitView: openSessionInSplit,
     toast: showToast,
   };
   const sessionMenu = (s: ChatSession) => buildSessionMenu(s, sessionMenuContext);
@@ -779,6 +949,17 @@ export default function App() {
     (route.mode === "claude" && route.view === "chat") ||
     (route.mode === "code" && route.view === "session");
 
+  const splitSessions = useMemo(
+    () =>
+      splitPaneIds.flatMap((id) => {
+        const session = sessions.find((s) => s.id === id && s.mode === "code");
+        return session ? [session] : [];
+      }),
+    [splitPaneIds, sessions]
+  );
+  const splitViewActive =
+    route.mode === "code" && route.view === "session" && splitSessions.length > 1;
+
   const panels = useSidePanels({
     visible: isSessionView && sidePanelOpen,
     folderName: activeFolder?.name ?? "workspace",
@@ -787,7 +968,7 @@ export default function App() {
     onNotice: showToast,
   });
   openPanelTabRef.current = panels.open;
-  const activityPanelShown = isSessionView && activityPanelOpen;
+  const activityPanelShown = isSessionView && activityPanelOpen && !splitViewActive;
   // The local app floats the panel at a chat width of about 715px and keeps it inline at 950px.
   const activityPanelFloating = chatColumnWidth < 760;
 
@@ -827,6 +1008,7 @@ export default function App() {
         }
         onSwitchMode={handleSwitchMode}
         onNavigate={navigate}
+        onOpenCodeSession={openCodeSession}
         onOpenSearch={(tab) => {
           setSearchInitialTab(tab ?? "all");
           setSearchOpen(true);
@@ -873,6 +1055,7 @@ export default function App() {
           }}
         >
         {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
+        {!splitViewActive && (
         <header
           className={`cds-chat-header cds-desktop-drag-strip ${
             isSessionView || route.view === "scheduled-new" ? "border-b border-border-token" : ""
@@ -960,9 +1143,57 @@ export default function App() {
             </div>
           )}
         </header>
+        )}
 
         {/* Main view body */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
+          {splitViewActive && (
+            <div className="cds-session-split-row">
+              {splitSessions.map((paneSession, index) => {
+                const paneFolder = codeFolders.find((f) => f.id === paneSession.folderId);
+                return (
+                  <CodeSplitSessionPane
+                    key={paneSession.id}
+                    session={paneSession}
+                    folder={paneFolder}
+                    codeFolders={codeFolders}
+                    focused={index === focusedSplitPaneIndex}
+                    maxProseWidth={maxProseWidth}
+                    savedEnvironment={Boolean(paneFolder && savedEnvs[paneFolder.id])}
+                    onFocus={() => focusSplitPane(index)}
+                    onClose={() => closeSplitPane(index)}
+                    onNotice={showToast}
+                    onNavigatePlugins={() => navigate({ mode: "code", view: "plugins" })}
+                    onNewSession={() => navigate({ mode: "code", view: "new" })}
+                    onSend={(content, attachments) =>
+                      sendMessageToSession(paneSession, content, attachments)
+                    }
+                    onStop={() => stopStreaming(paneSession.id)}
+                    onSelectFolder={(folderId) => updateSession(paneSession.id, { folderId })}
+                    onEnvironmentChange={(environment) =>
+                      updateSession(paneSession.id, { environment })
+                    }
+                    onSaveEnvironment={() => {
+                      if (!paneFolder) return;
+                      setSavedEnvs((prev) => ({ ...prev, [paneFolder.id]: true }));
+                      showToast(`Saved ${paneFolder.name} as environment`);
+                    }}
+                    onSwitchBranch={(parentKey, direction) =>
+                      switchBranchInSession(paneSession.id, parentKey, direction)
+                    }
+                    onEditSave={(messageId, nextContent) =>
+                      editMessageInSession(paneSession.id, messageId, nextContent)
+                    }
+                    onRetry={(messageId) => retryMessageInSession(paneSession.id, messageId)}
+                    onCopyText={handleCopyText}
+                    onFork={() => sessionMenuContext.fork(paneSession.id)}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          {!splitViewActive && (
           <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
             {isWelcomeView && (
               <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center px-6 pb-16">
@@ -985,7 +1216,7 @@ export default function App() {
                     onChange={setComposerText}
                     onSend={handleSend}
                     onStop={stopStreaming}
-                    isStreaming={isStreaming}
+                    isStreaming={activeSessionIsStreaming}
                     model={model}
                     onModelChange={setModel}
                     attachments={composerAttachments}
@@ -1092,8 +1323,8 @@ export default function App() {
                       value={composerText}
                       onChange={setComposerText}
                       onSend={handleSend}
-                      onStop={stopStreaming}
-                      isStreaming={isStreaming}
+                      onStop={() => stopStreaming(activeSession?.id)}
+                      isStreaming={activeSessionIsStreaming}
                       model={model}
                       onModelChange={setModel}
                       attachments={composerAttachments}
@@ -1281,6 +1512,7 @@ export default function App() {
               />
             )}
           </div>
+          )}
 
           {/* Right Activity panel (shown in Code mode by default, toggleable in any session) */}
           {activityPanelShown && (

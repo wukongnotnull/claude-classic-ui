@@ -15,6 +15,7 @@ export interface SessionMenuContext {
   moveToNewGroup: (id: string) => void;
   addToNewProject: (id: string) => void;
   copyText: (text: string, message: string) => void;
+  openSplitView: (id: string) => void;
   toast: (message: string) => void;
 }
 
@@ -88,7 +89,7 @@ export function buildSessionMenu(s: ChatSession, ctx: SessionMenuContext): MenuN
       id: "open-in",
       label: "Open in",
       children: [
-        { id: "split-view", label: "Split view", onSelect: openIn("Split view") },
+        { id: "split-view", label: "Split view", onSelect: () => ctx.openSplitView(s.id) },
         { id: "new-window", label: "New window", onSelect: openIn("New window") },
         SEP,
         { id: "finder", label: "Finder", onSelect: openIn("Finder") },

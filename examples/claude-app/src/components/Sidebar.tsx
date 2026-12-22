@@ -30,6 +30,7 @@ interface SidebarProps {
   onGoForward: () => void;
   onSwitchMode: (mode: AppMode) => void;
   onNavigate: (route: NavRoute) => void;
+  onOpenCodeSession: (sessionId: string, openSplitView?: boolean) => void;
   onOpenSearch: (initialTab?: "all" | "sessions" | "code") => void;
   onOpenSettings: (tab?: "appearance" | "code" | "desktop-app" | "account") => void;
   onCreateProject: () => void;
@@ -127,6 +128,7 @@ export function Sidebar({
   onGoForward,
   onSwitchMode,
   onNavigate,
+  onOpenCodeSession,
   onOpenSearch,
   onOpenSettings,
   onCreateProject,
@@ -413,8 +415,8 @@ export function Sidebar({
         data-nested={nested ? "true" : undefined}
         data-active={isActive ? "true" : undefined}
         data-menu-open={isMenuOpen ? "true" : undefined}
-        onClick={() => {
-          if (!isRenaming) onNavigate({ mode: "code", view: "session", sessionId: s.id });
+        onClick={(e) => {
+          if (!isRenaming) onOpenCodeSession(s.id, e.altKey);
         }}
         onContextMenu={(e) => {
           e.preventDefault();

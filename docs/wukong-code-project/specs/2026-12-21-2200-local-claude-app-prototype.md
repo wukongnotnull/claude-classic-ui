@@ -200,3 +200,14 @@ From a user screenshot and decision ("设置页左侧底色与右侧一致看看
 
 - The Settings dialog keeps the local app's two-column information structure, but the left navigation no longer uses a contrasting sidebar surface. Both columns transparently inherit the dialog's `--cds-surface-popover`, in light and dark mode.
 - This is a visual decision for the classic-ui re-design, not a measurement from the local app.
+
+### Addendum 2026-12-22 — Code session split view
+
+Requested by the user with two local-app screenshots ("参考本机claude，实现 split view 功能", issue #10). The interaction model is corroborated by Anthropic's Claude Desktop documentation: a session can be opened beside the current session with `Open in › Split view` or Option-click; the pane opened or clicked last has focus while the other panes are dimmed; clicking a session in the sidebar retargets the focused pane.
+
+- Scope: Code sessions only. Claude-mode conversation rows do not gain `Open in`.
+- `Open in › Split view` and Option-clicking a Code session open that session beside the current Code session. Repeating the action appends further equal-width session columns; choosing a session that is already open focuses its column instead of duplicating it. Choosing the only currently visible session does not create a meaningless duplicate.
+- Every split column has its own title bar, transcript, and Code composer. Sending in one column appends only to that column's session, and simulated responses in separate columns finish independently. Columns share the window height and keep a 320px minimum width; if they do not fit, the row scrolls horizontally.
+- The most recently opened or clicked column is focused. Unfocused columns are visibly dimmed but remain readable. A normal click on a sidebar session replaces the session in the focused column; Option-click still adds a column.
+- A column close control removes that column. When one column remains, the prototype returns to the normal single-session view. `Cmd+Ctrl+W` exits split view with the focused session as the single session.
+- Prototype non-goals for this pass: dragging columns to reorder, resize, or stack them; new-window opening; Claude-initiated split opening; persisting layouts across relaunch.

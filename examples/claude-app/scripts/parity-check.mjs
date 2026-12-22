@@ -828,6 +828,83 @@ check("Unread dot is clay and sits on the right", async (page) => {
   expect(dot.x > cell.x + cell.width, "Recents dot should sit to the right of the title");
 });
 
+
+const openCodeSplit = async (page, title) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  await openRowMenu(page, page.locator("aside"), title);
+  await rootItem(page, /^Open in/).hover();
+  await page.getByRole("menu", { name: "Open in", exact: true }).getByRole("menuitem", { name: "Split view", exact: true }).click();
+};
+
+check("Split view: menu opens independent code session columns", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  expect((await panes.count()) === 2, `expected 2 split panes, got ${await panes.count()}`);
+  await panes.nth(0).getByRole("heading", { name: "Quick workspace check" }).waitFor();
+  await panes.nth(1).getByRole("heading", { name: "Token build pipeline cleanup" }).waitFor();
+  expect((await panes.nth(0).getAttribute("data-focused")) === "false", "first pane should be dimmed after opening second");
+  expect((await panes.nth(1).getAttribute("data-focused")) === "true", "newly opened pane should be focused");
+  const first = await box(panes.nth(0));
+  const second = await box(panes.nth(1));
+  expect(Math.abs(first.width - second.width) <= 2, `pane widths differ: ${first.width} vs ${second.width}`);
+  expect(Math.round(first.height) === Math.round(second.height), "panes should share the window height");
+  expect((await panes.getByRole("textbox", { name: "Prompt" }).count()) === 2, "each pane needs its own composer");
+});
+
+check("Split view: sidebar clicks retarget focus and Option-click appends", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  await page.locator("aside .cds-session-row", { hasText: "Command palette keyboard shortcuts" }).first().click();
+  expect((await panes.count()) === 2, "normal sidebar click should retarget instead of leaving split view");
+  await panes.nth(1).getByRole("heading", { name: "Command palette keyboard shortcuts" }).waitFor();
+  await panes.nth(0).getByRole("heading", { name: "Quick workspace check" }).waitFor();
+
+  await panes.nth(0).getByRole("heading", { name: "Quick workspace check" }).click();
+  await page.locator("aside .cds-session-row", { hasText: "Window focus & traffic light spacer" }).first().click({ modifiers: ["Alt"] });
+  expect((await panes.count()) === 3, `Option-click should append a third pane, got ${await panes.count()}`);
+  await panes.nth(2).getByRole("heading", { name: "Window focus & traffic light spacer" }).waitFor();
+  expect((await panes.nth(2).getAttribute("data-focused")) === "true", "appended pane should be focused");
+  expect((await panes.nth(0).getAttribute("data-focused")) === "false", "earlier pane should lose focus");
+});
+
+check("Split view: composers write to their own session", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  const first = panes.nth(0);
+  const second = panes.nth(1);
+  await second.getByRole("textbox", { name: "Prompt" }).fill("split lane message");
+  await second.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  await second.getByText("split lane message").waitFor({ timeout: 2000 });
+  expect((await first.getByText("split lane message").count()) === 0, "second pane message leaked into first pane");
+
+  await first.getByRole("textbox", { name: "Prompt" }).fill("primary lane message");
+  await first.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  await first.getByText("primary lane message").waitFor({ timeout: 2000 });
+  expect((await second.getByText("primary lane message").count()) === 0, "first pane message leaked into second pane");
+
+  await page.waitForTimeout(1600);
+  expect((await first.innerText()).includes("no changes were written to disk"), "first pane response did not finish independently");
+  expect((await second.innerText()).includes("no changes were written to disk"), "second pane response did not finish independently");
+});
+
+check("Split view: close controls collapse back to single session", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  await panes.nth(1).getByRole("button", { name: "Close split view" }).click();
+  expect((await panes.count()) === 0, "split panes should disappear when one session remains");
+  await page.getByRole("main").getByRole("heading", { name: "Quick workspace check" }).waitFor();
+  expect((await page.getByRole("main").getByRole("textbox", { name: "Prompt" }).count()) === 1, "single session should have one composer");
+
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  await page.keyboard.down("Meta");
+  await page.keyboard.down("Control");
+  await page.keyboard.press("w");
+  await page.keyboard.up("Control");
+  await page.keyboard.up("Meta");
+  expect((await panes.count()) === 0, "Cmd+Ctrl+W should leave split view");
+  await page.getByRole("main").getByRole("heading", { name: "Token build pipeline cleanup" }).waitFor();
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

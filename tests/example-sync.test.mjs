@@ -49,3 +49,16 @@ test("prototype settings navigation shares the dialog surface (issue #9)", () =>
   assert.match(aside, /bg-transparent/);
   assert.doesNotMatch(aside, /bg-surface-0/);
 });
+
+test("prototype Code sessions wire split view interactions (issue #10)", () => {
+  const menu = read("examples/claude-app/src/utils/sessionMenu.ts");
+  assert.match(menu, /ctx\.openSplitView\(s\.id\)/);
+  const sidebar = read("examples/claude-app/src/components/Sidebar.tsx");
+  assert.match(sidebar, /onOpenCodeSession\(s\.id, e\.altKey\)/);
+  const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
+  assert.match(pane, /data-split-session-pane/);
+  assert.match(pane, /<Composer/);
+  const app = read("examples/claude-app/src/App.tsx");
+  assert.match(app, /openSessionInSplit/);
+  assert.match(app, /splitSessions\.map/);
+});
