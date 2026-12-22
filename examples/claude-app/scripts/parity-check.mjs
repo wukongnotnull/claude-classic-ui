@@ -139,6 +139,21 @@ check("P1 Settings dialog size and controls", async (page) => {
   expect(bg === "rgba(0, 0, 0, 0)", `select background ${bg}`);
 });
 
+check("Settings navigation uses the same surface as content", async (page) => {
+  const dialog = await openSettings(page);
+  const surfaces = await dialog.evaluate((root) => {
+    const aside = root.querySelector("aside");
+    const content = aside?.nextElementSibling;
+    if (!aside || !content) return null;
+    return {
+      aside: getComputedStyle(aside).backgroundColor,
+      content: getComputedStyle(content).backgroundColor,
+    };
+  });
+  expect(surfaces, "settings two-column body not found");
+  expect(surfaces.aside === surfaces.content, `settings column backgrounds differ: nav ${surfaces.aside}, content ${surfaces.content}`);
+});
+
 check("P1 page header position", async (page) => {
   const nav = page.getByRole("navigation", { name: "Navigation" });
   for (const name of ["Projects", "Artifacts", "Scheduled", "Plugins"]) {

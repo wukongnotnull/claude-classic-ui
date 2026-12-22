@@ -159,7 +159,7 @@ export function SettingsModal({
           {/* Two-column body matching local Claude 19.39161.4 Settings */}
           <div className="flex flex-1 min-h-0">
             {/* Left sidebar nav */}
-            <aside className="w-[216px] shrink-0 border-r border-border-token bg-surface-0 p-3 flex flex-col gap-3 overflow-y-auto">
+            <aside className="w-[216px] shrink-0 border-r border-border-token bg-transparent p-3 flex flex-col gap-3 overflow-y-auto">
               <div className="relative">
                 <Icon
                   name="magnifying-glass"

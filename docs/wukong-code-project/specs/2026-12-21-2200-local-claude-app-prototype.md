@@ -193,3 +193,10 @@ From a user screenshot of the local app ("本机claude不是按钮，是复选�
 - Toggling an item keeps the menu open, as before.
 - The checked box uses ink (`--cds-text-primary` fill with a `--cds-surface-0` tick), matching the prototype's other checkboxes; no new clay position is introduced. The local app's blue system accent is not copied.
 - Other menu booleans (Composer `Worktree`) keep `.cds-menu-switch` until checked against the local app.
+
+### Correction 2026-12-22 — Settings columns share one surface
+
+From a user screenshot and decision ("设置页左侧底色与右侧一致看看", issue #9).
+
+- The Settings dialog keeps the local app's two-column information structure, but the left navigation no longer uses a contrasting sidebar surface. Both columns transparently inherit the dialog's `--cds-surface-popover`, in light and dark mode.
+- This is a visual decision for the classic-ui re-design, not a measurement from the local app.

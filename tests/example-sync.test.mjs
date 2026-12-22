@@ -41,3 +41,11 @@ test("prototype Group and sort › Show uses checkbox items, not switches (issue
   const menu = read("examples/claude-app/src/components/NestedMenu.tsx");
   assert.match(menu, /className="cds-menu-checkbox"/);
 });
+
+test("prototype settings navigation shares the dialog surface (issue #9)", () => {
+  const source = read("examples/claude-app/src/components/SettingsModal.tsx");
+  const aside = source.match(/<aside className="[^"]+">/)?.[0] ?? "";
+  assert.ok(aside, "Settings navigation aside not found");
+  assert.match(aside, /bg-transparent/);
+  assert.doesNotMatch(aside, /bg-surface-0/);
+});
