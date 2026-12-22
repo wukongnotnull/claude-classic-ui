@@ -31,6 +31,7 @@ interface SidebarProps {
   onSwitchMode: (mode: AppMode) => void;
   onNavigate: (route: NavRoute) => void;
   onOpenCodeSession: (sessionId: string, openSplitView?: boolean) => void;
+  splitSessionIds?: string[];
   onOpenSearch: (initialTab?: "all" | "sessions" | "code") => void;
   onOpenSettings: (tab?: "appearance" | "code" | "desktop-app" | "account") => void;
   onCreateProject: () => void;
@@ -129,6 +130,7 @@ export function Sidebar({
   onSwitchMode,
   onNavigate,
   onOpenCodeSession,
+  splitSessionIds = [],
   onOpenSearch,
   onOpenSettings,
   onCreateProject,
@@ -402,7 +404,11 @@ export function Sidebar({
   };
 
   const renderCodeSession = ({ session: s, depth }: { session: ChatSession; depth: number }) => {
-    const isActive = route.mode === "code" && route.view === "session" && route.sessionId === s.id;
+    // In split view every session open in a pane keeps the active row treatment,
+    // matching the local app; otherwise only the single current session is active.
+    const splitActive = splitSessionIds.length > 1 && splitSessionIds.includes(s.id);
+    const isActive =
+      splitActive || (route.mode === "code" && route.view === "session" && route.sessionId === s.id);
     const isMenuOpen = menuState?.kind === "session" && menuState.id === s.id;
     const isRenaming = renamingId === s.id;
     const nested = depth > 0;

@@ -1049,6 +1049,27 @@ check("Split view: column splitter resizes panes", async (page) => {
   expect((await page.getByRole("separator", { name: "Resize pane columns" }).count()) === 1, "splitter should return after restoring columns");
 });
 
+check("Split view: sidebar marks every split-open session active", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const row = (title) => page.locator("aside .cds-session-row", { hasText: title }).first();
+  const isActive = async (title) => (await row(title).getAttribute("data-active")) === "true";
+
+  expect(await isActive("Quick workspace check"), "first split session should stay active in the sidebar");
+  expect(await isActive("Token build pipeline cleanup"), "second split session should be active in the sidebar");
+  expect(!(await isActive("Window focus & traffic light spacer")), "sessions outside split view should not be active");
+
+  // Focus moves between panes, but both rows keep the active treatment.
+  await page.locator("[data-split-session-pane]").nth(0).getByRole("heading", { name: "Quick workspace check" }).click();
+  expect(await isActive("Quick workspace check"), "focused pane session should be active");
+  expect(await isActive("Token build pipeline cleanup"), "unfocused pane session should keep the active row");
+
+  // Collapsing back to one session returns to single active row semantics.
+  await page.locator("[data-split-session-pane]").nth(1).getByRole("button", { name: "Close split view" }).click();
+  await page.getByRole("main").getByRole("heading", { name: "Quick workspace check" }).waitFor();
+  expect(await isActive("Quick workspace check"), "remaining session should be active");
+  expect(!(await isActive("Token build pipeline cleanup")), "closed session should lose the active row");
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");

@@ -1100,6 +1100,7 @@ export default function App() {
         mode={mode}
         route={route}
         sessions={sessions}
+        splitSessionIds={splitViewActive ? splitPaneIds : undefined}
         projects={visibleProjects}
         codeFolders={codeFolders}
         collapsed={sidebarCollapsed}
