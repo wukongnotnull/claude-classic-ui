@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (36 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (37 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -153,3 +153,19 @@ Reported by the user with a screenshot of the local app.
 - Each section (`Environment`, `Outputs`, `Changes`) has its caret next to the title and a drag handle on the right, shown on hover or focus. Dragging the handle reorders the sections; the handle also moves its section with ArrowUp / ArrowDown. The order is kept when the panel switches between column and popover.
 
 Inferred: the exact switch width, and that pressing outside the popover dismisses it (menus and dialogs opened from it do not).
+
+### Addendum 2026-12-22 — Activity panel checked against the local app
+
+Requested by the user ("你对照本机claude 检查一下"). The local panel was opened in both forms and restored afterwards.
+
+Confirmed:
+- Pressing outside the floating panel dismisses it.
+- Hiding the side panel hides the docks as well, and showing it brings them back with their tabs.
+
+Corrected:
+- The column is 320px wide (was 290px), its section titles are small and regular weight, and sections are separated by spacing; hairlines appear only in the floating form.
+- The floating panel keeps a 6px margin and is as wide as the chat allows up to 396px; it stops above the composer and scrolls inside.
+- `Environment`: an unsaved environment shows `Local` + `Save`; a saved one shows its name with an `Edit environment` gear that opens the dialog (Name, Folders with `Add`, a folder row with `AGENTS.md` and `Worktree`, `Memory`, `Environment variables`, `Cancel` / `Save`).
+- `Changes`: a session with a pull request lists it (state icon, title, number, `Archive session`, and a menu: Open on GitHub, Copy link | Auto-archive on merge or close | Dismiss). Sessions without one keep the diff summary.
+
+Still unverified: the width at which the panel switches form. It floated at chat widths of about 225px, 320px and 715px and stayed a column at about 950px and 1190px; the prototype switches at 760px.

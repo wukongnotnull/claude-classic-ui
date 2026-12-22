@@ -1282,6 +1282,7 @@ export default function App() {
               }}
               onNotice={showToast}
               onOpenSidePanel={openSidePanelTab}
+              onUpdateSession={(patch) => activeSession && updateSession(activeSession.id, patch)}
               floating={activityPanelFloating}
               onDismiss={() => setActivityPanelOpen(false)}
             />

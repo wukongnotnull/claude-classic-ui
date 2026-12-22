@@ -11,6 +11,7 @@ type SectionName = (typeof SECTIONS)[number];
 function ActivitySection({
   name,
   first,
+  divided,
   expanded,
   onToggle,
   onMove,
@@ -19,6 +20,8 @@ function ActivitySection({
 }: {
   name: SectionName;
   first: boolean;
+  /** The floating panel separates sections with hairlines; the column uses spacing only. */
+  divided: boolean;
   expanded: boolean;
   onToggle: () => void;
   onMove: (delta: number) => void;
@@ -29,7 +32,7 @@ function ActivitySection({
     <section
       aria-label={name}
       data-activity-section={name}
-      className={`group/section flex flex-col gap-2 ${first ? "" : "pt-3 border-t border-border-token"}`}
+      className={`group/section flex flex-col gap-2 ${first ? "" : divided ? "pt-3 border-t border-border-token" : "pt-2"}`}
     >
       <div className="flex items-center justify-between gap-2">
         <button
@@ -39,7 +42,7 @@ function ActivitySection({
           aria-label={name}
           onClick={onToggle}
         >
-          <span className="text-[13px] font-semibold text-ink-primary">{name}</span>
+          <span className="text-[12.5px] text-ink-secondary">{name}</span>
           <Icon name={expanded ? "caret-down" : "caret-right"} size={11} className="text-ink-muted" />
         </button>
         <button
@@ -76,6 +79,7 @@ interface ActivityPanelProps {
   onNotice: (message: string) => void;
   onOpenSidePanel: (kind: SidePanelKind) => void;
   /** Shown as a popover under its toggle when the chat is too narrow for a column. */
+  onUpdateSession: (patch: Partial<ChatSession>) => void;
   floating?: boolean;
   onDismiss?: () => void;
 }
@@ -89,6 +93,7 @@ export function ActivityPanel({
   onOpenMemorySettings,
   onNotice,
   onOpenSidePanel,
+  onUpdateSession,
   floating = false,
   onDismiss,
 }: ActivityPanelProps) {
@@ -97,10 +102,15 @@ export function ActivityPanel({
   const [order, setOrder] = useState<SectionName[]>(["Environment", "Outputs", "Changes"]);
   const [collapsed, setCollapsed] = useState<SectionName[]>([]);
   const [showAllOutputs, setShowAllOutputs] = useState(false);
-  const [dialog, setDialog] = useState<"instructions" | "memory" | null>(null);
+  const [dialog, setDialog] = useState<"instructions" | "memory" | "environment" | null>(null);
+  const [envNames, setEnvNames] = useState<Record<string, string>>({});
+  const [envDraft, setEnvDraft] = useState("");
+  const [envWorktree, setEnvWorktree] = useState(false);
+  const [autoArchive, setAutoArchive] = useState(false);
   const [scope, setScope] = useState<"Everyone on this project" | "Only me">("Everyone on this project");
   const [instructions, setInstructions] = useState("");
   const folderName = folder?.name ?? "workspace";
+  const envName = envNames[folder?.id ?? ""] ?? folderName;
   const folderPath = folder?.path ?? "~/Workspace";
   const branch = session?.branch ?? folder?.branch ?? "main";
   const notInPrototype = (what: string) => () => onNotice(`${what} is not part of this prototype`);
@@ -181,17 +191,32 @@ export function ActivityPanel({
     Environment: (
             <div className="flex flex-col gap-2.5 pt-1 text-[13px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-ink-primary">
-                  <Icon name="laptop" size={15} className="text-ink-secondary" />
-                  <span>{session?.environment ?? "Local"}</span>
+                <span className="inline-flex items-center gap-2 min-w-0 text-ink-primary">
+                  <Icon name={savedEnvironment ? "cube" : "laptop"} size={15} className="text-ink-secondary shrink-0" />
+                  <span className="truncate">{savedEnvironment ? envName : (session?.environment ?? "Local")}</span>
                 </span>
-                <button
-                  type="button"
-                  className="cds-btn cds-btn--ghost cds-btn--xs text-ink-secondary underline"
-                  onClick={onSaveEnvironment}
-                >
-                  {savedEnvironment ? "Saved" : "Save"}
-                </button>
+                {savedEnvironment ? (
+                  <button
+                    type="button"
+                    className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
+                    aria-label="Edit environment"
+                    title="Edit environment"
+                    onClick={() => {
+                      setEnvDraft(envName);
+                      setDialog("environment");
+                    }}
+                  >
+                    <Icon name="gear" size={14} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="cds-btn cds-btn--ghost cds-btn--xs text-ink-secondary underline"
+                    onClick={onSaveEnvironment}
+                  >
+                    Save
+                  </button>
+                )}
               </div>
 
               <MenuTrigger
@@ -300,7 +325,64 @@ export function ActivityPanel({
             </div>
           
     ),
-    Changes: (
+    Changes: session?.prBadge ? (
+      <ul
+        aria-label="Repository and pull request controls"
+        className="list-none m-0 p-0 pt-1 flex flex-col gap-2 text-[13px]"
+      >
+        <li className="group/pr flex items-start gap-2">
+          <Icon
+            name={session.prBadge.merged ? "git-merge" : "git-pull-request"}
+            size={15}
+            className="text-ink-secondary shrink-0 mt-0.5"
+          />
+          <span className="flex flex-col min-w-0 flex-1">
+            <span className="truncate text-ink-primary">{session.title}</span>
+            <span className="text-[12px] text-ink-muted">
+              {session.prBadge.label.match(/#\d+/)?.[0] ?? "#128"}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon opacity-0 group-hover/pr:opacity-100 focus-visible:opacity-100"
+            aria-label="Archive session"
+            title="Archive session"
+            onClick={() => onUpdateSession({ archived: true })}
+          >
+            <Icon name="archive" size={13} />
+          </button>
+          <MenuTrigger
+            label={`More options for ${session.title}`}
+            placement="bottom-end"
+            items={[
+              { id: "github", label: "Open on GitHub", onSelect: notInPrototype("Opening GitHub") },
+              { id: "copy", label: "Copy link", onSelect: copy(`https://github.com/example/${folderName}/pull/128`, "Link copied") },
+              SEP,
+              {
+                id: "auto",
+                label: "Auto-archive on merge or close",
+                checked: autoArchive,
+                onSelect: () => setAutoArchive((v) => !v),
+              },
+              SEP,
+              { id: "dismiss", label: "Dismiss", onSelect: () => onUpdateSession({ prBadge: undefined }) },
+            ]}
+            renderTrigger={({ toggle, triggerRef, ariaProps }) => (
+              <button
+                ref={triggerRef}
+                type="button"
+                className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
+                aria-label={`More options for ${session.title}`}
+                onClick={toggle}
+                {...ariaProps}
+              >
+                <Icon name="dots-three" size={14} />
+              </button>
+            )}
+          />
+        </li>
+      </ul>
+    ) : (
             <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
@@ -330,12 +412,12 @@ export function ActivityPanel({
       data-floating={floating ? "true" : undefined}
       className={
         floating
-          ? "absolute z-40 right-2.5 w-[396px] max-w-[calc(100%-20px)] rounded-xl border border-border-token bg-surface-popover shadow-popover flex flex-col overflow-y-auto"
-          : "w-[290px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col overflow-y-auto"
+          ? "absolute z-40 right-1.5 w-[396px] max-w-[calc(100%-12px)] rounded-xl border border-border-token bg-surface-popover shadow-popover flex flex-col overflow-y-auto"
+          : "w-[320px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col overflow-y-auto"
       }
       style={
         floating
-          ? { top: "calc(var(--cds-titlebar-height) + 6px)", maxHeight: "calc(100% - var(--cds-titlebar-height) - 80px)" }
+          ? { top: "calc(var(--cds-titlebar-height) + 6px)", maxHeight: "calc(100% - var(--cds-titlebar-height) - 116px)" }
           : undefined
       }
     >
@@ -344,6 +426,7 @@ export function ActivityPanel({
           <ActivitySection
             key={name}
             name={name}
+            divided={floating}
             first={index === 0}
             expanded={!collapsed.includes(name)}
             onToggle={() =>
@@ -428,6 +511,92 @@ export function ActivityPanel({
             onClick={() => {
               setDialog(null);
               onNotice("Instructions saved");
+            }}
+          >
+            Save
+          </button>
+        </div>
+      </Dialog>
+
+      <Dialog open={dialog === "environment"} onClose={() => setDialog(null)} ariaLabel="Edit environment" maxWidth={520}>
+        <div className="cds-dialog-header">
+          <h3 className="cds-dialog-title">Edit environment</h3>
+          <button
+            type="button"
+            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+            aria-label="Close"
+            onClick={() => setDialog(null)}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <div className="cds-dialog-body flex flex-col gap-3.5 text-[13.5px] text-ink-primary">
+          <label className="flex flex-col gap-2">
+            <span>Name</span>
+            <span className="relative">
+              <Icon name="laptop" size={15} className="text-ink-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                className="cds-input"
+                style={{ paddingLeft: 36, height: 36 }}
+                value={envDraft}
+                onChange={(e) => setEnvDraft(e.target.value)}
+              />
+            </span>
+          </label>
+          <div className="flex items-center justify-between">
+            <span>Folders</span>
+            <button type="button" className="cds-btn cds-btn--ghost cds-btn--xs" onClick={notInPrototype("Adding folders")}>
+              <Icon name="plus" size={13} />
+              <span>Add</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-border-token px-3.5 py-2.5">
+            <Icon name="folder" size={15} className="text-ink-secondary shrink-0" />
+            <span className="flex flex-col min-w-0 flex-1">
+              <span className="truncate">{folderName}</span>
+              <span className="text-[12px] text-ink-secondary">AGENTS.md ›</span>
+            </span>
+            <label className="flex items-center gap-2 text-[12.5px] text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={envWorktree}
+                style={{ accentColor: "var(--cds-text-primary)" }}
+                onChange={(e) => setEnvWorktree(e.target.checked)}
+              />
+              Worktree
+            </label>
+          </div>
+          {[
+            { title: "Memory", hint: "Saved by Claude", onClick: () => setDialog("memory") },
+            { title: "Environment variables", hint: "None for this environment", onClick: notInPrototype("Environment variables") },
+          ].map((row) => (
+            <button
+              key={row.title}
+              type="button"
+              className="flex items-center justify-between gap-3 rounded-xl border border-border-token bg-transparent px-3.5 py-2.5 cursor-pointer text-left font-inherit text-ink-primary"
+              onClick={row.onClick}
+            >
+              <span className="flex flex-col">
+                <span>{row.title}</span>
+                <span className="text-[12px] text-ink-secondary">{row.hint}</span>
+              </span>
+              <Icon name="caret-right" size={12} className="text-ink-muted" />
+            </button>
+          ))}
+        </div>
+        <div className="cds-dialog-footer">
+          <button type="button" className="cds-btn cds-btn--secondary" onClick={() => setDialog(null)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="cds-btn cds-btn--strong"
+            disabled={!envDraft.trim()}
+            onClick={() => {
+              setEnvNames((prev) => ({ ...prev, [folder?.id ?? ""]: envDraft.trim() }));
+              setDialog(null);
+              onNotice("Environment saved");
             }}
           >
             Save

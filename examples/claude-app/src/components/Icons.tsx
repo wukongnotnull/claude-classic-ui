@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import spriteSvg from "../assets/sprite.svg?raw";
 
 export type IconName =
+  | "archive"
   | "arrow-clockwise"
   | "arrow-square-out"
   | "arrow-up"
@@ -36,6 +37,8 @@ export type IconName =
   | "gauge"
   | "gear"
   | "git-branch"
+  | "git-merge"
+  | "git-pull-request"
   | "globe"
   | "image"
   | "info"

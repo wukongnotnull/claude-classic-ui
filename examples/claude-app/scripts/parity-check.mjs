@@ -679,6 +679,29 @@ check("Activity panel: floats when the chat is narrow, sections reorder", async 
   expect((await panel.count()) === 0, "clicking outside should dismiss the floating panel");
 });
 
+check("Activity panel: environment editor and pull requests", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const panel = page.getByRole("complementary", { name: "Activity panel" });
+  expect(Math.round((await box(panel)).width) === 320, `inline panel width ${(await box(panel)).width}`);
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await panel.getByRole("button", { name: "Edit environment" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit environment" });
+  await dialog.getByLabel("Name").waitFor();
+  for (const text of ["Folders", "Worktree", "Memory", "Saved by Claude", "Environment variables", "None for this environment"])
+    await dialog.getByText(text, { exact: true }).first().waitFor();
+  await dialog.getByRole("button", { name: "Add", exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  await page.locator("aside .cds-session-row", { hasText: "Command palette keyboard" }).click();
+  const prs = panel.getByRole("list", { name: "Repository and pull request controls" });
+  await prs.getByText("#142").waitFor();
+  await prs.getByRole("button", { name: "Archive session" }).waitFor();
+  await prs.getByRole("button", { name: /^More options for Command palette/ }).click();
+  expectList(await rootItems(page), ["Open on GitHub", "Copy link", "Auto-archive on merge or close", "Dismiss"], "pull request menu");
+  await rootItem(page, "Dismiss").click();
+  expect((await prs.count()) === 0, "Dismiss should remove the pull request row");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {
