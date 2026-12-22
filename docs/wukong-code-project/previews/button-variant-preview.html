@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型墨色按钮变体预览</title>
+<link rel="stylesheet" href="../../../assets/tokens/claude-classic.css">
+<link rel="stylesheet" href="../../../assets/tokens/claude-classic-components.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--cds-surface-0);
+    color: var(--cds-text-primary);
+    font-family: var(--cds-font-sans);
+  }
+  .preview-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 28px;
+  }
+  .preview-header {
+    margin-bottom: 20px;
+  }
+  .preview-header h1 {
+    margin: 0 0 8px;
+    font-family: var(--cds-font-serif);
+    font-size: 28px;
+    font-weight: 500;
+  }
+  .preview-header p {
+    max-width: 860px;
+    margin: 0;
+    color: var(--cds-text-secondary);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .preview-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 22px;
+  }
+  .preview-chip {
+    border-radius: var(--cds-radius-pill);
+    background: var(--cds-fill-secondary);
+    color: var(--cds-text-secondary);
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .preview-modes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(680px, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .preview-mode {
+    border-radius: var(--radius-xl);
+    background: var(--cds-surface-1);
+    color: var(--cds-text-primary);
+    box-shadow: var(--cds-shadow-popover);
+    padding: 18px;
+  }
+  .preview-mode > h2 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .preview-category {
+    margin-top: 20px;
+  }
+  .preview-category h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .preview-category > p {
+    margin: 0 0 10px;
+    color: var(--cds-text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .preview-table {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--cds-surface-2);
+    box-shadow: inset 0 0 0 1px var(--cds-border);
+  }
+  .preview-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.2fr) minmax(86px, .7fr) repeat(3, minmax(118px, 1fr));
+    gap: 10px;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .preview-row + .preview-row {
+    box-shadow: inset 0 1px 0 var(--cds-border);
+  }
+  .preview-head {
+    color: var(--cds-text-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .preview-location {
+    color: var(--cds-text-secondary);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .preview-label {
+    color: var(--cds-text-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .preview-row [role="cell"]:nth-child(n+3) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .preview-class {
+    color: var(--cds-text-muted);
+    font-family: var(--cds-font-mono);
+    font-size: 10px;
+  }
+  .preview-note {
+    margin: 18px 0 0;
+    color: var(--cds-text-secondary);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  @media (max-width: 760px) {
+    .preview-page { padding: 16px; }
+    .preview-modes { grid-template-columns: 1fr; }
+    .preview-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .preview-head { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="preview-page">
+  <header class="preview-header">
+    <h1>原型墨色按钮变体预览</h1>
+    <p>本页只用于视觉决策，不改动生产实现。范围是 <code>examples/claude-app</code> 中 15 处 <code>.cds-btn--strong</code>。三列按钮使用同一份 Skill 组件样式：当前墨色 <code>.cds-btn--strong</code>、陶土色 <code>.cds-btn--primary</code>、灰底 <code>.cds-btn--secondary</code>。</p>
+    <div class="preview-summary" aria-label="分类统计">
+      <span class="preview-chip">主 CTA · 6</span>
+      <span class="preview-chip">普通确认 · 7</span>
+      <span class="preview-chip">状态按钮 · 1</span>
+      <span class="preview-chip">错误恢复 · 1</span>
+      <span class="preview-chip">合计 · 15</span>
+    </div>
+  </header>
+
+  <div class="preview-modes">
+    <section class="preview-mode" data-mode="light" aria-label="浅色模式预览">
+      <h2>浅色模式</h2>
+      <section class="preview-category" aria-labelledby="light-主 CTA">
+  <h3 id="light-主 CTA">主 CTA</h3>
+  <p>页面级入口：创建或添加一个新对象。对话框/表单里的最终提交不放在这一类。</p>
+  <div class="preview-table" role="table" aria-label="主 CTA按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Recents / Sessions 页面</div>
+      <div role="cell" class="preview-label">New session</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New session</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New session</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New session</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Projects 列表页</div>
+      <div role="cell" class="preview-label">New project</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New project</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New project</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New project</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Project 详情页</div>
+      <div role="cell" class="preview-label">New chat</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New chat</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New chat</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New chat</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Artifacts 页面</div>
+      <div role="cell" class="preview-label">New artifact</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New artifact</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New artifact</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New artifact</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Scheduled 页面</div>
+      <div role="cell" class="preview-label">New task</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New task</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New task</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New task</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Plugins 页面</div>
+      <div role="cell" class="preview-label">Add</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Add</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Add</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Add</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+<section class="preview-category" aria-labelledby="light-普通确认">
+  <h3 id="light-普通确认">普通确认</h3>
+  <p>对话框、表单或编辑态里的保存、完成与提交。</p>
+  <div class="preview-table" role="table" aria-label="普通确认按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">聊天消息编辑态</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Code 侧栏 Edit sidebar 对话框</div>
+      <div role="cell" class="preview-label">Done</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Done</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Done</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Done</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Project instructions 对话框</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Create project 对话框</div>
+      <div role="cell" class="preview-label">Create project</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Create project</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Create project</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Create project</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Scheduled task 手动表单</div>
+      <div role="cell" class="preview-label">Create</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Create</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Create</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Create</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Activity panel · Instructions 对话框</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Activity panel · Edit environment 对话框</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+<section class="preview-category" aria-labelledby="light-状态按钮">
+  <h3 id="light-状态按钮">状态按钮</h3>
+  <p>表示并可切换当前状态；Scheduled 的 Paused 态目前已经是灰底 secondary。</p>
+  <div class="preview-table" role="table" aria-label="状态按钮按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Scheduled 任务行 · 启用状态</div>
+      <div role="cell" class="preview-label">Active</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Active</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Active</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Active</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+<section class="preview-category" aria-labelledby="light-错误恢复">
+  <h3 id="light-错误恢复">错误恢复</h3>
+  <p>应用运行时报错后的恢复动作。</p>
+  <div class="preview-table" role="table" aria-label="错误恢复按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">全局错误边界</div>
+      <div role="cell" class="preview-label">Recover</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Recover</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Recover</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Recover</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+    </section>
+    <section class="preview-mode" data-mode="dark" aria-label="深色模式预览">
+      <h2>深色模式</h2>
+      <section class="preview-category" aria-labelledby="dark-主 CTA">
+  <h3 id="dark-主 CTA">主 CTA</h3>
+  <p>页面级入口：创建或添加一个新对象。对话框/表单里的最终提交不放在这一类。</p>
+  <div class="preview-table" role="table" aria-label="主 CTA按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Recents / Sessions 页面</div>
+      <div role="cell" class="preview-label">New session</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New session</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New session</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New session</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Projects 列表页</div>
+      <div role="cell" class="preview-label">New project</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New project</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New project</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New project</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Project 详情页</div>
+      <div role="cell" class="preview-label">New chat</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New chat</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New chat</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New chat</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Artifacts 页面</div>
+      <div role="cell" class="preview-label">New artifact</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New artifact</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New artifact</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New artifact</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Scheduled 页面</div>
+      <div role="cell" class="preview-label">New task</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">New task</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">New task</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">New task</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Plugins 页面</div>
+      <div role="cell" class="preview-label">Add</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Add</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Add</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Add</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+<section class="preview-category" aria-labelledby="dark-普通确认">
+  <h3 id="dark-普通确认">普通确认</h3>
+  <p>对话框、表单或编辑态里的保存、完成与提交。</p>
+  <div class="preview-table" role="table" aria-label="普通确认按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">聊天消息编辑态</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Code 侧栏 Edit sidebar 对话框</div>
+      <div role="cell" class="preview-label">Done</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Done</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Done</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Done</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Project instructions 对话框</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Create project 对话框</div>
+      <div role="cell" class="preview-label">Create project</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Create project</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Create project</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Create project</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Scheduled task 手动表单</div>
+      <div role="cell" class="preview-label">Create</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Create</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Create</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Create</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Activity panel · Instructions 对话框</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Activity panel · Edit environment 对话框</div>
+      <div role="cell" class="preview-label">Save</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Save</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Save</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Save</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+<section class="preview-category" aria-labelledby="dark-状态按钮">
+  <h3 id="dark-状态按钮">状态按钮</h3>
+  <p>表示并可切换当前状态；Scheduled 的 Paused 态目前已经是灰底 secondary。</p>
+  <div class="preview-table" role="table" aria-label="状态按钮按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">Scheduled 任务行 · 启用状态</div>
+      <div role="cell" class="preview-label">Active</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Active</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Active</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Active</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+<section class="preview-category" aria-labelledby="dark-错误恢复">
+  <h3 id="dark-错误恢复">错误恢复</h3>
+  <p>应用运行时报错后的恢复动作。</p>
+  <div class="preview-table" role="table" aria-label="错误恢复按钮颜色变体">
+    <div class="preview-row preview-head" role="row">
+      <div role="columnheader">原型位置</div>
+      <div role="columnheader">按钮</div>
+      <div role="columnheader">墨色（当前）</div>
+      <div role="columnheader">陶土色</div>
+      <div role="columnheader">灰底 secondary</div>
+    </div>
+    <div class="preview-row" role="row">
+      <div role="cell" class="preview-location">全局错误边界</div>
+      <div role="cell" class="preview-label">Recover</div>
+      <div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--strong">Recover</button><span class="preview-class">.cds-btn--strong</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--primary">Recover</button><span class="preview-class">.cds-btn--primary</span></div><div role="cell"><button type="button" class="cds-btn cds-btn--sm cds-btn--secondary">Recover</button><span class="preview-class">.cds-btn--secondary</span></div>
+    </div>
+  </div>
+</section>
+    </section>
+  </div>
+
+  <p class="preview-note">分类口径：「主 CTA」只指页面级创建/添加入口；「普通确认」包括对话框、表单与编辑态里的最终提交。陶土色列使用现有的 <code>.cds-btn--primary</code>，不是原型里未定义的 <code>.cds-btn--brand</code>。</p>
+</main>
+</body>
+</html>
