@@ -627,6 +627,56 @@
           <div class="cds-popover-menu" data-floating="true" data-demo="tab-context-menu" role="menu" aria-label="Tab actions" hidden></div>
         </div>
       </section>
+      <section class="gallery-section" data-component="floating-panel">
+        <h3 class="gallery-title">Floating side panel &amp; reorderable sections（浮层面板与可排序分区）</h3>
+        <p class="gallery-note"><code>.cds-side-panel</code> 默认是内容区旁的一栏，容器变窄时挂 <code>data-floating="true"</code> 转为浮层，点击外部或按 <code>Esc</code> 关闭（面板内打开的菜单不算外部）。<code>.cds-panel-section</code> 可折叠，右侧 <code>.cds-panel-section-handle</code> 支持指针拖动与上下方向键换位并播报新位置。</p>
+        <div class="gallery-stage">
+          <div class="cds-dock-layout gallery-dock-frame" data-demo="side-panel-host" style="position:relative;">
+            <div class="cds-dock-bar">
+              <span style="font-size:13px; font-weight:500;">Session workspace</span>
+              <button type="button" class="cds-btn cds-btn--sm cds-btn--ghost cds-btn--icon" data-demo="side-panel-toggle" aria-label="Activity panel" aria-expanded="true"><svg class="cds-icon" width="16" height="16" aria-hidden="true"><use href="#ph-list-bullets" /></svg></button>
+            </div>
+            <div class="cds-dock-row">
+              <div class="cds-dock-main" data-demo="side-panel-outside" style="padding:12px 14px; font-size:12.5px; color:var(--cds-text-secondary);">会话主区（浮层形态下点此区域可收起面板）</div>
+              <aside class="cds-side-panel" aria-label="Activity panel">
+                <div data-demo="panel-sections" style="padding:14px; display:flex; flex-direction:column; gap:10px;">
+                  <section class="cds-panel-section" data-section="Environment" aria-label="Environment">
+                    <div class="cds-panel-section-head">
+                      <button type="button" class="cds-panel-section-toggle" aria-expanded="true"><span>Environment</span><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-caret-down" /></svg></button>
+                      <button type="button" class="cds-panel-section-handle" aria-label="Reorder Environment"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-dots-six-vertical" /></svg></button>
+                    </div>
+                    <div data-section-body style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px;">
+                      <span>claude-classic-ui</span>
+                      <button type="button" class="cds-btn cds-btn--xs cds-btn--secondary" data-demo="panel-menu-trigger" aria-haspopup="menu" aria-expanded="false">Folder</button>
+                    </div>
+                  </section>
+                  <section class="cds-panel-section" data-section="Outputs" aria-label="Outputs">
+                    <div class="cds-panel-section-head">
+                      <button type="button" class="cds-panel-section-toggle" aria-expanded="true"><span>Outputs</span><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-caret-down" /></svg></button>
+                      <button type="button" class="cds-panel-section-handle" aria-label="Reorder Outputs"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-dots-six-vertical" /></svg></button>
+                    </div>
+                    <div data-section-body style="font-size:12.5px; color:var(--cds-text-secondary);">claude-classic-components.css</div>
+                  </section>
+                  <section class="cds-panel-section" data-section="Changes" aria-label="Changes">
+                    <div class="cds-panel-section-head">
+                      <button type="button" class="cds-panel-section-toggle" aria-expanded="true"><span>Changes</span><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-caret-down" /></svg></button>
+                      <button type="button" class="cds-panel-section-handle" aria-label="Reorder Changes"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-dots-six-vertical" /></svg></button>
+                    </div>
+                    <div data-section-body style="font-size:12.5px; font-variant-numeric:tabular-nums;"><span style="color:var(--cds-success);">+142</span> <span style="color:var(--cds-danger);">-18</span></div>
+                  </section>
+                </div>
+              </aside>
+            </div>
+            <div class="cds-sr-only" data-demo="panel-live" aria-live="polite"></div>
+          </div>
+          <div class="cds-popover-menu" data-floating="true" data-demo="panel-external-menu" role="menu" aria-label="Folder actions" hidden>
+            <div class="cds-menu-scroll">
+              <div class="cds-menu-row"><button type="button" class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">Copy path</span></button></div>
+              <div class="cds-menu-row"><button type="button" class="cds-popover-item" role="menuitem" tabindex="-1"><span class="cds-popover-item-label">Open in terminal</span></button></div>
+            </div>
+          </div>
+        </div>
+      </section>
   </template>
 
   <div class="gallery-grid">
@@ -1101,12 +1151,138 @@
       render();
     }
 
+    function setupSidePanel(host) {
+      const stage = host.closest('.gallery-stage');
+      const toggle = host.querySelector('[data-demo="side-panel-toggle"]');
+      const panel = host.querySelector('.cds-side-panel');
+      const sectionsWrap = panel.querySelector('[data-demo="panel-sections"]');
+      const menuTrigger = panel.querySelector('[data-demo="panel-menu-trigger"]');
+      const extMenu = stage.querySelector('[data-demo="panel-external-menu"]');
+      const live = host.querySelector('[data-demo="panel-live"]');
+
+      const setOpen = (open, restoreFocus) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        if (!open) extMenu.hidden = true;
+        if (!open && restoreFocus) toggle.focus();
+      };
+      const syncFloating = () => {
+        const narrow = host.getBoundingClientRect().width < 480;
+        if (narrow) panel.setAttribute('data-floating', 'true');
+        else panel.removeAttribute('data-floating');
+      };
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(syncFloating).observe(host);
+      }
+      syncFloating();
+
+      toggle.addEventListener('click', () => setOpen(panel.hidden, true));
+
+      menuTrigger.addEventListener('click', () => {
+        const open = extMenu.hidden;
+        if (open) {
+          const r = menuTrigger.getBoundingClientRect();
+          extMenu.style.left = `${Math.min(r.left, window.innerWidth - 180)}px`;
+          extMenu.style.top = `${r.bottom + 4}px`;
+        }
+        extMenu.hidden = !open;
+        menuTrigger.setAttribute('aria-expanded', String(open));
+      });
+      extMenu.addEventListener('click', (e) => {
+        if (e.target.closest('[role="menuitem"]')) {
+          extMenu.hidden = true;
+          menuTrigger.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      const announceOrder = (secEl) => {
+        const all = [...sectionsWrap.querySelectorAll('.cds-panel-section')];
+        live.textContent = `${secEl.dataset.section} moved to position ${all.indexOf(secEl) + 1} of ${all.length}`;
+      };
+      const moveBy = (secEl, delta, handle) => {
+        const all = [...sectionsWrap.querySelectorAll('.cds-panel-section')];
+        const from = all.indexOf(secEl);
+        const to = Math.max(0, Math.min(all.length - 1, from + delta));
+        if (from === to) return;
+        const ref = delta < 0 ? all[to] : all[to].nextElementSibling;
+        sectionsWrap.insertBefore(secEl, ref);
+        handle.focus();
+        announceOrder(secEl);
+      };
+
+      for (const secEl of sectionsWrap.querySelectorAll('.cds-panel-section')) {
+        const headBtn = secEl.querySelector('.cds-panel-section-toggle');
+        const body = secEl.querySelector('[data-section-body]');
+        const handle = secEl.querySelector('.cds-panel-section-handle');
+        headBtn.addEventListener('click', () => {
+          const next = headBtn.getAttribute('aria-expanded') !== 'true';
+          headBtn.setAttribute('aria-expanded', String(next));
+          body.hidden = !next;
+          headBtn.querySelector('use').setAttribute('href', next ? '#ph-caret-down' : '#ph-caret-right');
+        });
+        handle.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            moveBy(secEl, e.key === 'ArrowUp' ? -1 : 1, handle);
+          }
+        });
+        handle.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          const onMove = (ev) => {
+            const others = [...sectionsWrap.querySelectorAll('.cds-panel-section')].filter((el) => el !== secEl);
+            const afterCount = others.filter((el) => {
+              const r = el.getBoundingClientRect();
+              return ev.clientY > r.top + r.height / 2;
+            }).length;
+            const ref = others[afterCount] || null;
+            if (secEl.nextElementSibling !== ref) {
+              sectionsWrap.insertBefore(secEl, ref);
+              announceOrder(secEl);
+            }
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (!extMenu.hidden && !extMenu.contains(e.target) && !menuTrigger.contains(e.target)) {
+          extMenu.hidden = true;
+          menuTrigger.setAttribute('aria-expanded', 'false');
+        }
+        if (panel.hidden || panel.getAttribute('data-floating') !== 'true') return;
+        if (panel.contains(e.target) || toggle.contains(e.target) || e.target.closest('[role="menu"], [role="dialog"], [role="alertdialog"]')) return;
+        setOpen(false, false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!extMenu.hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          extMenu.hidden = true;
+          menuTrigger.setAttribute('aria-expanded', 'false');
+          menuTrigger.focus();
+          return;
+        }
+        if (!panel.hidden && panel.getAttribute('data-floating') === 'true') {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false, true);
+        }
+      });
+    }
+
     const template = document.getElementById('galleryTemplate');
     for (const panel of document.querySelectorAll('[data-gallery-panel]')) {
       panel.appendChild(template.content.cloneNode(true));
       panel.querySelectorAll('[data-demo="menu-trigger"]').forEach(setupMenu);
       panel.querySelectorAll('[data-demo="nested-trigger"]').forEach(setupNestedMenu);
       panel.querySelectorAll('[data-demo="dock-layout"]').forEach(setupDockLayout);
+      panel.querySelectorAll('[data-demo="side-panel-host"]').forEach(setupSidePanel);
       panel.querySelectorAll('[data-demo="tooltip-trigger"]').forEach(setupTooltip);
       setupDialog(panel.querySelector('[data-demo="dialog-open"]'), panel.querySelector('[data-demo="dialog-backdrop"]'));
 

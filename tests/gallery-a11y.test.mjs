@@ -324,3 +324,70 @@ test("dockable tabs: resizer has 4px dead zone, shields iframes, supports arrow 
   await resizer.dblclick();
   assert.equal(Math.round((await side.boundingBox()).width), initialWidth, "double-click resets dock size");
 });
+
+// --- P2: floating side panel & reorderable sections -------------------------
+
+test("floating side panel: inline when wide, floats when narrow, keeps open for internal menus, closes on outside click and Escape", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const host = light(page, '[data-demo="side-panel-host"]');
+  const toggle = host.locator('[data-demo="side-panel-toggle"]');
+  const panel = host.locator(".cds-side-panel");
+  await host.scrollIntoViewIfNeeded();
+
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(await panel.getAttribute("data-floating"), null, "inline column while host is wide");
+
+  await host.evaluate((el) => { el.style.width = "360px"; });
+  await page.waitForTimeout(80);
+  assert.equal(await panel.getAttribute("data-floating"), "true", "ResizeObserver switches panel to floating when narrow");
+
+  await panel.locator('[data-demo="panel-menu-trigger"]').click();
+  const extMenu = light(page, '[data-demo="panel-external-menu"]');
+  assert.equal(await extMenu.isVisible(), true);
+  await extMenu.locator('[role="menuitem"]').first().click();
+  assert.equal(await panel.isVisible(), true, "clicking an external menu opened from the panel does not dismiss it");
+
+  await host.locator('[data-demo="side-panel-outside"]').click({ position: { x: 8, y: 8 } });
+  assert.equal(await panel.isHidden(), true, "clicking outside dismisses the floating panel");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+
+  await toggle.click();
+  assert.equal(await panel.isVisible(), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await panel.isHidden(), true, "Escape dismisses the floating panel");
+  assert.ok(await activeIs(page, '[data-gallery-panel="light"] [data-demo="side-panel-toggle"]'), "Escape restores focus to the toggle");
+});
+
+test("reorderable panel sections: collapse toggle, drag handle reorder, ArrowUp/ArrowDown reorder with polite live announcement", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  const host = light(page, '[data-demo="side-panel-host"]');
+  const panel = host.locator(".cds-side-panel");
+  await host.scrollIntoViewIfNeeded();
+
+  const order = () => panel.locator(".cds-panel-section").evaluateAll((els) => els.map((el) => el.dataset.section));
+  assert.deepEqual(await order(), ["Environment", "Outputs", "Changes"]);
+
+  const envToggle = panel.locator('.cds-panel-section[data-section="Environment"] .cds-panel-section-toggle');
+  await envToggle.click();
+  assert.equal(await envToggle.getAttribute("aria-expanded"), "false");
+  await envToggle.click();
+  assert.equal(await envToggle.getAttribute("aria-expanded"), "true");
+
+  await panel.locator('.cds-panel-section[data-section="Changes"]').hover();
+  const handle = panel.locator('button.cds-panel-section-handle[aria-label="Reorder Changes"]');
+  const from = await handle.boundingBox();
+  const outputs = await panel.locator('.cds-panel-section[data-section="Outputs"]').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, outputs.y + 4, { steps: 5 });
+  await page.mouse.up();
+  assert.deepEqual(await order(), ["Environment", "Changes", "Outputs"], "dragging handle moves Changes above Outputs");
+
+  await handle.focus();
+  await page.keyboard.press("ArrowUp");
+  assert.deepEqual(await order(), ["Changes", "Environment", "Outputs"], "ArrowUp moves Changes to first position");
+  assert.ok(await activeIs(page, '[data-gallery-panel="light"] button.cds-panel-section-handle[aria-label="Reorder Changes"]'));
+  assert.match(await host.locator('[data-demo="panel-live"]').textContent(), /Changes.*1.*3/i);
+});
