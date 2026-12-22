@@ -1102,6 +1102,32 @@ check("Split view: moving a panel tab to a dock keeps the transcript visible", a
   expect(mainBox.x < panelBox.x && panelBox.x < rightBox.x, "expected transcript, side panel dock, then Right dock left-to-right");
 });
 
+check("Split view: session header and dock tab strips share one title row", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const pane = page.locator("[data-split-session-pane]").nth(1);
+  await pane.getByRole("button", { name: "Side panel", exact: true }).click();
+  const panel = pane.getByRole("complementary", { name: "Side panel" });
+  await panel.waitFor();
+  await panel.getByRole("group", { name: "Open in side panel" }).getByRole("button", { name: /^Changes/ }).click();
+  await panel.getByRole("tab", { name: "Changes" }).waitFor();
+
+  // The session title cluster and the dock tab strip sit on the same horizontal row.
+  const title = pane.locator("[data-split-title-cluster]");
+  const tab = panel.getByRole("tab", { name: "Changes" });
+  const titleBox = await box(title);
+  const tabBox = await box(tab);
+  expect(Math.abs(titleBox.y - tabBox.y) <= 4, `title row and dock tab row should align: title y=${titleBox.y}, tab y=${tabBox.y}`);
+
+  // One shared title row: the session header row and the dock bar row start at the same y.
+  const header = pane.locator(".cds-session-split-header");
+  const headerBox = await box(header);
+  const barBox = await box(panel.locator(".cds-dock-bar"));
+  expect(Math.abs(headerBox.y - barBox.y) <= 1, `header row y=${headerBox.y} should share the dock bar row y=${barBox.y}`);
+
+  // The title cluster stays above its own transcript column, the tab strip above the dock.
+  expect(titleBox.x < tabBox.x, "title cluster should be left of the dock tab strip");
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");

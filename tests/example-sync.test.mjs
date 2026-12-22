@@ -86,6 +86,16 @@ test("prototype sidebar marks every split-open session active (issue #11)", () =
   assert.match(app, /splitSessionIds=/);
 });
 
+test("prototype split pane header shares the dock tab row (issue #11)", () => {
+  const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
+  // The session header renders inside the dock-main column so the title cluster,
+  // session tools, and dock tab strips share one title row like the local app.
+  assert.ok(
+    pane.indexOf("cds-dock-main") < pane.indexOf("cds-session-split-header"),
+    "session header should render inside the dock-main column"
+  );
+});
+
 test("prototype split columns are drag-resizable (issue #11)", () => {
   const app = read("examples/claude-app/src/App.tsx");
   assert.match(app, /Resize pane columns/);

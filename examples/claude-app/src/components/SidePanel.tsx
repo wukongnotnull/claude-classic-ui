@@ -565,10 +565,10 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                 const path = file.dir ? `${file.dir}/${file.name}` : file.name;
                 return (
                   <div key={file.name} className="border-b border-border-token">
-                    <div className="flex items-center gap-2 pl-2 pr-1.5 h-9 bg-surface-0">
+                    <div className="flex items-center gap-2 pl-2 pr-1.5 h-9 bg-surface-0 overflow-hidden">
                       <button
                         type="button"
-                        className="flex items-center gap-2 flex-1 min-w-0 bg-transparent border-0 p-0 cursor-pointer text-left font-inherit"
+                        className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden bg-transparent border-0 p-0 cursor-pointer text-left font-inherit"
                         aria-expanded={isOpen}
                         aria-label={`${file.name} ${file.dir}${file.isNew ? " New file" : ""} ${file.added} added, ${file.removed} removed`}
                         onClick={() =>
