@@ -285,16 +285,18 @@ export function CodeSplitSessionPane({
               <Icon name="rectangle" size={15} />
             </button>
           )}
-          <button
-            type="button"
-            className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Side panel"
-            aria-pressed={sideOpen}
-            title="Side panel"
-            onClick={() => setSideOpen((v) => !v)}
-          >
-            <Icon name="sidebar-simple" size={15} className="-scale-x-100" />
-          </button>
+          {!sideOpen && (
+            <button
+              type="button"
+              className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
+              aria-label="Side panel"
+              aria-pressed={false}
+              title="Side panel"
+              onClick={() => setSideOpen(true)}
+            >
+              <Icon name="sidebar-simple" size={15} className="-scale-x-100" />
+            </button>
+          )}
         </div>
       </header>
       <div className="cds-session-split-body">

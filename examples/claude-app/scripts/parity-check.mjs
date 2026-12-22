@@ -1128,6 +1128,24 @@ check("Split view: session header and dock tab strips share one title row", asyn
   expect(titleBox.x < tabBox.x, "title cluster should be left of the dock tab strip");
 });
 
+check("Split view: exactly one side panel button per pane", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const pane = page.locator("[data-split-session-pane]").nth(1);
+  const sideButtons = () => pane.getByRole("button", { name: "Side panel", exact: true });
+
+  // Panel closed: the header offers the single opener.
+  expect((await sideButtons().count()) === 1, `closed pane should have exactly one Side panel button, got ${await sideButtons().count()}`);
+  expect((await pane.locator(".cds-session-split-header").getByRole("button", { name: "Side panel", exact: true }).count()) === 1, "the opener should live in the session header");
+
+  // Panel open: the header opener disappears; only the corner dock hide button remains.
+  await sideButtons().first().click();
+  const panel = pane.getByRole("complementary", { name: "Side panel" });
+  await panel.waitFor();
+  expect((await sideButtons().count()) === 1, `open pane should have exactly one Side panel button, got ${await sideButtons().count()}`);
+  expect((await pane.locator(".cds-session-split-header").getByRole("button", { name: "Side panel", exact: true }).count()) === 0, "session header should not repeat the button while the panel is open");
+  expect((await panel.getByRole("button", { name: "Side panel", exact: true }).count()) === 1, "the remaining button should be the corner dock hide button");
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");
