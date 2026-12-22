@@ -78,3 +78,13 @@ test("prototype split panes expose local session tool clusters (issue #11)", () 
   assert.match(app, /splitActivityOpen/);
   assert.match(app, /toggleSplitPaneExpand/);
 });
+
+test("prototype split panes each own a side panel dock (issue #11)", () => {
+  const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
+  assert.match(pane, /useSidePanels/);
+  assert.match(pane, /panels\.zone\("Side panel"\)/);
+  assert.match(pane, /panels\.zone\("Left"\)/);
+  assert.match(pane, /panels\.zone\("Bottom"\)/);
+  const app = read("examples/claude-app/src/App.tsx");
+  assert.match(app, /splitPanelApis/);
+});

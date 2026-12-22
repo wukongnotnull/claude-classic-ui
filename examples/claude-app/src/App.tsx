@@ -5,7 +5,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { CreateProjectDialog } from "./components/CreateProjectDialog";
 import { Dialog } from "./components/Dialog";
 import { Composer } from "./components/Composer";
-import { CodeSplitSessionPane } from "./components/CodeSplitSessionPane";
+import { CodeSplitSessionPane, type SplitSidePanelApi } from "./components/CodeSplitSessionPane";
 import { Icon, IconSprite, SparkIcon } from "./components/Icons";
 import { MessageItem } from "./components/MessageItem";
 import { MenuTrigger } from "./components/NestedMenu";
@@ -104,6 +104,13 @@ export default function App() {
   const [focusedSplitPaneIndex, setFocusedSplitPaneIndex] = useState(0);
   const [expandedSplitPaneIndex, setExpandedSplitPaneIndex] = useState<number | null>(null);
   const [splitActivityOpen, setSplitActivityOpen] = useState<Record<string, boolean>>({});
+  // In split view every pane owns its side panel; shortcuts target the focused pane
+  // through this registry instead of the window-level panel.
+  const splitPanelApis = useRef(new Map<string, SplitSidePanelApi>());
+  const registerSplitPanelApi = useCallback((sessionId: string, api: SplitSidePanelApi | null) => {
+    if (api) splitPanelApis.current.set(sessionId, api);
+    else if (splitPanelApis.current.get(sessionId) === api || api === null) splitPanelApis.current.delete(sessionId);
+  }, []);
   // The panels hook is created further down (it needs the active folder); shortcuts and
   // the Activity panel reach it through this ref.
   const chatColumnRef = useRef<HTMLDivElement | null>(null);
@@ -400,6 +407,14 @@ export default function App() {
         : ({ j: "Terminal", ";": "Side chat" } as const)[key as "j" | ";"];
       if (tab && inSession) {
         e.preventDefault();
+        if (splitPaneIds.length > 1) {
+          const idx = Math.max(0, Math.min(focusedSplitPaneIndex, splitPaneIds.length - 1));
+          const api = splitPanelApis.current.get(splitPaneIds[idx]);
+          if (api) {
+            api.open(tab);
+            return;
+          }
+        }
         openSidePanelTab(tab);
         return;
       }
@@ -417,7 +432,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, navigate, route.view, openSidePanelTab, splitPaneIds.length, exitSplitView]);
+  }, [mode, navigate, route.view, openSidePanelTab, splitPaneIds, focusedSplitPaneIndex, exitSplitView]);
 
   useEffect(() => {
     if (splitPaneIds.length === 0) return;
@@ -988,7 +1003,7 @@ export default function App() {
     route.mode === "code" && route.view === "session" && splitSessions.length > 1;
 
   const panels = useSidePanels({
-    visible: isSessionView && sidePanelOpen,
+    visible: isSessionView && sidePanelOpen && !splitViewActive,
     folderName: activeFolder?.name ?? "workspace",
     branch: activeSession?.branch ?? activeFolder?.branch ?? "main",
     onHide: () => setSidePanelOpen(false),
@@ -1196,10 +1211,7 @@ export default function App() {
                     onClose={() => closeSplitPane(index)}
                     onToggleExpand={() => toggleSplitPaneExpand(index)}
                     onToggleActivity={() => toggleSplitPaneActivity(paneSession.id)}
-                    onOpenSidePanel={(kind) => {
-                      if (kind) openSidePanelTab(kind);
-                      else setSidePanelOpen(true);
-                    }}
+                    registerSidePanelApi={registerSplitPanelApi}
                     onOpenMemorySettings={() => {
                       setSettingsTab("code");
                       setSettingsOpen(true);

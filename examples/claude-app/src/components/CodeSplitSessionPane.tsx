@@ -12,7 +12,12 @@ import { Composer } from "./Composer";
 import { Icon } from "./Icons";
 import { MessageItem } from "./MessageItem";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
-import type { SidePanelKind } from "./SidePanel";
+import { useSidePanels, type SidePanelKind } from "./SidePanel";
+
+export interface SplitSidePanelApi {
+  open: (kind: SidePanelKind) => void;
+  toggle: () => void;
+}
 
 interface CodeSplitSessionPaneProps {
   session: ChatSession;
@@ -30,7 +35,7 @@ interface CodeSplitSessionPaneProps {
   onClose: () => void;
   onToggleExpand: () => void;
   onToggleActivity: () => void;
-  onOpenSidePanel: (kind?: SidePanelKind) => void;
+  registerSidePanelApi?: (sessionId: string, api: SplitSidePanelApi | null) => void;
   onOpenMemorySettings: () => void;
   onUpdateSession: (patch: Partial<ChatSession>) => void;
   onNotice: (message: string) => void;
@@ -64,7 +69,7 @@ export function CodeSplitSessionPane({
   onClose,
   onToggleExpand,
   onToggleActivity,
-  onOpenSidePanel,
+  registerSidePanelApi,
   onOpenMemorySettings,
   onUpdateSession,
   onNotice,
@@ -100,6 +105,36 @@ export function CodeSplitSessionPane({
   const thread = useMemo(() => getActiveThread(session), [session]);
   const isStreaming = Object.values(session.nodes).some((node) => node.isStreaming);
   const activityFloating = paneWidth < 760;
+
+  // Each split pane is a full session view with its own side panel docks (local
+  // Claude behavior): tabs, zones and visibility are independent per pane.
+  const [sideOpen, setSideOpen] = useState(false);
+  const panels = useSidePanels({
+    visible: sideOpen,
+    folderName: folder?.name ?? "workspace",
+    branch: session.branch ?? folder?.branch ?? "main",
+    onHide: () => setSideOpen(false),
+    onNotice,
+  });
+  const openPanelRef = useRef(panels.open);
+  openPanelRef.current = panels.open;
+  const openSidePanel = (kind?: SidePanelKind) => {
+    setSideOpen(true);
+    if (kind) openPanelRef.current(kind);
+  };
+
+  useEffect(() => {
+    if (!registerSidePanelApi) return;
+    const api: SplitSidePanelApi = {
+      open: (kind) => {
+        setSideOpen(true);
+        openPanelRef.current(kind);
+      },
+      toggle: () => setSideOpen((v) => !v),
+    };
+    registerSidePanelApi(session.id, api);
+    return () => registerSidePanelApi(session.id, null);
+  }, [session.id, registerSidePanelApi]);
 
   const addAttachment = (kind: "file" | "screenshot" | "project") => {
     const sample: AttachmentItem =
@@ -144,7 +179,7 @@ export function CodeSplitSessionPane({
       onSaveEnvironment={onSaveEnvironment}
       onOpenMemorySettings={onOpenMemorySettings}
       onNotice={onNotice}
-      onOpenSidePanel={onOpenSidePanel}
+      onOpenSidePanel={openSidePanel}
       onUpdateSession={onUpdateSession}
       floating={activityFloating}
       onDismiss={onToggleActivity}
@@ -238,14 +273,23 @@ export function CodeSplitSessionPane({
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
             aria-label="Side panel"
+            aria-pressed={sideOpen}
             title="Side panel"
-            onClick={() => onOpenSidePanel()}
+            onClick={() => setSideOpen((v) => !v)}
           >
             <Icon name="sidebar-simple" size={15} className="-scale-x-100" />
           </button>
         </div>
       </header>
 
+      <div className="cds-dock-layout flex-1">
+        {panels.zone("Top")}
+        <div
+          className="cds-dock-row"
+          style={{ display: panels.expanded === "Top" || panels.expanded === "Bottom" ? "none" : "flex" }}
+        >
+          {panels.zone("Left")}
+          <div className="cds-dock-main" style={{ display: panels.expanded ? "none" : "flex" }}>
       <div className="cds-session-split-body">
         <div className="cds-session-split-conversation">
           <div className="cds-chat-stream flex-1 min-h-0 overflow-y-auto px-6 py-6">
@@ -282,7 +326,7 @@ export function CodeSplitSessionPane({
                     codeActions={{
                       onFork,
                       onRewind: () => onNotice("Rewinding is not part of this prototype"),
-                      onSideChat: () => onNotice("Side chat is not part of split view in this prototype"),
+                      onSideChat: () => openSidePanel("Side chat"),
                     }}
                   />
                 );
@@ -323,6 +367,12 @@ export function CodeSplitSessionPane({
         </div>
 
         {activityOpen && !activityFloating && activityPanel}
+      </div>
+          </div>
+          {panels.zone("Side panel")}
+          {panels.zone("Right")}
+        </div>
+        {panels.zone("Bottom")}
       </div>
 
       {activityOpen && activityFloating && activityPanel}

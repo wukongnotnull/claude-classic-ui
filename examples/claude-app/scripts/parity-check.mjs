@@ -950,8 +950,50 @@ check("Split view: activity and side panel controls follow their pane", async (p
   expect((await second.getByRole("complementary", { name: "Activity panel" }).count()) === 0, "Activity panel toggle should close its pane panel");
 
   await second.getByRole("button", { name: "Side panel", exact: true }).click();
-  await page.getByRole("complementary", { name: "Side panel" }).waitFor();
+  await second.getByRole("complementary", { name: "Side panel" }).waitFor();
   expect((await second.getAttribute("data-focused")) === "true", "opening Side panel should focus its source pane");
+  await second.getByRole("complementary", { name: "Side panel" }).getByRole("button", { name: "Side panel", exact: true }).click();
+  expect((await second.getByRole("complementary", { name: "Side panel" }).count()) === 0, "panel hide button should close its own pane panel");
+});
+
+check("Split view: each pane owns its side panel", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const panes = page.locator("[data-split-session-pane]");
+  const first = panes.nth(0);
+  const second = panes.nth(1);
+
+  await second.getByRole("button", { name: "Side panel", exact: true }).click();
+  const secondPanel = second.getByRole("complementary", { name: "Side panel" });
+  await secondPanel.waitFor();
+  expect((await first.getByRole("complementary", { name: "Side panel" }).count()) === 0, "first pane should not open the second pane's Side panel");
+  expect((await page.getByRole("complementary", { name: "Side panel" }).count()) === 1, "split view should not open a window-level Side panel");
+  const secondBox = await box(second);
+  const panelBox = await box(secondPanel);
+  expect(panelBox.x >= secondBox.x && panelBox.x + panelBox.width <= secondBox.x + secondBox.width + 1, "Side panel should dock inside its own pane column");
+
+  // Tabs opened in one pane's panel stay there.
+  await secondPanel.getByRole("group", { name: "Open in side panel" }).getByRole("button", { name: /^Terminal/ }).click();
+  await secondPanel.getByRole("textbox", { name: "Terminal input" }).waitFor();
+
+  // The other pane opens its own independent panel at the same time.
+  await first.getByRole("button", { name: "Side panel", exact: true }).click();
+  const firstPanel = first.getByRole("complementary", { name: "Side panel" });
+  await firstPanel.waitFor();
+  expect((await page.getByRole("complementary", { name: "Side panel" }).count()) === 2, "both panes should be able to show their own Side panel");
+  await firstPanel.getByRole("group", { name: "Open in side panel" }).waitFor();
+  expect((await firstPanel.getByRole("textbox", { name: "Terminal input" }).count()) === 0, "first pane panel should not inherit the second pane's tabs");
+  expect((await secondPanel.getByRole("textbox", { name: "Terminal input" }).count()) === 1, "second pane panel should keep its Terminal tab");
+
+  // Keyboard shortcuts target the focused pane's panel.
+  await second.getByRole("heading", { name: "Token build pipeline cleanup" }).click();
+  await page.keyboard.press("Meta+Shift+d");
+  expect((await secondPanel.getByRole("tab", { name: "Changes" }).count()) === 1, "⇧⌘D should open Changes in the focused pane's panel");
+  expect((await firstPanel.getByRole("tab", { name: "Changes" }).count()) === 0, "⇧⌘D should not touch the unfocused pane's panel");
+
+  // Hiding one pane's panel leaves the other open.
+  await secondPanel.getByRole("button", { name: "Side panel", exact: true }).click();
+  expect((await second.getByRole("complementary", { name: "Side panel" }).count()) === 0, "hide button should close its own pane panel");
+  expect((await first.getByRole("complementary", { name: "Side panel" }).count()) === 1, "other pane panel should stay open");
 });
 
 check("Split view: close controls collapse back to single session", async (page) => {
