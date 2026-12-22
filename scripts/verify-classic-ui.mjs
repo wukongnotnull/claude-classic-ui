@@ -69,7 +69,7 @@ function checkRelativeMarkdownLinks(mdPath, errors) {
 
 const CSS_RULE_EXTS = new Set([".css", ".scss", ".html", ".vue", ".svelte"]);
 const TEXT_EXTS = new Set([...CSS_RULE_EXTS, ".tsx", ".jsx", ".ts", ".js"]);
-const CLAY_ALLOWED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval|focus|new-chat|popover-item\[data-selected="true"\]/i;
+const CLAY_CONFIRMED_SELECTOR = /spark|send|primary|brand|think|stream|cursor|dot|drop|drag|resiz|pulse|logo|approval|focus|new-chat|popover-item\[data-selected="true"\]|(?:aria-checked="true"|data-checked="true")[^\n{]*switch|switch\[data-checked="true"\]|toggle\[aria-checked="true"\]|\[role="switch"\]\[aria-checked="true"\]/i;
 const CLAY_VALUE = /var\(--(?:cds-clay[\w-]*|brand|cds-fill-brand[\w-]*)\b|#d97757|#c6613f/i;
 const TEXT_SELECTOR = /text|label|caption|hint|muted|secondary|placeholder|subtitle|description|timestamp/i;
 const STATE_SELECTOR = /:disabled|\[disabled|aria-disabled|enter|exit|leave|appear|hidden|closed|collapsed|fade|skeleton/i;
@@ -98,6 +98,7 @@ function pxOf(body, prop) {
 export function auditContent(rel, content) {
   const issues = [];
   const warnings = [];
+  const notes = [];
   const ext = path.extname(rel).toLowerCase();
 
   if (/sandbox\s*=\s*["'][^"']*allow-same-origin/i.test(content)) {
@@ -106,7 +107,7 @@ export function auditContent(rel, content) {
   if (/<select[\s>]/i.test(content)) {
     warnings.push(`${rel}: raw <select> detected (native OS dropdown breaks warm parchment popover styling; use custom CDS Popover)`);
   }
-  if (!CSS_RULE_EXTS.has(ext)) return { issues, warnings };
+  if (!CSS_RULE_EXTS.has(ext)) return { issues, warnings, notes };
 
   let bareHex = 0;
   const usesTokens = content.includes("var(--cds-");
@@ -135,15 +136,16 @@ export function auditContent(rel, content) {
       issues.push(`${rel}: "${selector}" weakens text with opacity ${opacity[1]}; use --cds-text-secondary / --cds-text-muted`);
     }
     const visible = body.split(";").filter((d) => !/^\s*--/.test(d) && !/mask/i.test(d)).join(";");
-    if (CLAY_VALUE.test(visible) && !CLAY_ALLOWED_SELECTOR.test(selector)) {
-      warnings.push(`${rel}: "${selector}" uses clay outside Claude actions (spark, send, thinking pulse, drag highlight, focus ring, selected menu item, one primary CTA such as New chat)`);
+    const confirmedClay = selector.split(",").every((s) => CLAY_CONFIRMED_SELECTOR.test(s.trim()));
+    if (CLAY_VALUE.test(visible) && !confirmedClay) {
+      notes.push(`${rel}: "${selector}" uses clay in a new spot; preview with the user before finalizing (SKILL.md rule 2)`);
     }
     if (usesTokens) {
       bareHex += (visible.match(HEX) || []).length;
     }
   }
   if (bareHex) warnings.push(`${rel}: ${bareHex} bare hex colour(s) alongside --cds-* tokens; use semantic tokens instead`);
-  return { issues, warnings };
+  return { issues, warnings, notes };
 }
 
 const PREVIEW_SCAFFOLD = /^(?:\*|html|body|\.(?:preview|gallery|spec|swatch|ramp|radius|demo)[\w-]*|\.shell-frame|\.hidden)(?![\w-])/;
@@ -256,9 +258,9 @@ function verifySelf() {
   // 5. Layers 2 and 3 obey the rules the skill imposes on downstream projects
   for (const rel of cssRelPaths.slice(1)) {
     if (!css[rel]) continue;
-    const { issues, warnings: w } = auditContent(rel, css[rel]);
-    errors.push(...issues);
-    for (const msg of w) (/bare hex|uses clay outside/.test(msg) ? errors : warnings).push(msg);
+    const { issues, warnings: w, notes: n } = auditContent(rel, css[rel]);
+    errors.push(...issues, ...n);
+    for (const msg of w) (/bare hex/.test(msg) ? errors : warnings).push(msg);
   }
   const core = css[cssRelPaths[0]] || "";
   const components = css[cssRelPaths[2]] || "";
@@ -337,6 +339,7 @@ function auditTarget(targetDir) {
   const files = walkFiles(absTarget);
   const issues = [];
   const warnings = [];
+  const notes = [];
   let usesClassicTokens = false;
   let bindsProseFont = false;
 
@@ -356,6 +359,7 @@ function auditTarget(targetDir) {
     const result = auditContent(rel, content);
     issues.push(...result.issues);
     warnings.push(...result.warnings);
+    notes.push(...result.notes);
   }
 
   if (!usesClassicTokens) {
@@ -366,6 +370,7 @@ function auditTarget(targetDir) {
 
   console.log(`[claude-classic-ui] Audited ${files.length} files in ${absTarget}`);
   for (const w of warnings) console.warn(`  WARN: ${w}`);
+  for (const n of notes) console.log(`  NOTE: ${n}`);
   console.log("  NOTE: static checks cannot prove interaction guards (IME, scroll pin, drag dead zone); run the manual acceptance checklist in SKILL.md.");
   if (issues.length) {
     for (const i of issues) console.error(`  FAIL: ${i}`);

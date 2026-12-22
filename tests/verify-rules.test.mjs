@@ -10,6 +10,7 @@ import { auditContent, previewStyleProblems } from "../scripts/verify-classic-ui
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = (css, file = "app.css") => auditContent(file, css).issues.join("\n");
 const warns = (css, file = "app.css") => auditContent(file, css).warnings.join("\n");
+const notes = (css, file = "app.css") => (auditContent(file, css).notes ?? []).join("\n");
 
 test("composer radius must be 20px", () => {
   assert.match(fails(".chat-composer { border-radius: 12px; }"), /composer.*20px/i);
@@ -46,11 +47,16 @@ test("bare hex next to cds tokens is reported", () => {
   assert.equal(warns(":root { --my-token: #333333; } .card { color: var(--cds-text-primary); }"), "", "token definitions may hold hex");
 });
 
-test("clay is reserved for Claude actions", () => {
-  assert.match(warns(".nav-link { color: var(--cds-clay); }"), /clay/i);
-  assert.match(warns(".nav-link { color: #D97757; }"), /clay/i);
-  assert.equal(warns(".send-button { background: var(--cds-fill-brand); }").match(/clay/i), null);
-  assert.equal(warns(".cds-btn--primary { background: var(--cds-fill-brand); }").match(/clay/i), null);
+test("clay in new spots emits a preview note (not a warning) for downstream apps, and checked switches are pre-confirmed", () => {
+  assert.equal(warns(".nav-link { color: var(--cds-clay); }"), "");
+  assert.match(notes(".nav-link { color: var(--cds-clay); }"), /preview/i);
+  assert.match(notes(".nav-link { color: #D97757; }"), /preview/i);
+  assert.equal(notes(".send-button { background: var(--cds-fill-brand); }"), "");
+  assert.equal(notes(".cds-btn--primary { background: var(--cds-fill-brand); }"), "");
+  assert.equal(notes('[aria-checked="true"] .cds-menu-switch { background: var(--cds-fill-brand); }'), "");
+  assert.equal(notes('.cds-menu-switch[data-checked="true"] { background: var(--cds-fill-brand); }'), "");
+  assert.equal(notes('[role="switch"][aria-checked="true"] { background: var(--cds-fill-brand); }'), "");
+  assert.match(notes(".cds-menu-switch { background: var(--cds-fill-brand); }"), /preview/i, "unchecked switch track is not pre-confirmed");
 });
 
 test("existing hard rules still hold", () => {
@@ -74,26 +80,27 @@ test("skill self-check passes", () => {
   assert.match(out, /PASS/);
 });
 
-test("the skill's own layers use clay only where iron rule 2 allows", () => {
+test("the skill's own layers use clay only in confirmed spots (iron rule 2)", () => {
   const out = execFileSync("node", ["scripts/verify-classic-ui.mjs"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const run = execFileSync("sh", ["-c", "node scripts/verify-classic-ui.mjs 2>&1"], { cwd: ROOT, encoding: "utf8" });
   assert.ok(out.includes("PASS"));
-  assert.doesNotMatch(run, /uses clay outside/);
-  assert.equal(warns(".cds-new-chat-row { color: var(--cds-clay-emphasized); }").match(/clay/i), null);
-  assert.equal(warns('.cds-popover-item[data-selected="true"] { background: var(--cds-clay-light); }').match(/clay/i), null);
-  assert.match(warns(".cds-popover-item { color: var(--cds-clay); }"), /clay/i, "only the selected item may use clay");
-  assert.match(warns(".cds-quota-fill { background: var(--cds-clay); }"), /clay/i);
+  assert.doesNotMatch(run, /uses clay in a new spot/);
+  assert.equal(notes(".cds-new-chat-row { color: var(--cds-clay-emphasized); }"), "");
+  assert.equal(notes('.cds-popover-item[data-selected="true"] { background: var(--cds-clay-light); }'), "");
+  assert.match(notes(".cds-popover-item { color: var(--cds-clay); }"), /preview/i, "only the selected item is pre-confirmed");
+  assert.match(notes(".cds-quota-fill { background: var(--cds-clay); }"), /preview/i);
 });
 
-test("auditing a downstream project does not false-positive on copied Skill token sheets", () => {
+test("auditing a downstream project does not false-positive on copied Skill token sheets and prints a NOTE for new clay spots", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cds-audit-"));
   fs.mkdirSync(path.join(tmp, "src/styles"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, "assets/tokens/claude-classic.css"), path.join(tmp, "src/styles/claude-classic.css"));
   fs.copyFileSync(path.join(ROOT, "assets/tokens/claude-classic-prose.css"), path.join(tmp, "src/styles/claude-classic-prose.css"));
   fs.copyFileSync(path.join(ROOT, "assets/tokens/claude-classic-components.css"), path.join(tmp, "src/styles/claude-classic-components.css"));
-  fs.writeFileSync(path.join(tmp, "src/index.css"), '@import "./styles/claude-classic.css";\n.app { background: var(--cds-surface-1); }\n');
+  fs.writeFileSync(path.join(tmp, "src/index.css"), '@import "./styles/claude-classic.css";\n.app { background: var(--cds-surface-1); }\n.custom-pill { background: var(--cds-clay); }\n');
   const out = execFileSync("sh", ["-c", `node scripts/verify-classic-ui.mjs "${tmp}" 2>&1`], { cwd: ROOT, encoding: "utf8" });
   assert.match(out, /PASS/);
-  assert.doesNotMatch(out, /WARN:/, `unexpected warnings on copied Skill CSS:\n${out}`);
-  assert.equal(warns(":root { --brand: #c6613f; }").match(/clay/i), null, "token definitions in :root are not clay UI misuse");
+  assert.doesNotMatch(out, /WARN:/, `unexpected warnings on downstream CSS:\n${out}`);
+  assert.match(out, /NOTE:.*custom-pill.*preview/i, `expected preview note on new clay spot:\n${out}`);
+  assert.equal(notes(":root { --brand: #c6613f; }"), "", "token definitions in :root are not clay UI usage");
 });

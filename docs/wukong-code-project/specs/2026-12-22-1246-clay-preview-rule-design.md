@@ -1,6 +1,6 @@
 # 调整铁律 2：取消陶土色硬性克制限制，改为使用前预览确认（规范草稿）
 
-状态：**待审阅**（2026-12-22）
+状态：**已批准**（2026-12-22）。用户审阅浅色/深色预览后批准本规范，并确认两项决定：A 采用方案 A1（Skill 自检保留已确认选择器登记，下游项目审计仅打印 `NOTE` 提醒已向用户预览、不计警告或错误）；B 原型未读圆点 `.cds-unread-dot` 一并改为 `--cds-clay`（`#D97757`）。
 
 ## 1. 问题与目标
 
@@ -33,16 +33,15 @@
 - 开启态圆点滑块：`background: var(--cds-text-on-brand)`（`#FFFFFF`）。
 - 关闭态保持不变（`var(--cds-alpha-3)` 轨道）。
 
-### 3.3 校验脚本行为（待定 A）
+### 3.3 校验脚本行为（决定 A：采用 A1）
 
-- **方案 A1（推荐）**：保留 `CLAY_CONFIRMED_SELECTOR`（加入 `switch` / `toggle`）：
+- 保留 `CLAY_CONFIRMED_SELECTOR`（在原有列表上加入 `switch` / `toggle`）：
   - Skill 自身（`--self`）：未登记选择器报错，确保仓库内每次新增陶土色都经过用户预览并显式登记；
-  - 下游项目审计（`verify-classic-ui.mjs <dir>`）：未登记选择器仅打印 `NOTE` 提醒“请确认该处陶土色已向用户预览”，不再作为警告或错误拦截。
-- **方案 A2**：完全移除 `verify-classic-ui.mjs` 中对陶土色选择器的检查，只保留硬编码 HEX 与冷白/死黑检查。
+  - 下游项目审计（`verify-classic-ui.mjs <dir>`）：未登记选择器仅打印 `NOTE` 提醒“请确认该处陶土色已向用户预览”，不计入 `warnings` 或 `issues`。
 
-### 3.4 原型未读圆点（待定 B）
+### 3.4 原型未读圆点（决定 B：一并改为陶土色）
 
-此前原型的 `.cds-unread-dot` 因旧版铁律 2 限制改用了偏暗的警示琥珀色 `--cds-warning`（浅色 `#B45309`）。放宽铁律 2 后，是否将 `.cds-unread-dot` 一并改为更贴近本机亮橙色的 `--cds-clay`（`#D97757`）？
+原型的 `.cds-unread-dot` 从 `--cds-warning` 改为 `--cds-clay`（`#D97757`），`examples/claude-app/scripts/parity-check.mjs` 中未读圆点的期望颜色与测试名称同步更新。
 
 ## 4. 约束、兼容性与非目标
 
