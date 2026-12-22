@@ -24,6 +24,7 @@ export type IconName =
   | "copy"
   | "cube"
   | "desktop"
+  | "dots-six-vertical"
   | "dots-three"
   | "download-simple"
   | "envelope-open"

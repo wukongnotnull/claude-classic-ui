@@ -646,6 +646,39 @@ check("Side panel: tab context menus", async (page) => {
   expect((await panel.getByRole("tab").count()) === 2 && (await right.count()) === 0, "tab did not return to the side panel");
 });
 
+check("Activity panel: floats when the chat is narrow, sections reorder", async (page) => {
+  await page.getByRole("radio", { name: "Code" }).click();
+  const panel = page.getByRole("complementary", { name: "Activity panel" });
+  expect((await panel.getAttribute("data-floating")) === null, "panel should be inline while the chat is wide");
+  const order = () =>
+    panel.locator("[data-activity-section]").evaluateAll((els) => els.map((el) => el.dataset.activitySection));
+  expectList(await order(), ["Environment", "Outputs", "Changes"], "default order");
+
+  const handle = panel.getByRole("button", { name: "Reorder Changes" });
+  await panel.getByRole("button", { name: "Changes", exact: true }).hover();
+  const from = await box(handle);
+  const outputs = await box(panel.locator('[data-activity-section="Outputs"]'));
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, outputs.y + 4, { steps: 6 });
+  await page.mouse.up();
+  expectList(await order(), ["Environment", "Changes", "Outputs"], "after dragging Changes above Outputs");
+  await handle.focus();
+  await page.keyboard.press("ArrowUp");
+  expectList(await order(), ["Changes", "Environment", "Outputs"], "after ArrowUp on the handle");
+
+  await page.keyboard.press("Meta+j");
+  await page.waitForTimeout(300);
+  expect((await panel.getAttribute("data-floating")) === "true", "panel should float once the chat is narrow");
+  const float = await box(panel);
+  const toggle = await box(page.getByRole("button", { name: "Activity panel" }));
+  expect(float.y > toggle.y + toggle.height - 2, "floating panel should hang below its toggle");
+  expect(float.width >= 300, `floating panel width ${float.width}`);
+  expectList(await order(), ["Changes", "Environment", "Outputs"], "order is kept when floating");
+  await page.getByRole("textbox", { name: "Prompt" }).click({ position: { x: 5, y: 5 }, force: true });
+  expect((await panel.count()) === 0, "clicking outside should dismiss the floating panel");
+});
+
 const browser = await chromium.launch();
 let failed = 0;
 for (const { name, fn } of checks) {

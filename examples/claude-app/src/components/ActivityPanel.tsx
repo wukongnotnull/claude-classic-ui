@@ -1,9 +1,67 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppMode, ChatSession, CodeFolderGroup } from "../types";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 import { CHANGES_ADDED, CHANGES_REMOVED, DiffCount, type SidePanelKind } from "./SidePanel";
+
+const SECTIONS = ["Environment", "Outputs", "Changes"] as const;
+type SectionName = (typeof SECTIONS)[number];
+
+function ActivitySection({
+  name,
+  first,
+  expanded,
+  onToggle,
+  onMove,
+  onDragStart,
+  children,
+}: {
+  name: SectionName;
+  first: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onMove: (delta: number) => void;
+  onDragStart: (e: React.PointerEvent) => void;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={name}
+      data-activity-section={name}
+      className={`group/section flex flex-col gap-2 ${first ? "" : "pt-3 border-t border-border-token"}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          className="flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer text-left"
+          aria-expanded={expanded}
+          aria-label={name}
+          onClick={onToggle}
+        >
+          <span className="text-[13px] font-semibold text-ink-primary">{name}</span>
+          <Icon name={expanded ? "caret-down" : "caret-right"} size={11} className="text-ink-muted" />
+        </button>
+        <button
+          type="button"
+          className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon cursor-grab opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100"
+          aria-label={`Reorder ${name}`}
+          title="Drag to reorder, or use the arrow keys"
+          onPointerDown={onDragStart}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+              e.preventDefault();
+              onMove(e.key === "ArrowUp" ? -1 : 1);
+            }
+          }}
+        >
+          <Icon name="dots-six-vertical" size={13} />
+        </button>
+      </div>
+      {expanded && children}
+    </section>
+  );
+}
 
 // Demo outputs; the section structure follows local Claude 19.39161.4.
 const OUTPUT_FILES = ["tokens.css", "Sidebar.tsx", "parity-check.mjs", "validation-report.md", "README.md"];
@@ -17,6 +75,9 @@ interface ActivityPanelProps {
   onOpenMemorySettings: () => void;
   onNotice: (message: string) => void;
   onOpenSidePanel: (kind: SidePanelKind) => void;
+  /** Shown as a popover under its toggle when the chat is too narrow for a column. */
+  floating?: boolean;
+  onDismiss?: () => void;
 }
 
 export function ActivityPanel({
@@ -28,10 +89,13 @@ export function ActivityPanel({
   onOpenMemorySettings,
   onNotice,
   onOpenSidePanel,
+  floating = false,
+  onDismiss,
 }: ActivityPanelProps) {
-  const [envExpanded, setEnvExpanded] = useState(true);
-  const [outputsExpanded, setOutputsExpanded] = useState(true);
-  const [changesExpanded, setChangesExpanded] = useState(true);
+  const asideRef = useRef<HTMLElement | null>(null);
+  const sectionsRef = useRef<HTMLDivElement | null>(null);
+  const [order, setOrder] = useState<SectionName[]>(["Environment", "Outputs", "Changes"]);
+  const [collapsed, setCollapsed] = useState<SectionName[]>([]);
   const [showAllOutputs, setShowAllOutputs] = useState(false);
   const [dialog, setDialog] = useState<"instructions" | "memory" | null>(null);
   const [scope, setScope] = useState<"Everyone on this project" | "Only me">("Everyone on this project");
@@ -45,6 +109,58 @@ export function ActivityPanel({
     onNotice(message);
   };
   const SEP: MenuNode = { type: "separator" };
+
+  const moveSection = (name: SectionName, delta: number) =>
+    setOrder((prev) => {
+      const from = prev.indexOf(name);
+      const to = Math.max(0, Math.min(prev.length - 1, from + delta));
+      if (from === to) return prev;
+      const next = prev.filter((n) => n !== name);
+      next.splice(to, 0, name);
+      return next;
+    });
+
+  // Dragging a section's handle drops it before the first section whose middle is below the pointer.
+  const startDrag = (name: SectionName) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    const onMove = (ev: PointerEvent) => {
+      const others = Array.from(
+        sectionsRef.current?.querySelectorAll<HTMLElement>("[data-activity-section]") ?? []
+      ).filter((el) => el.dataset.activitySection !== name);
+      const index = others.filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return ev.clientY > rect.top + rect.height / 2;
+      }).length;
+      setOrder((prev) => {
+        const next = prev.filter((n) => n !== name);
+        next.splice(index, 0, name);
+        return next.join() === prev.join() ? prev : next;
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  useEffect(() => {
+    if (!floating || !onDismiss) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement;
+      // Menus and dialogs opened from the panel render outside it; the toggle closes it itself.
+      if (
+        asideRef.current?.contains(target) ||
+        target.closest('[role="menu"], [role="dialog"], [role="alertdialog"], [aria-label="Activity panel"]')
+      ) {
+        return;
+      }
+      onDismiss();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [floating, onDismiss]);
 
   if (mode === "claude") {
     return (
@@ -61,28 +177,8 @@ export function ActivityPanel({
     );
   }
 
-  return (
-    <aside
-      aria-label="Activity panel"
-      className="w-[290px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col overflow-y-auto"
-    >
-      <div className="p-4 flex flex-col gap-3">
-        <section aria-label="Environment" className="flex flex-col gap-2">
-          <button
-            type="button"
-            className="flex items-center justify-between w-full bg-transparent border-0 p-0 cursor-pointer text-left"
-            aria-expanded={envExpanded}
-            onClick={() => setEnvExpanded((v) => !v)}
-          >
-            <span className="text-[13px] font-semibold text-ink-primary">Environment</span>
-            <Icon
-              name={envExpanded ? "caret-down" : "caret-right"}
-              size={12}
-              className="text-ink-muted"
-            />
-          </button>
-
-          {envExpanded && (
+  const sectionBodies: Record<SectionName, ReactNode> = {
+    Environment: (
             <div className="flex flex-col gap-2.5 pt-1 text-[13px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-ink-primary">
@@ -179,20 +275,9 @@ export function ActivityPanel({
                 <span>Memory</span>
               </button>
             </div>
-          )}
-        </section>
-
-        <section aria-label="Outputs" className="flex flex-col gap-2 pt-3 border-t border-border-token">
-          <button
-            type="button"
-            className="flex items-center justify-between w-full bg-transparent border-0 p-0 cursor-pointer text-left"
-            aria-expanded={outputsExpanded}
-            onClick={() => setOutputsExpanded((v) => !v)}
-          >
-            <span className="text-[13px] font-semibold text-ink-primary">Outputs</span>
-            <Icon name={outputsExpanded ? "caret-down" : "caret-right"} size={12} className="text-ink-muted" />
-          </button>
-          {outputsExpanded && (
+          
+    ),
+    Outputs: (
             <div className="flex flex-col gap-2 pt-1 text-[13px]">
               {OUTPUT_FILES.slice(0, showAllOutputs ? undefined : 3).map((name) => (
                 <button
@@ -213,20 +298,9 @@ export function ActivityPanel({
                 {showAllOutputs ? "Show less" : "Show more"}
               </button>
             </div>
-          )}
-        </section>
-
-        <section aria-label="Changes" className="flex flex-col gap-2 pt-3 border-t border-border-token">
-          <button
-            type="button"
-            className="flex items-center justify-between w-full bg-transparent border-0 p-0 cursor-pointer text-left"
-            aria-expanded={changesExpanded}
-            onClick={() => setChangesExpanded((v) => !v)}
-          >
-            <span className="text-[13px] font-semibold text-ink-primary">Changes</span>
-            <Icon name={changesExpanded ? "caret-down" : "caret-right"} size={12} className="text-ink-muted" />
-          </button>
-          {changesExpanded && (
+          
+    ),
+    Changes: (
             <div className="flex items-center justify-between gap-2 pt-1">
               <button
                 type="button"
@@ -245,8 +319,42 @@ export function ActivityPanel({
                 Commit changes
               </button>
             </div>
-          )}
-        </section>
+          
+    ),
+  };
+
+  return (
+    <aside
+      ref={asideRef}
+      aria-label="Activity panel"
+      data-floating={floating ? "true" : undefined}
+      className={
+        floating
+          ? "absolute z-40 right-2.5 w-[396px] max-w-[calc(100%-20px)] rounded-xl border border-border-token bg-surface-popover shadow-popover flex flex-col overflow-y-auto"
+          : "w-[290px] shrink-0 border-l border-border-token bg-surface-1 flex flex-col overflow-y-auto"
+      }
+      style={
+        floating
+          ? { top: "calc(var(--cds-titlebar-height) + 6px)", maxHeight: "calc(100% - var(--cds-titlebar-height) - 80px)" }
+          : undefined
+      }
+    >
+      <div ref={sectionsRef} className="p-4 flex flex-col gap-3">
+        {order.map((name, index) => (
+          <ActivitySection
+            key={name}
+            name={name}
+            first={index === 0}
+            expanded={!collapsed.includes(name)}
+            onToggle={() =>
+              setCollapsed((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]))
+            }
+            onMove={(delta) => moveSection(name, delta)}
+            onDragStart={startDrag(name)}
+          >
+            {sectionBodies[name]}
+          </ActivitySection>
+        ))}
       </div>
 
       <Dialog

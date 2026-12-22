@@ -101,6 +101,15 @@ export default function App() {
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   // The panels hook is created further down (it needs the active folder); shortcuts and
   // the Activity panel reach it through this ref.
+  const chatColumnRef = useRef<HTMLDivElement | null>(null);
+  const [chatColumnWidth, setChatColumnWidth] = useState(Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    const el = chatColumnRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setChatColumnWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const openPanelTabRef = useRef<(kind: SidePanelKind) => void>(() => {});
   const openSidePanelTab = useCallback((kind: SidePanelKind) => {
     setSidePanelOpen(true);
@@ -778,8 +787,9 @@ export default function App() {
     onNotice: showToast,
   });
   openPanelTabRef.current = panels.open;
-  // With two tab groups beside the chat there is no room left for the Activity panel.
-  const activityPanelShown = isSessionView && activityPanelOpen && panels.columns < 2;
+  const activityPanelShown = isSessionView && activityPanelOpen;
+  // The local app floats the panel at a chat width of about 715px and keeps it inline at 950px.
+  const activityPanelFloating = chatColumnWidth < 760;
 
   const isWelcomeView =
     (route.mode === "claude" && route.view === "new") ||
@@ -855,11 +865,11 @@ export default function App() {
         >
         {panels.zone("Left")}
         <div
-          className="flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
+          ref={chatColumnRef}
+          className="relative flex-1 min-w-0 min-h-0 flex-col overflow-hidden"
           style={{
             display: panels.expanded ? "none" : "flex",
-            // Keep the chat readable when the Activity and side panels are both open.
-            minWidth: 320 + (activityPanelShown ? 290 : 0),
+            minWidth: 320,
           }}
         >
         {/* Top bar (session tools / collapsed desktop traffic-light spacer) */}
@@ -1272,6 +1282,8 @@ export default function App() {
               }}
               onNotice={showToast}
               onOpenSidePanel={openSidePanelTab}
+              floating={activityPanelFloating}
+              onDismiss={() => setActivityPanelOpen(false)}
             />
           )}
 

@@ -865,10 +865,5 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
   );
   };
 
-  /** Visible groups that sit beside the chat; the caller uses it to make room. */
-  const columns = visible
-    ? (["Left", "Right", "Side panel"] as const).filter((z) => z === "Side panel" || zones[z].tabs.length > 0).length
-    : 0;
-
-  return { zone: renderZone, open, expanded, columns };
+  return { zone: renderZone, open, expanded };
 }

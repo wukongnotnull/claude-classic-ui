@@ -77,7 +77,7 @@ Same four criteria as above, plus a Playwright script that asserts each P0 item 
 
 - The "filled send button" item was dropped: the local button only looks filled when there is something to send, which the prototype already does with the terracotta send action (iron rule 2).
 - `View all` Select-mode archiving, the `What best describes your work?` options, notification style options and the scheduled-form select options are inferred; their menus could not be opened in the local app.
-- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (35 checks).
+- Run the behaviour checks with `npm run dev` then `npm run parity` inside `examples/claude-app` (36 checks).
 
 ### Correction 2026-12-22 — no status strip above the Code composer
 
@@ -143,4 +143,13 @@ Requested by the user. Observed in the local app by moving a Changes tab to each
 - The hide button sits in the group at the window's top-right corner: `Top`, else `Right`, else the side panel.
 - A tool is open in one place at a time; opening it elsewhere moves it. Tab contents survive moves.
 
-Prototype-only: every dock can be resized by its inner edge (the local app's dock splitters were not exercised), `Expand` fills the main area with that group, hiding the side panel hides the docks too, and the Activity panel is hidden while two groups sit beside the chat because there is no room for it.
+Prototype-only: every dock can be resized by its inner edge (the local app's dock splitters were not exercised), `Expand` fills the main area with that group, hiding the side panel hides the docks too. (The Activity panel now floats instead of hiding; see below.)
+
+### Addendum 2026-12-22 — floating Activity panel and draggable sections
+
+Reported by the user with a screenshot of the local app.
+
+- When the chat column is narrow the Activity panel is a popover hanging below its toggle (rounded, bordered, shadowed, about 396px wide) instead of a 290px column. The screenshot shows it floating at a chat width of about 715px, and it was inline at about 950px, so the prototype switches at 760px.
+- Each section (`Environment`, `Outputs`, `Changes`) has its caret next to the title and a drag handle on the right, shown on hover or focus. Dragging the handle reorders the sections; the handle also moves its section with ArrowUp / ArrowDown. The order is kept when the panel switches between column and popover.
+
+Inferred: the exact switch width, and that pressing outside the popover dismisses it (menus and dialogs opened from it do not).
