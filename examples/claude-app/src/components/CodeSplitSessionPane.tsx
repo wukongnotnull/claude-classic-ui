@@ -196,7 +196,7 @@ export function CodeSplitSessionPane({
       data-focused={focused ? "true" : "false"}
       data-expanded={expanded ? "true" : "false"}
       hidden={hidden}
-      style={widthFraction ? { flex: `0 0 ${(widthFraction * 100).toFixed(3)}%` } : undefined}
+      style={widthFraction && !expanded ? { flex: `0 0 ${(widthFraction * 100).toFixed(3)}%` } : undefined}
       aria-label={`Split view: ${session.title}`}
       onMouseDown={() => {
         if (!focused) onFocus();

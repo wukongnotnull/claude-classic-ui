@@ -970,10 +970,24 @@ check("Split view: expand hides and restores columns", async (page) => {
   const visiblePanes = page.locator("[data-split-session-pane]:visible");
   expect((await visiblePanes.count()) === 2, "both panes should start visible");
 
+  // Resize first: explicit width fractions must not pin the expanded pane
+  // to its former column width (user report 2026-12-23: expanding a resized
+  // column left the rest of the row empty).
+  const rs = await box(page.getByRole("separator", { name: "Resize pane columns" }).first());
+  await page.mouse.move(rs.x + rs.width / 2, rs.y + rs.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(rs.x + rs.width / 2 + 120, rs.y + rs.height / 2, { steps: 5 });
+  await page.mouse.up();
   await panes.nth(1).getByRole("button", { name: "Activity panel" }).click();
   await panes.nth(1).getByRole("complementary", { name: "Activity panel" }).waitFor();
   await panes.nth(1).getByRole("button", { name: "Expand split view" }).click();
   expect((await visiblePanes.count()) === 1, "expanded pane should hide the other column");
+  const fill = await page.evaluate(() => {
+    const row = document.querySelector(".cds-session-split-row").getBoundingClientRect();
+    const pane = document.querySelector("[data-split-session-pane]:not([hidden])").getBoundingClientRect();
+    return { rowWidth: row.width, paneWidth: pane.width, paneRight: pane.right, rowRight: row.right };
+  });
+  expect(fill.paneWidth >= fill.rowWidth - 8, `expanded pane should fill the row (row ${fill.rowWidth}, pane ${fill.paneWidth}, right edge gap ${fill.rowRight - fill.paneRight})`);
   await visiblePanes.first().getByRole("heading", { name: "Token build pipeline cleanup" }).waitFor();
   expect((await visiblePanes.first().getByRole("complementary", { name: "Activity panel" }).count()) === 1, "Activity panel should stay with the expanded pane");
   const restore = visiblePanes.first().getByRole("button", { name: "Show 1 hidden" });
