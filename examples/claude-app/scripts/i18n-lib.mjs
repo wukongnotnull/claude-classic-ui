@@ -393,7 +393,7 @@ export function validateCatalogs(expectedKeys, { includeElectron = true } = {}) 
       const source = en[key];
       const translated = catalogs[locale]?.[key];
       if (typeof source !== "string" || typeof translated !== "string") continue;
-      for (const difference of protectionDifferences(source, translated)) {
+      for (const difference of protectionDifferences(source, translated, locale)) {
         errors.push(`${locale}: ${JSON.stringify(key)} ${difference}`);
       }
     }
@@ -520,7 +520,18 @@ const PROTECTION_RULES = [
   ["brand", /\b(?:Claude(?:\s+(?:Sonnet|Opus|Haiku)\s+4| Code)?|Anthropic)\b/g],
 ];
 
-export function maskProtected(source) {
+// Product feature names with no accurate, natural Chinese translation stay in
+// English for the Chinese locales only (spec 3.7, user decision 2026-12-24).
+const LOCALE_PROTECTION_RULES = {
+  "zh-Hans": [["productTerm", /\b[Aa]rtifacts?\b/g]],
+  "zh-Hant": [["productTerm", /\b[Aa]rtifacts?\b/g]],
+};
+
+function protectionRulesFor(locale) {
+  return [...PROTECTION_RULES, ...(LOCALE_PROTECTION_RULES[locale] ?? [])];
+}
+
+export function maskProtected(source, locale) {
   const replacements = [];
   let text = String(source);
   const put = (value, kind) => {
@@ -528,7 +539,7 @@ export function maskProtected(source) {
     replacements.push({ token, value, kind });
     return token;
   };
-  for (const [kind, pattern] of PROTECTION_RULES) {
+  for (const [kind, pattern] of protectionRulesFor(locale)) {
     text = text.replace(pattern, (value) => {
       const existing = replacements.find((item) => item.value === value && value.length <= 24 && !/\s/.test(value));
       return existing ? existing.token : put(value, kind);
@@ -545,18 +556,21 @@ export function unmaskProtected(text, replacements) {
   return output;
 }
 
-function protectedUnits(source, kind) {
-  const rule = PROTECTION_RULES.find(([name]) => name === kind);
+function protectedUnits(source, kind, locale) {
+  const rule = protectionRulesFor(locale).find(([name]) => name === kind);
   if (!rule) return [];
   return [...String(source).matchAll(new RegExp(rule[1].source, rule[1].flags))].map((match) => match[0]).sort();
 }
 
-export function protectionDifferences(source, translated) {
+export function protectionDifferences(source, translated, locale) {
   const differences = [];
-  for (const [kind] of PROTECTION_RULES) {
-    const before = protectedUnits(source, kind);
-    const after = protectedUnits(translated, kind);
-    if (before.length !== after.length || before.some((value, index) => value !== after[index])) {
+  for (const [kind] of protectionRulesFor(locale)) {
+    const before = protectedUnits(source, kind, locale);
+    const after = protectedUnits(translated, kind, locale);
+    // Embedded product terms are proper nouns in Chinese: capitalization is
+    // normalized there, so compare case-insensitively (number still matters).
+    const normalize = kind === "productTerm" ? (value) => value.toLowerCase() : (value) => value;
+    if (before.length !== after.length || before.some((value, index) => normalize(value) !== normalize(after[index]))) {
       differences.push(`${kind} protection mismatch`);
     }
   }

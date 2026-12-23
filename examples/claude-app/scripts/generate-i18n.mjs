@@ -102,14 +102,14 @@ async function requestTranslation(text, targetLocale, attempts = 3) {
 async function translateSingle(entry, locale, targetLocale) {
   const translatedPayload = await requestTranslation(entry.masked.text, targetLocale);
   const translated = unmaskProtected(postprocessMachineTranslation(locale, translatedPayload), entry.masked.replacements);
-  const differences = protectionDifferences(entry.key, translated);
+  const differences = protectionDifferences(entry.key, translated, locale);
   if (differences.length) throw new Error(differences.join(", "));
   return translated;
 }
 
 async function translateMissing(keys, locale) {
   const targetLocale = GOOGLE_TARGET_LOCALE[locale];
-  const entries = keys.map((key) => ({ key, masked: maskProtected(key) }));
+  const entries = keys.map((key) => ({ key, masked: maskProtected(key, locale) }));
   const output = {};
   const failures = [];
   for (const chunk of chunkEntries(entries)) {
@@ -120,7 +120,7 @@ async function translateMissing(keys, locale) {
       if (!parts) throw new Error("batch markers were not preserved");
       for (const [index, entry] of chunk.entries()) {
         const translated = unmaskProtected(postprocessMachineTranslation(locale, parts[index]), entry.masked.replacements);
-        const differences = protectionDifferences(entry.key, translated);
+        const differences = protectionDifferences(entry.key, translated, locale);
         if (differences.length) {
           try {
             output[entry.key] = await translateSingle(entry, locale, targetLocale);

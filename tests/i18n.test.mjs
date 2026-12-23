@@ -185,18 +185,22 @@ test("Chinese terminology is human-reviewed and proper or technical names stay u
   assert.ok(keys.includes("Quick workspace check"), "code-session titles must remain catalogued even though folder names are technical");
   assert.ok(lib.protectionDifferences("Claude Sonnet 4", "Claude十四行诗4").length > 0);
   assert.ok(lib.protectionDifferences("About Anthropic", "关于人类").length > 0);
+  assert.ok(lib.protectionDifferences("Artifacts", "工件", "zh-Hans").length > 0, "zh-Hans must keep Artifacts in English");
+  assert.ok(lib.protectionDifferences("Artifacts", "成品", "zh-Hant").length > 0, "zh-Hant must keep Artifacts in English");
+  assert.equal(lib.protectionDifferences("Artifacts", "Artefakte", "de-DE").length, 0, "non-Chinese locales may translate artifact terms");
+  assert.equal(lib.protectionDifferences("New artifact", "新建 Artifact", "zh-Hans").length, 0, "product-term comparison is case-insensitive");
 
   const zhHans = JSON.parse(read("examples/claude-app/src/i18n/messages/zh-Hans.json"));
   const zhHant = JSON.parse(read("examples/claude-app/src/i18n/messages/zh-Hant.json"));
-  assert.equal(zhHans.Artifacts, "工件");
-  assert.equal(zhHans["New artifact"], "新建工件");
+  assert.equal(zhHans.Artifacts, "Artifacts");
+  assert.equal(zhHans["New artifact"], "新建 Artifact");
   assert.equal(zhHans["New session"], "新会话");
   assert.equal(zhHans.Sessions, "会话");
   assert.equal(zhHans["Default model"], "默认模型");
   assert.equal(zhHans.Scheduled, "计划任务");
   assert.equal(zhHans["How can I help you today?"], "今天我能帮你做什么？");
-  assert.equal(zhHant.Artifacts, "成品");
-  assert.equal(zhHant["New artifact"], "新增成品");
+  assert.equal(zhHant.Artifacts, "Artifacts");
+  assert.equal(zhHant["New artifact"], "新增 Artifact");
   assert.equal(zhHant["New session"], "新工作階段");
   assert.equal(zhHant.Sessions, "工作階段");
   assert.equal(zhHant["Default model"], "預設模型");

@@ -312,7 +312,7 @@ check("I18N language dialog switches Chinese locales and persists", async (page)
   expect(text.includes("暖羊皮纸系统概览"), "zh-Hans mock session title missing");
   expect(text.includes("这套布局通过一条安静的 21 级暖灰色阶"), "zh-Hans reviewed mock body missing");
   const navText = await page.getByRole("navigation", { name: "导航" }).innerText();
-  expect(navText.includes("工件") && !navText.includes("文物"), "zh-Hans Artifacts terminology wrong");
+  expect(navText.includes("Artifacts") && !navText.includes("工件"), "zh-Hans must keep Artifacts in English");
   expect((await page.getByRole("button", { name: "Alex", exact: true }).count()) === 1, "user name was translated");
 
   await openLanguageDialog(/^语言$/);
@@ -322,11 +322,11 @@ check("I18N language dialog switches Chinese locales and persists", async (page)
   expect(text.includes("暖羊皮紙系統概覽"), "zh-Hant mock session title missing");
   expect(text.includes("這套佈局透過一條安靜的 21 級暖灰色階"), "zh-Hant reviewed mock body missing");
   const navTextHant = await page.getByRole("navigation", { name: "導航" }).innerText();
-  expect(navTextHant.includes("成品") && navTextHant.includes("排程任務"), "zh-Hant nav terminology missing");
-  expect(!navTextHant.includes("工件") && !navTextHant.includes("计划任务"), "zh-Hant still contains simplified nav copy");
+  expect(navTextHant.includes("Artifacts") && navTextHant.includes("排程任務"), "zh-Hant nav terminology missing");
+  expect(!navTextHant.includes("成品") && !navTextHant.includes("计划任务"), "zh-Hant still contains simplified nav copy");
 
   await page.reload();
-  await page.getByRole("navigation", { name: "導航" }).getByRole("button", { name: "成品", exact: true }).waitFor({ timeout: 2000 });
+  await page.getByRole("navigation", { name: "導航" }).getByRole("button", { name: "Artifacts", exact: true }).waitFor({ timeout: 2000 });
   await openLanguageDialog(/^語言$/);
   await page.getByRole("dialog").getByRole("radio", { name: /English \(United States\)/ }).click();
   await expectPoll(async () => (await page.evaluate(() => document.documentElement.lang)) === "en-US", "en-US document language missing");
