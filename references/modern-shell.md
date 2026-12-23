@@ -20,6 +20,7 @@
 | split view 的侧栏会话行 | split 中所有打开的会话都保持填充；焦点列用强填充和 1px 陶土左缘，非焦点列用弱填充 | 非焦点列 `.cds-session-row[data-split-open="true"]`；焦点列 `.cds-session-row[data-active="true"][data-split-focused="true"]` |
 | 双形态辅助面板（如 Activity panel） | 主会话区足够宽时作为右侧并排栏；空间变窄时挂在顶栏开关按钮下方变为浮层 | `.cds-side-panel`（并排栏）与 `.cds-side-panel[data-floating="true"]`（浮层形态） |
 | 可折叠、可拖动排序的面板分区 | 辅助面板内的 Environment / Outputs / Changes 等分区折叠与顺序调整 | `.cds-panel-section` + `.cds-panel-section-head` + `.cds-panel-section-toggle` + `.cds-panel-section-handle` + `.cds-sr-only[aria-live="polite"]` |
+| 语言选择弹窗 | 账户菜单打开的三列语言网格：搜索框过滤、双行命名（本地名 + 英文名）、单选即选即关 | `.cds-dialog` + `.cds-input` + `.cds-language-grid` + `.cds-language-option`（`role="radiogroup"` / `role="radio"`，选中行陶土浅底 + 陶土对勾） |
 
 各组件的键盘与 ARIA 细则见 [a11y.md](./a11y.md)，来源等级见 [provenance.md](./provenance.md)。
 

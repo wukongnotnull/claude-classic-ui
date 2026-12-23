@@ -121,7 +121,7 @@ open assets/preview/component-gallery.html       # 组件画廊：每个 .cds-* 
 
 ## 核心能力
 
-符合 **Agent Skills 开放规范** 的设计系统 Skill（`v4.1.0`）：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
+符合 **Agent Skills 开放规范** 的设计系统 Skill（`v4.2.0`）：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
 
 | 层 | claude-classic-ui |
 |----|-------------------|
