@@ -80,7 +80,7 @@
     flex-direction: column;
     overflow: hidden;
     box-sizing: border-box;
-    padding: 6px 2px;
+    padding: 6px 1px;
     background: transparent;
   }
   .cds-session-split-pane > .cds-dock-layout {
