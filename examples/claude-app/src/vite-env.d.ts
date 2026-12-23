@@ -10,6 +10,7 @@ interface ClaudeDesktopBridge {
   }>;
   getZoomFactor: () => number;
   setTheme: (mode: "light" | "dark") => void;
+  setLocale?: (locale: string) => void;
   onFocusChange: (callback: (focused: boolean) => void) => () => void;
   onFullScreenChange: (callback: (fullScreen: boolean) => void) => () => void;
 }

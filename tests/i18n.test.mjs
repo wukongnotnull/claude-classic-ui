@@ -1,0 +1,98 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const APP = path.join(ROOT, "examples/claude-app");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
+
+const EXPECTED_LANGUAGES = [
+  ["zh-Hans", "Chinese (Simplified)", "中文（简体）"],
+  ["zh-Hant", "Chinese (Traditional)", "中文（繁體）"],
+  ["en-US", "English (United States)", "English (United States)"],
+  ["fr-FR", "French (France)", "français (France)"],
+  ["de-DE", "German (Germany)", "Deutsch (Deutschland)"],
+  ["hi-IN", "Hindi (India)", "हिन्दी (भारत)"],
+  ["id-ID", "Indonesian (Indonesia)", "Indonesia (Indonesia)"],
+  ["it-IT", "Italian (Italy)", "italiano (Italia)"],
+  ["ja-JP", "Japanese (Japan)", "日本語 (日本)"],
+  ["ko-KR", "Korean (South Korea)", "한국어(대한민국)"],
+  ["pt-BR", "Portuguese (Brazil)", "português (Brasil)"],
+  ["es-419", "Spanish (Latin America)", "español (Latinoamérica)"],
+  ["es-ES", "Spanish (Spain)", "español (España)"],
+];
+
+test("i18n language metadata exactly matches the approved thirteen-locale list", () => {
+  const rel = "examples/claude-app/src/i18n/languages.ts";
+  assert.ok(exists(rel), `${rel} is missing`);
+  const source = read(rel);
+  for (const [code, englishName, localName] of EXPECTED_LANGUAGES) {
+    assert.match(source, new RegExp(`code:\\s*["']${code.replace("-", "\\-")}["'][\\s\\S]{0,160}englishName:\\s*["']${englishName.replace(/[()]/g, "\\$&")}["'][\\s\\S]{0,160}localName:\\s*["']${localName.replace(/[()]/g, "\\$&")}["']`), `${code} metadata missing or out of shape`);
+  }
+  for (const forbidden of ["am-ET", "bn-BD", "ar-SA"]) {
+    assert.doesNotMatch(source, new RegExp(forbidden), `the full 49-language catalog must not be exposed: ${forbidden}`);
+  }
+  assert.match(source, /localeCompare/);
+});
+
+test("thirteen static locale catalogs exist and en-US is an identity map", () => {
+  for (const [code] of EXPECTED_LANGUAGES) {
+    const rel = `examples/claude-app/src/i18n/messages/${code}.json`;
+    assert.ok(exists(rel), `${rel} is missing`);
+    const catalog = JSON.parse(read(rel));
+    assert.ok(Object.keys(catalog).length > 0, `${rel} is empty`);
+  }
+  const en = JSON.parse(read("examples/claude-app/src/i18n/messages/en-US.json"));
+  for (const [key, value] of Object.entries(en)) assert.equal(value, key, `en-US must be an identity map for ${key}`);
+});
+
+test("i18n provider owns locale persistence, document language, and the translator API", () => {
+  const context = read("examples/claude-app/src/i18n/I18nContext.tsx");
+  assert.match(context, /createContext/);
+  assert.match(context, /useI18n/);
+  assert.match(context, /localStorage\.getItem|localStorage\.setItem/);
+  assert.match(context, /document\.documentElement\.lang/);
+  assert.match(context, /document\.documentElement\.dir/);
+  assert.match(context, /claudeDesktop\?\.setLocale/);
+  const translate = read("examples/claude-app/src/i18n/translate.ts");
+  assert.match(translate, /createTranslator/);
+  assert.match(translate, /\{([A-Za-z][A-Za-z0-9_]*)\}/);
+});
+
+test("LanguageDialog implements the verified dialog structure and keyboard semantics", () => {
+  const rel = "examples/claude-app/src/components/LanguageDialog.tsx";
+  assert.ok(exists(rel), `${rel} is missing`);
+  const source = read(rel);
+  assert.match(source, /Choose your language/);
+  assert.match(source, /Search languages/);
+  assert.match(source, /role="radiogroup"/);
+  assert.match(source, /role="radio"/);
+  assert.match(source, /aria-checked/);
+  assert.match(source, /ArrowUp/);
+  assert.match(source, /ArrowDown/);
+  assert.match(source, /ArrowLeft/);
+  assert.match(source, /ArrowRight/);
+  assert.match(source, /Enter/);
+  assert.match(source, /name="check"/);
+  assert.doesNotMatch(source, /#(?:2578b5|1d63ed|2563eb)/i, "the modern blue selection treatment must not be copied");
+  assert.match(source, /grid-cols-1/);
+  assert.match(source, /sm:grid-cols-2|md:grid-cols-2/);
+  assert.match(source, /lg:grid-cols-3|xl:grid-cols-3/);
+});
+
+test("the account menu opens LanguageDialog instead of the not-in-prototype toast", () => {
+  const sidebar = read("examples/claude-app/src/components/Sidebar.tsx");
+  assert.match(sidebar, /import \{ LanguageDialog \}/);
+  assert.match(sidebar, /<LanguageDialog/);
+  assert.match(sidebar, /setLanguageDialogOpen\(true\)/);
+  assert.doesNotMatch(sidebar, /id: "language", label: "Language"[^\n]*notInPrototype/);
+});
+
+test("the app root mounts I18nProvider", () => {
+  const main = read("examples/claude-app/src/main.tsx");
+  assert.match(main, /import \{ I18nProvider \}/);
+  assert.match(main, /<I18nProvider>/);
+});

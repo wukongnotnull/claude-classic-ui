@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_USER } from "../data/mockData";
+import { useI18n } from "../i18n/I18nContext";
 import type {
   AppMode,
   ChatSession,
@@ -10,6 +11,7 @@ import type {
 } from "../types";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
+import { LanguageDialog } from "./LanguageDialog";
 import { MenuTrigger, NestedMenu, type MenuNode, type MenuPlacement } from "./NestedMenu";
 
 interface SidebarProps {
@@ -153,6 +155,7 @@ export function Sidebar({
   const [codeView, setCodeView] = useState(CODE_VIEW_DEFAULTS);
   const [codeNav, setCodeNav] = useState<Record<CodeNavId, boolean>>({ scheduled: false, plugins: true });
   const [editSidebarOpen, setEditSidebarOpen] = useState(false);
+  const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
   const [menuState, setMenuState] = useState<FloatingMenuState | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -369,10 +372,11 @@ export function Sidebar({
     />
   );
 
+  const { t } = useI18n();
   const notInPrototype = (what: string) => () => onShowToast(`${what} is not part of this prototype`);
   const accountMenu: MenuNode[] = [
     { id: "settings", label: "Settings", icon: "gear", hint: "⌘,", onSelect: () => onOpenSettings("account") },
-    { id: "language", label: "Language", icon: "globe", onSelect: notInPrototype("Language selection") },
+    { id: "language", label: t("Language"), icon: "globe", onSelect: () => setLanguageDialogOpen(true) },
     { id: "setup", label: "Setup", icon: "wrench", onSelect: notInPrototype("Setup") },
     {
       id: "help",
@@ -1150,6 +1154,8 @@ export function Sidebar({
           />
         )}
       </aside>
+
+      <LanguageDialog open={languageDialogOpen} onClose={() => setLanguageDialogOpen(false)} />
 
       <Dialog
         open={editSidebarOpen}
