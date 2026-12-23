@@ -291,7 +291,6 @@ export function ActivityPanel({
               <button
                 type="button"
                 className="flex items-center justify-between gap-2 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary font-inherit"
-                aria-label={t("Add instructions")}
                 onClick={() => setDialog("instructions")}
               >
                 <span className="inline-flex items-center gap-2">
