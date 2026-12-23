@@ -55,6 +55,55 @@ export const ELECTRON_MENU_KEYS = [
   "Bring All to Front",
 ];
 
+const CANONICAL_UI_VALUES = [
+  "Light",
+  "Dark",
+  "Cloud",
+  "Read",
+  "Ungrouped",
+  "In review",
+  "No pull request",
+  "all changes",
+  "working tree",
+  "Hello, night owl",
+  "Good morning",
+  "Good afternoon",
+  "Good evening",
+  "New conversation",
+  "Attached files for review.",
+  "Thinking…",
+  "Local Workspace Connector",
+  "Editorial Review Skill",
+  "Read-only local workspace index for the prototype.",
+  "Checks prose tone and semantic token usage.",
+  "Help me create a plugin.",
+];
+
+const TECHNICAL_EXACT_STRINGS = new Set([
+  "AudioContext",
+  "CSSProperties",
+  "False",
+  "HTMLElement",
+  "KeyboardEvent",
+  "PointerEvent",
+  "Promise",
+  "ReactNode",
+  "Record",
+  "True",
+  "A +",
+  "AGENTS.md ›",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Enter",
+  "Escape",
+  "Home",
+  "End",
+  "Tab",
+  "Backspace",
+]);
+
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
 const VISIBLE_ATTRIBUTES = new Set([
   "aria-label",
@@ -69,40 +118,25 @@ const VISIBLE_ATTRIBUTES = new Set([
 ]);
 const VISIBLE_PROPERTIES = new Set([
   "ariaLabel",
+  "content",
+  "name",
+  "previewText",
+  "schedule",
+  "sessionTitle",
+  "status",
+  "summary",
   "description",
   "emptyText",
   "header",
   "hint",
+  "keywords",
   "label",
   "placeholder",
   "title",
   "tooltip",
 ]);
-const COPY_CALLS = new Set(["onShowToast", "showToast", "setToast"]);
-const TECHNICAL_STRINGS = new Set([
-  "all",
-  "appearance",
-  "bottom",
-  "claude",
-  "code",
-  "dark",
-  "default",
-  "desktop-app",
-  "left",
-  "light",
-  "local",
-  "manual",
-  "none",
-  "plugins",
-  "right",
-  "scheduled",
-  "scheduled-new",
-  "session",
-  "sessions",
-  "settings",
-  "system",
-  "web",
-]);
+const COPY_CALLS = new Set(["onNotice", "onShowToast", "showToast", "setToast"]);
+const TECHNICAL_STRINGS = new Set([]);
 
 function walkFiles(dir, output = []) {
   if (!fs.existsSync(dir)) return output;
@@ -182,10 +216,143 @@ export function extractExplicitTranslationKeys() {
   return [...keys].sort((a, b) => a.localeCompare(b));
 }
 
+
+export function extractCallAndArrayCopyKeys() {
+  const keys = new Set();
+  for (const filePath of sourceFiles()) {
+    if (filePath.endsWith(path.join("src", "data", "mockData.ts"))) continue;
+    const sourceFile = parseSource(filePath);
+    const visit = (node) => {
+      if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && looksLikeVisibleCopy(node.text) && !isInsideTranslatorCall(node)) {
+        const parent = node.parent;
+        if ((parent && ts.isArrayLiteralExpression(parent)) || (parent && ts.isCallExpression(parent))) {
+          keys.add(node.text.replace(/\s+/g, " ").trim());
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+  }
+  return [...keys].sort((a, b) => a.localeCompare(b));
+}
+
+
+const MOCK_COPY_PROPERTIES = new Set([
+  "content",
+  "customInstructions",
+  "description",
+  "error",
+  "name",
+  "previewText",
+  "schedule",
+  "sessionTitle",
+  "status",
+  "summary",
+  "thinking",
+  "timestamp",
+  "title",
+  "updatedAt",
+  "updatedLabel",
+]);
+
+function splitFileStem(value) {
+  const match = String(value).match(/^(.+)(\.[A-Za-z0-9]{1,8})$/);
+  return match ? match[1] : null;
+}
+
+export function extractMockSchemaKeys() {
+  const filePath = path.join(SRC_ROOT, "data", "mockData.ts");
+  const keys = new Set();
+  if (!fs.existsSync(filePath)) return [];
+  const sourceFile = parseSource(filePath);
+  const visit = (node) => {
+    if (ts.isPropertyAssignment(node) && MOCK_COPY_PROPERTIES.has(node.name.getText(sourceFile))) {
+      const text = stringLiteralText(node.initializer);
+      if (text) {
+        const normalized = text.trim();
+        if (normalized) {
+          const stem = node.name.getText(sourceFile) === "name" ? splitFileStem(normalized) : null;
+          keys.add(stem ?? normalized);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return [...keys].sort((a, b) => a.localeCompare(b));
+}
+
+export function extractSettingsKeywordKeys() {
+  const filePath = path.join(SRC_ROOT, "components", "SettingsModal.tsx");
+  const keys = new Set();
+  if (!fs.existsSync(filePath)) return [];
+  const sourceFile = parseSource(filePath);
+  const visit = (node) => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText(sourceFile) === "keywords" &&
+      ts.isArrayLiteralExpression(node.initializer)
+    ) {
+      for (const element of node.initializer.elements) {
+        const text = stringLiteralText(element);
+        if (text) keys.add(text.trim());
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return [...keys].filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+
+export function extractVisibleConfigurationKeys() {
+  const files = sourceFiles().filter((filePath) => !filePath.endsWith(path.join("src", "data", "mockData.ts")));
+  return [...new Set(scanVisibleConfigurationCopy(files).map((finding) => finding.text))].sort((a, b) => a.localeCompare(b));
+}
+
+function hasAncestor(node, predicate) {
+  let current = node.parent;
+  while (current) {
+    if (predicate(current)) return true;
+    current = current.parent;
+  }
+  return false;
+}
+
+export function extractConditionalCopyKeys() {
+  const keys = new Set();
+  for (const filePath of sourceFiles()) {
+    if (filePath.includes(`${path.sep}i18n${path.sep}`)) continue;
+    const sourceFile = parseSource(filePath);
+    const visit = (node) => {
+      if (
+        (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+        !isInsideTranslatorCall(node) &&
+        hasAncestor(node, ts.isConditionalExpression) &&
+        !hasAncestor(node, (ancestor) => ts.isJsxAttribute(ancestor) && ancestor.name.getText(sourceFile) === "className")
+      ) {
+        const normalized = node.text.replace(/\s+/g, " ").trim();
+        if (looksLikeVisibleCopy(normalized)) keys.add(splitFileStem(normalized) ?? normalized);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+  }
+  return [...keys].sort((a, b) => a.localeCompare(b));
+}
+
 export function extractCatalogKeys() {
-  return [...new Set([...extractExplicitTranslationKeys(), ...ELECTRON_MENU_KEYS])].sort((a, b) =>
-    a.localeCompare(b)
-  );
+  return [
+    ...new Set([
+      ...extractExplicitTranslationKeys(),
+      ...extractVisibleConfigurationKeys(),
+      ...extractConditionalCopyKeys(),
+      ...extractCallAndArrayCopyKeys(),
+      ...extractMockSchemaKeys(),
+      ...extractSettingsKeywordKeys(),
+      ...ELECTRON_MENU_KEYS,
+      ...CANONICAL_UI_VALUES,
+    ]),
+  ].sort((a, b) => a.localeCompare(b));
 }
 
 export function validateCatalogs(expectedKeys, { includeElectron = true } = {}) {
@@ -245,12 +412,24 @@ export function looksLikeVisibleCopy(value) {
   const text = String(value ?? "").replace(/\s+/g, " ").trim();
   if (text.length < 2 || !LETTER_PATTERN.test(text)) return false;
   if (TECHNICAL_STRINGS.has(text) || TECHNICAL_STRINGS.has(text.toLowerCase())) return false;
+  if (TECHNICAL_EXACT_STRINGS.has(text)) return false;
+  if (/^[a-z][A-Za-z0-9]*$/.test(text)) return false;
+  if (/^(?:\[|:scope|input,|[.#])[\S\s]*$/.test(text)) return false;
+  if (/^var\(--/.test(text)) return false;
+  if (/^\(?prefers-/.test(text)) return false;
+  if (/^\d+(?:\.\d+)?\s?(?:px|ms|s|d|h|w|m|y|%)$/.test(text)) return false;
+  if (/^\d+(?:\.\d+)?\s?(?:B|KB|MB|GB)$/i.test(text)) return false;
+  if (/^\d+(?:px)?(?:\s+\d+(?:px)?)+$/.test(text)) return false;
+  if (/^(?:calc|linear-gradient|radial-gradient)\(/.test(text)) return false;
+  if (/^\d+px\s+solid\s+/.test(text)) return false;
+  if (/^[Mm]\d/.test(text)) return false;
+  if (/^[a-z]{2}(?:-[A-Z][A-Za-z0-9]+)+$/.test(text)) return false;
   if (URL_PATTERN.test(text) || EMAIL_PATTERN.test(text) || TOKEN_PATTERN.test(text)) return false;
   if (CLASS_PATTERN.test(text) || PATH_PATTERN.test(text) || VERSION_PATTERN.test(text)) return false;
   if (/^[⌘⇧⌥⌃]/.test(text) && SHORTCUT_PATTERN.test(text)) return false;
   if (/^--?/.test(text)) return false;
   if (/^[\w-]+\.(?:css|json|tsx?|jsx?|mjs|cjs|md|png|svg|webp?|html?)$/i.test(text)) return false;
-  if (/^[a-z0-9]+(?:\/[a-z0-9._-]+)+$/i.test(text) && !text.includes(" ")) return false;
+  if (/^[a-z0-9]+(?:\/[a-z0-9._-]+)+$/i.test(text)) return false;
   if (IDENTIFIER_PATTERN.test(text) && text === text.toLowerCase()) return false;
   return true;
 }
@@ -275,6 +454,23 @@ function addRawCopyFinding(findings, sourceFile, filePath, node, text, kind) {
   });
 }
 
+export function scanVisibleConfigurationCopy(files = sourceFiles()) {
+  const findings = [];
+  for (const filePath of files) {
+    if (filePath.includes(`${path.sep}i18n${path.sep}`)) continue;
+    const sourceFile = parseSource(filePath);
+    const visit = (node) => {
+      if (ts.isPropertyAssignment(node) && VISIBLE_PROPERTIES.has(node.name.getText(sourceFile))) {
+        const text = stringLiteralText(node.initializer);
+        if (text) addRawCopyFinding(findings, sourceFile, filePath, node.initializer, text, "object-property");
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+  }
+  return findings;
+}
+
 export function scanRawCopy(files = sourceFiles()) {
   const findings = [];
   for (const filePath of files) {
@@ -292,10 +488,6 @@ export function scanRawCopy(files = sourceFiles()) {
           const text = stringLiteralText(initializer.expression);
           if (text) addRawCopyFinding(findings, sourceFile, filePath, initializer.expression, text, "jsx-attribute");
         }
-      }
-      if (ts.isPropertyAssignment(node) && VISIBLE_PROPERTIES.has(node.name.getText(sourceFile))) {
-        const text = stringLiteralText(node.initializer);
-        if (text) addRawCopyFinding(findings, sourceFile, filePath, node.initializer, text, "object-property");
       }
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && COPY_CALLS.has(node.expression.text)) {
         const text = node.arguments[0] && stringLiteralText(node.arguments[0]);
@@ -340,7 +532,7 @@ export function maskProtected(source) {
 export function unmaskProtected(text, replacements) {
   let output = String(text);
   for (const item of [...replacements].reverse()) {
-    output = output.split(item.token).join(item.value);
+    output = output.replace(new RegExp(item.token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), item.value);
   }
   return output;
 }

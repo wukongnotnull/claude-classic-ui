@@ -3,6 +3,7 @@ import { DEFAULT_USER } from "../data/mockData";
 import { Icon } from "./Icons";
 import { MenuTrigger } from "./NestedMenu";
 import { SelectControl, SettingRow, ToggleSwitch } from "./SettingsControls";
+import { t } from "../i18n/translate";
 
 // Settings groups mirroring local Claude 19.39161.4. Values are demo data.
 
@@ -26,7 +27,7 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="cds-segmented" role="radiogroup" aria-label={label}>
+    <div className="cds-segmented" role="radiogroup" aria-label={t(label)}>
       {options.map((opt) => (
         <button
           key={opt}
@@ -37,7 +38,7 @@ function Segmented<T extends string>({
           className={`cds-segmented__btn ${value === opt ? "active" : ""}`}
           onClick={() => onChange(opt)}
         >
-          {opt}
+          {t(opt)}
         </button>
       ))}
     </div>
@@ -62,16 +63,16 @@ export function AccountPanel() {
 
   return (
     <div>
-      <SectionTitle first>Profile</SectionTitle>
+      <SectionTitle first>{t("Profile")}</SectionTitle>
       <SettingRow
-        title="Avatar"
+        title={t("Avatar")}
         control={
           <button
             type="button"
             className="cds-user-avatar border-0 cursor-pointer"
             style={{ width: 32, height: 32, background: AVATAR_FILLS[avatar] }}
-            aria-label="Randomize avatar"
-            title="Randomize avatar"
+            aria-label={t("Randomize avatar")}
+            title={t("Randomize avatar")}
             onClick={() => setAvatar((v) => (v + 1) % AVATAR_FILLS.length)}
           >
             {DEFAULT_USER.initials}
@@ -79,16 +80,16 @@ export function AccountPanel() {
         }
       />
       <SettingRow
-        title="Greet you by name in this app"
+        title={t("Greet you by name in this app")}
         control={
-          <ToggleSwitch checked={greet} label="Greet you by name in this app" onChange={setGreet} />
+          <ToggleSwitch checked={greet} label={t("Greet you by name in this app")} onChange={setGreet} />
         }
       />
       <SettingRow
-        title="What best describes your work?"
+        title={t("What best describes your work?")}
         control={
           <SelectControl
-            ariaLabel="What best describes your work?"
+            ariaLabel={t("What best describes your work?")}
             value={work}
             options={WORK_OPTIONS}
             onChange={setWork}
@@ -115,7 +116,12 @@ const SERIES_FILL = {
 } as const;
 
 const compact = (n: number) =>
-  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${Math.round(n / 1000)}K` : n.toLocaleString("en-US");
+  n >= 10_000
+    ? new Intl.NumberFormat(document.documentElement.lang || "en-US", {
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }).format(n)
+    : n.toLocaleString(document.documentElement.lang || "en-US");
 
 export function UsagePanel() {
   const [range, setRange] = useState<UsageRange>("30d");
@@ -125,11 +131,9 @@ export function UsagePanel() {
     <div>
       <div className="flex items-start justify-between gap-4 mb-5">
         <p className="text-[13px] text-ink-secondary leading-relaxed m-0">
-          Token usage on this device across Claude and Code. Costs aren’t shown — your organization is
-          billed at its own provider rates.
-        </p>
+          {t("Token usage on this device across Claude and Code. Costs aren’t shown — your organization is billed at its own provider rates.")}</p>
         <div className="shrink-0">
-          <Segmented label="Time range" value={range} options={USAGE_RANGES} onChange={setRange} />
+          <Segmented label={t("Time range")} value={range} options={USAGE_RANGES} onChange={setRange} />
         </div>
       </div>
 
@@ -143,54 +147,52 @@ export function UsagePanel() {
           ] as const;
           return (
             <div key={block.name} className="rounded-xl bg-surface-0 p-3.5">
-              <div className="text-[13.5px] text-ink-secondary mb-2">{block.name}</div>
+              <div className="text-[13.5px] text-ink-secondary mb-2">{t(block.name)}</div>
               <div className="text-[12.5px] text-ink-secondary mb-2">
                 <span className="text-[14px] font-semibold text-ink-primary tabular-nums">
                   {compact(Math.round((block.input + block.output) * scale))}
                 </span>{" "}
-                input + output tokens
-              </div>
+                {t("input + output tokens")}</div>
               <dl className="m-0 text-[12.5px] text-ink-secondary">
                 {rows.map(([label, value]) => (
                   <div key={label} className="flex items-center justify-between gap-2 leading-[1.6]">
                     <dt className="flex items-center gap-1">
-                      {label}
+                      {t(label)}
                       <Icon name="info" size={12} className="text-ink-muted" />
                     </dt>
-                    <dd className="m-0 tabular-nums">{Math.round(value * scale).toLocaleString("en-US")}</dd>
+                    <dd className="m-0 tabular-nums">{Math.round(value * scale).toLocaleString(document.documentElement.lang || "en-US")}</dd>
                   </div>
                 ))}
               </dl>
               <div className="text-[12.5px] text-ink-secondary mt-2">
-                {Math.round(block.searches * scale)} web searches
-              </div>
+                {Math.round(block.searches * scale)} {t("web searches")}</div>
             </div>
           );
         })}
       </div>
 
       <p className="text-[12.5px] text-ink-secondary leading-relaxed mt-3 mb-5 max-w-[440px]">
-        Your provider’s bill covers your whole organization and charges for cached tokens, so it won’t
-        match these totals.
-      </p>
+        {t("Your provider’s bill covers your whole organization and charges for cached tokens, so it won’t match these totals.")}</p>
 
       <div className="rounded-xl border border-border-token p-4">
-        <div className="text-[14px] font-medium text-ink-primary">Tokens per day</div>
+        <div className="text-[14px] font-medium text-ink-primary">{t("Tokens per day")}</div>
         <div className="text-[12.5px] text-ink-secondary mt-1 mb-3">
-          Input and output tokens by tab, {range === "This month" ? "this month" : `last ${range.replace("d", " days")}`}
+          {range === "This month"
+            ? t("Input and output tokens by tab, this month")
+            : t("Input and output tokens by tab, last {days} days", { days: range.replace("d", "") })}
         </div>
         <div className="flex items-center gap-4 text-[12.5px] text-ink-secondary mb-3">
           {(Object.keys(SERIES_FILL) as (keyof typeof SERIES_FILL)[]).map((name) => (
             <span key={name} className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm" style={{ background: SERIES_FILL[name] }} />
-              {name}
+              {t(name)}
             </span>
           ))}
         </div>
         <div
           className="flex items-end gap-2 h-[140px] border-b border-border-token"
           role="img"
-          aria-label="Tokens per day bar chart"
+          aria-label={t("Tokens per day bar chart")}
         >
           {USAGE_DAYS.map((v, i) => (
             <span
@@ -211,39 +213,37 @@ export function YourClaudePanel({ onShowToast }: { onShowToast: (msg: string) =>
 
   return (
     <div>
-      <SectionTitle first>Instructions</SectionTitle>
+      <SectionTitle first>{t("Instructions")}</SectionTitle>
       <label className="block">
         <span className="block text-[13px] text-ink-secondary mt-2 mb-2">
-          <span className="sr-only">Instructions for Claude. </span>
-          Claude will keep these in mind across chats within Anthropic’s guidelines.
-        </span>
+          <span className="sr-only">{t("Instructions for Claude.")}</span>
+          {t("Claude will keep these in mind across chats within Anthropic’s guidelines.")}</span>
         <textarea
           className="cds-input w-full resize-none py-2.5 leading-relaxed"
           style={{ height: 72 }}
-          aria-label="Instructions for Claude"
-          placeholder="e.g. keep explanations brief and to the point"
+          aria-label={t("Instructions for Claude")}
+          placeholder={t("e.g. keep explanations brief and to the point")}
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
         />
       </label>
 
-      <SectionTitle>Memory</SectionTitle>
+      <SectionTitle>{t("Memory")}</SectionTitle>
       <SettingRow
-        title="Use memory in sessions"
-        description="Claude will read and update your memories during sessions."
-        control={<ToggleSwitch checked={memory} label="Use memory in sessions" onChange={setMemory} />}
+        title={t("Use memory in sessions")}
+        description={t("Claude will read and update your memories during sessions.")}
+        control={<ToggleSwitch checked={memory} label={t("Use memory in sessions")} onChange={setMemory} />}
       />
       <SettingRow
-        title="Claude’s memory"
-        description="View, edit, or delete what’s in memory."
+        title={t("Claude’s memory")}
+        description={t("View, edit, or delete what’s in memory.")}
         control={
           <button
             type="button"
             className="cds-btn cds-btn--secondary cds-btn--xs"
-            onClick={() => onShowToast("Memory is empty in this prototype")}
+            onClick={() => onShowToast(t("Memory is empty in this prototype"))}
           >
-            Open
-          </button>
+            {t("Open")}</button>
         }
       />
     </div>
@@ -266,7 +266,7 @@ export function NotificationsPanel({
 
   return (
     <div>
-      <SectionTitle first>On this computer</SectionTitle>
+      <SectionTitle first>{t("On this computer")}</SectionTitle>
       {["Permission requests", "Questions", "Task complete"].map((name) => (
         <SettingRow
           key={name}
@@ -282,10 +282,10 @@ export function NotificationsPanel({
         />
       ))}
       <SettingRow
-        title="Notification sound"
+        title={t("Notification sound")}
         control={
           <SelectControl
-            ariaLabel="Notification sound"
+            ariaLabel={t("Notification sound")}
             value={soundEnabled ? "System sound" : "None"}
             options={SOUND_OPTIONS}
             onChange={(v) => onSoundEnabledChange(v === "System sound")}
@@ -293,11 +293,11 @@ export function NotificationsPanel({
         }
       />
       <SettingRow
-        title="Bounce the Dock icon when Claude needs your attention"
+        title={t("Bounce the Dock icon when Claude needs your attention")}
         control={
           <ToggleSwitch
             checked={bounce}
-            label="Bounce the Dock icon when Claude needs your attention"
+            label={t("Bounce the Dock icon when Claude needs your attention")}
             onChange={setBounce}
           />
         }
@@ -310,16 +310,13 @@ export function PrivacyPanel() {
   return (
     <div className="text-[13.5px] text-ink-primary leading-relaxed">
       <p className="mt-0 mb-4">
-        You’re running Claude through your organization’s own inference provider (localhost:8080).
-        Your conversations are sent there.
-      </p>
+        {t("You’re running Claude through your organization’s own inference provider (localhost:8080). Your conversations are sent there.")}</p>
       <p className="mt-0 mb-2 text-ink-secondary">
-        What the app may send to Anthropic (configured by your organization)
-      </p>
+        {t("What the app may send to Anthropic (configured by your organization)")}</p>
       <ul className="m-0 pl-5 flex flex-col gap-1">
-        <li>Crash reports and error diagnostics, so we can fix bugs</li>
-        <li>Anonymous usage metrics including usage counts (not conversation content)</li>
-        <li>Update-check requests, so the app can stay current</li>
+        <li>{t("Crash reports and error diagnostics, so we can fix bugs")}</li>
+        <li>{t("Anonymous usage metrics including usage counts (not conversation content)")}</li>
+        <li>{t("Update-check requests, so the app can stay current")}</li>
       </ul>
     </div>
   );
@@ -362,33 +359,31 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
             type="search"
             className="cds-input w-full text-[13px]"
             style={{ height: 32, paddingLeft: 32 }}
-            placeholder="Filter your plugins"
-            aria-label="Filter your plugins"
+            placeholder={t("Filter your plugins")}
+            aria-label={t("Filter your plugins")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Segmented label="Type" value={type} options={PLUGIN_TYPES} onChange={setType} />
+        <Segmented label={t("Type")} value={type} options={PLUGIN_TYPES} onChange={setType} />
       </div>
 
-      <h3 className="sr-only">Your plugins</h3>
+      <h3 className="sr-only">{t("Your plugins")}</h3>
       <div className="flex flex-col items-center text-center py-8">
         <Icon name="plug" size={36} className="text-ink-secondary mb-3" />
-        <div className="text-[14px] font-medium text-ink-primary">No plugins yet</div>
+        <div className="text-[14px] font-medium text-ink-primary">{t("No plugins yet")}</div>
         <p className="text-[13px] text-ink-secondary mt-1 mb-0">
-          You can find and add plugins in{" "}
+          {t("You can find and add plugins in Plugins.")}{" "}
           <button
             type="button"
             className="bg-transparent border-0 p-0 text-inherit font-inherit underline underline-offset-2 cursor-pointer"
             onClick={onOpenPlugins}
           >
-            Plugins
-          </button>
-          .
+            {t("Open Plugins")}</button>
         </p>
       </div>
 
-      <div className="text-[12.5px] text-ink-secondary mt-4 mb-1">Built-in tools</div>
+      <div className="text-[12.5px] text-ink-secondary mt-4 mb-1">{t("Built-in tools")}</div>
       {(["Web search", "Web fetch"] as const).map((tool) => (
         <SettingRow
           key={tool}
@@ -404,13 +399,12 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
         />
       ))}
       <p className="text-[13px] text-ink-secondary mt-2 mb-0">
-        A task or session that’s already running may not get a change until it next starts.
-      </p>
+        {t("A task or session that’s already running may not get a change until it next starts.")}</p>
 
-      <SectionTitle>Active</SectionTitle>
-      <div className="text-[12.5px] text-ink-secondary mt-3 mb-1">Included</div>
+      <SectionTitle>{t("Active")}</SectionTitle>
+      <div className="text-[12.5px] text-ink-secondary mt-3 mb-1">{t("Included")}</div>
       {skills.length === 0 ? (
-        <p className="text-[13px] text-ink-muted my-3">No matching plugins</p>
+        <p className="text-[13px] text-ink-muted my-3">{t("No matching plugins")}</p>
       ) : (
         skills.map((name) => (
           <div
@@ -422,10 +416,10 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium text-ink-primary truncate">{name}</span>
-              <span className="block text-[12.5px] text-ink-secondary">Skill · From Anthropic</span>
+              <span className="block text-[12.5px] text-ink-secondary">{t("Skill · From Anthropic")}</span>
             </span>
             <MenuTrigger
-              label={`More actions for ${name}`}
+              label={t("More actions for {name}", { name })}
               placement="bottom-end"
               minWidth={120}
               items={[{ id: "remove", label: "Remove", disabled: true }]}
@@ -434,8 +428,8 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                  aria-label={`More actions for ${name}`}
-                  title={`More actions for ${name}`}
+                  aria-label={t("More actions for {name}", { name })}
+                  title={t("More actions for {name}", { name })}
                   onClick={toggle}
                   {...ariaProps}
                 >
@@ -453,16 +447,15 @@ export function PluginsPanel({ onOpenPlugins }: { onOpenPlugins: () => void }) {
 export function ImportExportPanel({ onShowToast }: { onShowToast: (msg: string) => void }) {
   return (
     <SettingRow
-      title="Import"
-      description="To continue chats or work you started on claude.ai, or in an earlier Claude setup, import them here. Each import is a one-time copy and won’t stay in sync."
+      title={t("Import")}
+      description={t("To continue chats or work you started on claude.ai, or in an earlier Claude setup, import them here. Each import is a one-time copy and won’t stay in sync.")}
       control={
         <button
           type="button"
           className="cds-btn cds-btn--secondary cds-btn--xs"
-          onClick={() => onShowToast("Import is not part of this prototype")}
+          onClick={() => onShowToast(t("Import is not part of this prototype"))}
         >
-          Import…
-        </button>
+          {t("Import…")}</button>
       }
     />
   );
@@ -471,19 +464,17 @@ export function ImportExportPanel({ onShowToast }: { onShowToast: (msg: string) 
 export function DeveloperPanel({ onShowToast }: { onShowToast: (msg: string) => void }) {
   return (
     <div>
-      <SectionTitle first>Local MCP servers</SectionTitle>
+      <SectionTitle first>{t("Local MCP servers")}</SectionTitle>
       <p className="text-[13px] text-ink-secondary mt-1 mb-4">
-        Add and manage MCP servers that you’re working on.
-      </p>
+        {t("Add and manage MCP servers that you’re working on.")}</p>
       <div className="rounded-xl border border-border-token flex flex-col items-center gap-3 py-8">
-        <span className="text-[13.5px] text-ink-secondary">No servers added</span>
+        <span className="text-[13.5px] text-ink-secondary">{t("No servers added")}</span>
         <button
           type="button"
           className="cds-btn cds-btn--secondary cds-btn--sm"
-          onClick={() => onShowToast("Config editing is not part of this prototype")}
+          onClick={() => onShowToast(t("Config editing is not part of this prototype"))}
         >
-          Edit config
-        </button>
+          {t("Edit config")}</button>
       </div>
       <a
         className="inline-flex items-center gap-1 text-[13px] text-ink-secondary underline underline-offset-2 mt-4"
@@ -491,8 +482,7 @@ export function DeveloperPanel({ onShowToast }: { onShowToast: (msg: string) => 
         target="_blank"
         rel="noreferrer"
       >
-        Developer docs
-        <Icon name="arrow-square-out" size={12} />
+        {t("Developer docs")}<Icon name="arrow-square-out" size={12} />
       </a>
     </div>
   );

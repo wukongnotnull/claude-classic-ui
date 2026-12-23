@@ -10,6 +10,8 @@ import type {
 } from "../types";
 import { Dialog } from "./Dialog";
 import { Icon, type IconName } from "./Icons";
+import { useI18n } from "../i18n/I18nContext";
+import { t } from "../i18n/translate";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -53,6 +55,7 @@ export function CommandPalette({
   onClose,
   onNavigate,
 }: CommandPaletteProps) {
+  const { locale } = useI18n();
   const [query, setQuery] = useState("");
   const [filterType, setFilterType] = useState<SearchFilterType>(initialTab);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -155,7 +158,7 @@ export function CommandPalette({
       }
     }
 
-    if (matches("New session", "New chat")) {
+    if (matches(t("New session"), t("New chat"), "New session", "New chat")) {
       list.push({
         id: "action-new-session",
         section: "Actions",
@@ -169,7 +172,7 @@ export function CommandPalette({
     }
 
     return list;
-  }, [query, filterType, sessions, projects, artifacts, scheduledTasks, folderMap, onNavigate, onClose]);
+  }, [query, filterType, sessions, projects, artifacts, scheduledTasks, folderMap, onNavigate, onClose, locale]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -187,11 +190,11 @@ export function CommandPalette({
       if (rows.length > 0) setSelectedIndex((prev) => (prev - 1 + rows.length) % rows.length);
     } else if (e.key === "ArrowRight" && !query) {
       e.preventDefault();
-      const idx = FILTER_TABS.findIndex((t) => t.id === filterType);
+      const idx = FILTER_TABS.findIndex((tab) => tab.id === filterType);
       setFilterType(FILTER_TABS[(idx + 1) % FILTER_TABS.length].id);
     } else if (e.key === "ArrowLeft" && !query) {
       e.preventDefault();
-      const idx = FILTER_TABS.findIndex((t) => t.id === filterType);
+      const idx = FILTER_TABS.findIndex((tab) => tab.id === filterType);
       setFilterType(FILTER_TABS[(idx - 1 + FILTER_TABS.length) % FILTER_TABS.length].id);
     } else if (e.key === "Enter" && rows[selectedIndex]) {
       e.preventDefault();
@@ -205,7 +208,7 @@ export function CommandPalette({
     <Dialog
       open={open}
       onClose={onClose}
-      ariaLabel="Search"
+      ariaLabel={t("Search")}
       alignTop
       maxWidth={672}
       className="cds-command"
@@ -218,8 +221,8 @@ export function CommandPalette({
           ref={inputRef}
           type="text"
           className="cds-command-input"
-          placeholder="Search"
-          aria-label="Search"
+          placeholder={t("Search")}
+          aria-label={t("Search")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -227,7 +230,7 @@ export function CommandPalette({
         <button
           type="button"
           className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-          aria-label="Close"
+          aria-label={t("Close")}
           onClick={onClose}
         >
           <Icon name="x" size={15} />
@@ -237,7 +240,7 @@ export function CommandPalette({
       {/* 6 Type filter tabs */}
       <div
         role="tablist"
-        aria-label="Type"
+        aria-label={t("Type")}
         className="flex items-center gap-1 px-3 py-2 border-b border-border-token overflow-x-auto"
       >
         {FILTER_TABS.map((tab) => {
@@ -255,7 +258,7 @@ export function CommandPalette({
               }`}
               onClick={() => setFilterType(tab.id)}
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           );
         })}
@@ -266,19 +269,19 @@ export function CommandPalette({
         className="cds-command-list"
         style={{ height: "min(440px, calc(100dvh - 300px))", maxHeight: "none" }}
         role="listbox"
-        aria-label="Command palette options"
+        aria-label={t("Command palette options")}
       >
         {rows.length === 0 ? (
           <div className="cds-empty-state py-10">
             <Icon name="magnifying-glass" size={24} className="text-ink-muted" />
-            <div className="cds-empty-title">No matching results</div>
-            <p className="cds-empty-hint">Try another keyword or switch category tab.</p>
+            <div className="cds-empty-title">{t("No matching results")}</div>
+            <p className="cds-empty-hint">{t("Try another keyword or switch category tab.")}</p>
           </div>
         ) : (
           <>
             {recentRows.length > 0 && (
               <div className="flex flex-col gap-0.5 mb-1.5">
-                <div className="cds-sidebar-section">Recents</div>
+                <div className="cds-sidebar-section">{t("Recents")}</div>
                 {recentRows.map((row) => {
                   const idx = runningIdx++;
                   const selected = idx === selectedIndex;
@@ -295,7 +298,7 @@ export function CommandPalette({
                       <span className="flex items-center gap-2.5 min-w-0 flex-1">
                         <Icon name={row.icon} size={15} className="text-ink-muted shrink-0" />
                         <span className="truncate text-[13.5px] text-ink-primary">
-                          {row.title}
+                          {t(row.title)}
                         </span>
                         {row.subtitle && (
                           <span className="truncate text-[12.5px] text-ink-muted">
@@ -306,7 +309,7 @@ export function CommandPalette({
                       <span className="flex items-center gap-2 shrink-0">
                         {row.badge && (
                           <span className="text-[11.5px] font-mono text-ink-muted">
-                            {row.badge}
+                            {t(row.badge)}
                           </span>
                         )}
                         {selected && <Icon name="dots-three" size={15} className="text-ink-secondary" />}
@@ -324,7 +327,7 @@ export function CommandPalette({
 
             {actionRows.length > 0 && (
               <div className="flex flex-col gap-0.5">
-                <div className="cds-sidebar-section">Actions</div>
+                <div className="cds-sidebar-section">{t("Actions")}</div>
                 {actionRows.map((row) => {
                   const idx = runningIdx++;
                   const selected = idx === selectedIndex;
@@ -341,7 +344,7 @@ export function CommandPalette({
                       <span className="flex items-center gap-2.5 min-w-0 flex-1">
                         <Icon name={row.icon} size={15} className="text-ink-muted shrink-0" />
                         <span className="truncate text-[13.5px] text-ink-primary">
-                          {row.title}
+                          {t(row.title)}
                         </span>
                       </span>
                       {selected && (
@@ -362,13 +365,12 @@ export function CommandPalette({
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-t border-border-token bg-surface-0 text-[11.5px] text-ink-muted">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="inline-flex items-center gap-1">
-            <span>Close</span>
+            <span>{t("Close")}</span>
             <kbd className="px-1.5 py-0.5 rounded border border-border-token bg-surface-2 font-mono text-[10.5px]">
-              Esc
-            </kbd>
+              {t("Esc")}</kbd>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span>Change type</span>
+            <span>{t("Change type")}</span>
             <kbd className="px-1 py-0.5 rounded border border-border-token bg-surface-2 font-mono text-[10.5px]">
               ←
             </kbd>
@@ -377,13 +379,13 @@ export function CommandPalette({
             </kbd>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span>Filters</span>
+            <span>{t("Filters")}</span>
             <kbd className="px-1.5 py-0.5 rounded border border-border-token bg-surface-2 font-mono text-[10.5px]">
               /
             </kbd>
           </span>
           <span className="inline-flex items-center gap-1">
-            <span>Actions</span>
+            <span>{t("Actions")}</span>
             <kbd className="px-1 py-0.5 rounded border border-border-token bg-surface-2 font-mono text-[10.5px]">
               ⌥
             </kbd>
@@ -400,10 +402,9 @@ export function CommandPalette({
             onClose();
           }}
         >
-          <span>Compose</span>
+          <span>{t("Compose")}</span>
           <kbd className="px-1.5 py-0.5 rounded border border-border-token bg-surface-2 font-mono text-[10.5px]">
-            Tab
-          </kbd>
+            {t("Tab")}</kbd>
         </button>
       </div>
     </Dialog>

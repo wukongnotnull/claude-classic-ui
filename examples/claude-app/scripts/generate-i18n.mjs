@@ -90,6 +90,15 @@ async function requestTranslation(text, targetLocale, attempts = 3) {
   throw lastError;
 }
 
+
+async function translateSingle(entry, targetLocale) {
+  const translatedPayload = await requestTranslation(entry.masked.text, targetLocale);
+  const translated = unmaskProtected(translatedPayload, entry.masked.replacements);
+  const differences = protectionDifferences(entry.key, translated);
+  if (differences.length) throw new Error(differences.join(", "));
+  return translated;
+}
+
 async function translateMissing(keys, locale) {
   const targetLocale = GOOGLE_TARGET_LOCALE[locale];
   const entries = keys.map((key) => ({ key, masked: maskProtected(key) }));
@@ -105,13 +114,23 @@ async function translateMissing(keys, locale) {
         const translated = unmaskProtected(parts[index], entry.masked.replacements);
         const differences = protectionDifferences(entry.key, translated);
         if (differences.length) {
-          failures.push(`${entry.key}: ${differences.join(", ")}`);
+          try {
+            output[entry.key] = await translateSingle(entry, targetLocale);
+          } catch (singleError) {
+            failures.push(`${entry.key}: ${differences.join(", ")}; single retry: ${singleError.message}`);
+          }
         } else {
           output[entry.key] = translated;
         }
       }
     } catch (error) {
-      for (const entry of chunk) failures.push(`${entry.key}: ${error.message}`);
+      for (const entry of chunk) {
+        try {
+          output[entry.key] = await translateSingle(entry, targetLocale);
+        } catch (singleError) {
+          failures.push(`${entry.key}: ${singleError.message}`);
+        }
+      }
     }
   }
   return { output, failures };
@@ -128,7 +147,11 @@ async function main() {
   for (const locale of LOCALE_CODES.filter((code) => code !== "en-US")) {
     const existing = catalogs[locale] ?? {};
     const localeOverrides = overrides[locale] ?? {};
-    const missing = keys.filter((key) => typeof existing[key] !== "string" || existing[key].trim() === "");
+    const missing = keys.filter(
+      (key) =>
+        localeOverrides[key] === undefined &&
+        (typeof existing[key] !== "string" || existing[key].trim() === "")
+    );
     missingByLocale[locale] = missing;
     const generated = missing.length ? await translateMissing(missing, locale) : { output: {}, failures: [] };
     const merged = {};

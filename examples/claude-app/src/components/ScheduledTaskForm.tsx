@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ScheduledTaskItem } from "../types";
 import { Icon } from "./Icons";
 import { SelectControl } from "./SettingsControls";
+import { t } from "../i18n/translate";
 
 interface ScheduledTaskFormProps {
   folders: string[];
@@ -15,7 +16,11 @@ const MODELS = ["Default", "Claude Sonnet 4", "Claude Opus 4", "Claude Haiku 4"]
 
 const formatTime = (value: string) => {
   const [h, m] = value.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  const date = new Date(2024, 0, 1, h, m);
+  return new Intl.DateTimeFormat(document.documentElement.lang || "en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
 };
 
 // "New local scheduled task" page from local Claude 19.39161.4 (Code mode).
@@ -48,7 +53,12 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
             title: name.trim(),
             description: description.trim(),
             schedule:
-              frequency === "Hourly" ? "Hourly" : `${frequency === "Weekly" ? "Every week" : frequency} at ${formatTime(time)}`,
+              frequency === "Hourly"
+                ? t("Hourly")
+                : t("{frequency} at {time}", {
+                    frequency: frequency === "Weekly" ? t("Every week") : t(frequency),
+                    time: formatTime(time),
+                  }),
             icon: "clock",
             enabled: true,
           });
@@ -56,11 +66,11 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
       >
         <div className="flex items-center gap-2.5 rounded-xl border border-border-token px-4 py-3 text-[13.5px] text-ink-primary">
           <Icon name="info" size={15} className="text-ink-secondary shrink-0" />
-          <span>Local scheduled tasks only run while your computer is awake and online.</span>
+          <span>{t("Local scheduled tasks only run while your computer is awake and online.")}</span>
         </div>
 
         <label className="flex flex-col gap-2 text-[13.5px] text-ink-primary">
-          <span>Name{required}</span>
+          <span>{t("Name")}{required}</span>
           <input
             type="text"
             className="cds-input"
@@ -72,30 +82,30 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
         </label>
 
         <label className="flex flex-col gap-2 text-[13.5px] text-ink-primary">
-          <span>Description{required}</span>
+          <span>{t("Description")}{required}</span>
           <input
             type="text"
             className="cds-input"
             required
-            placeholder="Review yesterday's commits and flag anything concerning"
+            placeholder={t("Review yesterday's commits and flag anything concerning")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </label>
 
         <div className="flex flex-col gap-2 text-[13.5px] text-ink-primary">
-          <label htmlFor="task-instructions">Instructions</label>
+          <label htmlFor="task-instructions">{t("Instructions")}</label>
           <textarea
             id="task-instructions"
             className="cds-input resize-none py-2.5 leading-relaxed"
             style={{ height: 120 }}
-            placeholder="Look at the commits from the last 24 hours. Summarize what changed, call out any risky patterns or missing tests, and note anything worth following up on."
+            placeholder={t("Look at the commits from the last 24 hours. Summarize what changed, call out any risky patterns or missing tests, and note anything worth following up on.")}
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
           />
           <div className="flex flex-wrap items-center justify-between gap-3 text-[13px]">
             <SelectControl
-              ariaLabel="Folder"
+              ariaLabel={t("Folder")}
               value={folder}
               options={["Select folder", ...folders]}
               onChange={setFolder}
@@ -103,24 +113,23 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
             <div className="flex items-center gap-3">
               <label className="flex items-center gap-1.5 text-ink-muted">
                 <input type="checkbox" disabled />
-                Worktree
-              </label>
+                {t("Worktree")}</label>
               <SelectControl
-                ariaLabel="Permissions"
+                ariaLabel={t("Permissions")}
                 value={permissions}
                 options={PERMISSIONS}
                 onChange={setPermissions}
               />
-              <SelectControl ariaLabel="Model" value={model} options={MODELS} onChange={setModel} />
+              <SelectControl ariaLabel={t("Model")} value={model} options={MODELS} onChange={setModel} />
             </div>
           </div>
         </div>
 
         <div className="flex flex-col gap-2 text-[13.5px] text-ink-primary">
-          <span>Schedule</span>
+          <span>{t("Schedule")}</span>
           <div className="flex items-center gap-2">
             <SelectControl
-              ariaLabel="Frequency"
+              ariaLabel={t("Frequency")}
               filled
               value={frequency}
               options={FREQUENCIES}
@@ -131,7 +140,7 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
                 type="time"
                 className="cds-input tabular-nums"
                 style={{ width: 132, height: 30 }}
-                aria-label="Time"
+                aria-label={t("Time")}
                 value={time}
                 onChange={(e) => setTime(e.target.value || "09:00")}
               />
@@ -141,17 +150,14 @@ export function ScheduledTaskForm({ folders, onCancel, onCreate }: ScheduledTask
             </span>
           </div>
           <p className="text-[12.5px] text-ink-secondary m-0">
-            Scheduled tasks use a randomized delay of several minutes for server performance.
-          </p>
+            {t("Scheduled tasks use a randomized delay of several minutes for server performance.")}</p>
         </div>
 
         <div className="flex justify-end gap-2">
           <button type="button" className="cds-btn cds-btn--secondary cds-btn--sm" onClick={onCancel}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button type="submit" className="cds-btn cds-btn--strong cds-btn--sm" disabled={!canCreate}>
-            Create
-          </button>
+            {t("Create")}</button>
         </div>
       </form>
     </div>

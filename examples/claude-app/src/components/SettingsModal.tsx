@@ -21,6 +21,7 @@ import {
   UsagePanel,
   YourClaudePanel,
 } from "./SettingsPanels";
+import { t } from "../i18n/translate";
 
 interface SettingsModalProps {
   open: boolean;
@@ -33,14 +34,14 @@ interface SettingsModalProps {
 }
 
 interface NavGroup {
-  items: { id: SettingsTabId; label: string; icon: IconName; keywords: string }[];
+  items: { id: SettingsTabId; label: string; icon: IconName; keywords: string[] }[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
   {
     items: [
-      { id: "account", label: "Account", icon: "user", keywords: "profile email sign out plan" },
-      { id: "usage", label: "Usage", icon: "gauge", keywords: "limits tokens quota" },
+      { id: "account", label: "Account", icon: "user", keywords: ["profile", "email", "sign out", "plan"] },
+      { id: "usage", label: "Usage", icon: "gauge", keywords: ["limits", "tokens", "quota"] },
     ],
   },
   {
@@ -49,32 +50,41 @@ const NAV_GROUPS: NavGroup[] = [
         id: "appearance",
         label: "Appearance",
         icon: "palette",
-        keywords: "theme light dark system font zoom width accessibility motion contrast",
+        keywords: ["theme", "light", "dark", "system", "font", "zoom", "width", "accessibility", "motion", "contrast"],
       },
       {
         id: "your-claude",
         label: "Your Claude",
         icon: "call-bell",
-        keywords: "preferences profile instructions memory",
+        keywords: ["preferences", "profile", "instructions", "memory"],
       },
       {
         id: "notifications",
         label: "Notifications",
         icon: "bell",
-        keywords: "sound chime alerts desktop badge",
+        keywords: ["sound", "chime", "alerts", "desktop", "badge"],
       },
-      { id: "privacy", label: "Privacy", icon: "shield", keywords: "data retention export delete" },
+      { id: "privacy", label: "Privacy", icon: "shield", keywords: ["data", "retention", "export", "delete"] },
     ],
   },
   {
     items: [
-      { id: "plugins", label: "Plugins", icon: "plug", keywords: "connectors skills mcp" },
+      { id: "plugins", label: "Plugins", icon: "plug", keywords: ["connectors", "skills", "mcp"] },
       {
         id: "code",
         label: "Code",
         icon: "code",
-        keywords:
-          "branch prefix transcript worktree sandbox pull requests browser memory instructions",
+        keywords: [
+          "branch",
+          "prefix",
+          "transcript",
+          "worktree",
+          "sandbox",
+          "pull requests",
+          "browser",
+          "memory",
+          "instructions",
+        ],
       },
     ],
   },
@@ -84,19 +94,19 @@ const NAV_GROUPS: NavGroup[] = [
         id: "desktop-app",
         label: "Desktop app",
         icon: "desktop",
-        keywords: "version startup menu bar awake storage folder trusted shortcuts focus",
+        keywords: ["version", "startup", "menu bar", "awake", "storage", "folder", "trusted", "shortcuts", "focus"],
       },
       {
         id: "import-export",
         label: "Import & export",
         icon: "download-simple",
-        keywords: "backup json export data",
+        keywords: ["backup", "json", "export", "data"],
       },
       {
         id: "developer",
         label: "Developer",
         icon: "wrench",
-        keywords: "diagnostics logs provider window focus",
+        keywords: ["diagnostics", "logs", "provider", "window", "focus"],
       },
     ],
   },
@@ -126,7 +136,9 @@ export function SettingsModal({
     if (!q) return NAV_GROUPS;
     return NAV_GROUPS.map((g) => ({
       items: g.items.filter(
-        (i) => i.label.toLowerCase().includes(q) || i.keywords.includes(q)
+        (i) =>
+          t(i.label).toLowerCase().includes(q) ||
+          i.keywords.some((keyword) => t(keyword).toLowerCase().includes(q))
       ),
     })).filter((g) => g.items.length > 0);
   }, [search]);
@@ -136,7 +148,7 @@ export function SettingsModal({
       <Dialog
         open={open}
         onClose={onClose}
-        ariaLabel="Settings"
+        ariaLabel={t("Settings")}
         maxWidth={1024}
       >
         <div
@@ -145,11 +157,11 @@ export function SettingsModal({
         >
           {/* Top header */}
           <div className="cds-dialog-header py-3.5 px-5">
-            <h2 className="cds-dialog-title text-[15.5px]">Settings</h2>
+            <h2 className="cds-dialog-title text-[15.5px]">{t("Settings")}</h2>
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-              aria-label="Close"
+              aria-label={t("Close")}
               onClick={onClose}
             >
               <Icon name="x" size={16} />
@@ -170,14 +182,14 @@ export function SettingsModal({
                   type="text"
                   className="cds-input w-full text-[12.5px]"
                   style={{ height: 30, paddingLeft: 28 }}
-                  placeholder="Search"
-                  aria-label="Search settings"
+                  placeholder={t("Search")}
+                  aria-label={t("Search settings")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
 
-              <nav aria-label="Settings sections" className="flex flex-col gap-3">
+              <nav aria-label={t("Settings sections")} className="flex flex-col gap-3">
                 {filteredGroups.map((group, idx) => (
                   <div
                     key={idx}
@@ -197,7 +209,7 @@ export function SettingsModal({
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon name={item.icon} size={15} className="shrink-0" />
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{t(item.label)}</span>
                         </span>
                       </button>
                     ))}
@@ -211,42 +223,41 @@ export function SettingsModal({
               {activeTab === "appearance" && (
                 <div>
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    General
-                  </h3>
+                    {t("General")}</h3>
                   <SettingRow
-                    title="Theme"
+                    title={t("Theme")}
                     control={
-                      <div className="cds-segmented" role="radiogroup" aria-label="Theme">
+                      <div className="cds-segmented" role="radiogroup" aria-label={t("Theme")}>
                         {(
                           [
                             { id: "system", icon: "desktop" },
                             { id: "light", icon: "sun" },
                             { id: "dark", icon: "moon" },
                           ] as { id: ThemePreference; icon: IconName }[]
-                        ).map((t) => (
+                        ).map((themeOption) => (
                           <button
-                            key={t.id}
+                            key={themeOption.id}
                             type="button"
                             role="radio"
-                            aria-checked={settings.theme === t.id}
-                            aria-selected={settings.theme === t.id}
-                            aria-label={t.id[0].toUpperCase() + t.id.slice(1)}
-                            title={t.id[0].toUpperCase() + t.id.slice(1)}
-                            className={`cds-segmented__btn px-2 ${settings.theme === t.id ? "active" : ""}`}
-                            onClick={() => onUpdate("theme", t.id)}
+                            aria-checked={settings.theme === themeOption.id}
+                            aria-selected={settings.theme === themeOption.id}
+                            aria-label={t(themeOption.id[0].toUpperCase() + themeOption.id.slice(1))}
+                            title={t(themeOption.id[0].toUpperCase() + themeOption.id.slice(1))}
+                            className={`cds-segmented__btn px-2 ${settings.theme === themeOption.id ? "active" : ""}`}
+                            onClick={() => onUpdate("theme", themeOption.id)}
                           >
-                            <Icon name={t.icon} size={15} />
+                            <Icon name={themeOption.icon} size={15} />
                           </button>
                         ))}
                       </div>
                     }
                   />
                   <SettingRow
-                    title="Interface font"
-                    description="Font for the whole interface — menus, sidebars, and panels."
+                    title={t("Interface font")}
+                    description={t("Font for the whole interface — menus, sidebars, and panels.")}
                     control={
                       <SelectControl
-                        ariaLabel="Interface font"
+                        ariaLabel={t("Interface font")}
                         value={settings.interfaceFont}
                         options={["Default · System", "Warm Sans"] as const}
                         onChange={(v) => onUpdate("interfaceFont", v)}
@@ -254,10 +265,10 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Response font"
-                    description="Three-mode assistant reading voice."
+                    title={t("Response font")}
+                    description={t("Three-mode assistant reading voice.")}
                     control={
-                      <div className="cds-segmented" role="radiogroup" aria-label="Response font">
+                      <div className="cds-segmented" role="radiogroup" aria-label={t("Response font")}>
                         {(
                           [
                             { id: "default", label: "Default" },
@@ -274,30 +285,30 @@ export function SettingsModal({
                             className={`cds-segmented__btn ${settings.responseFont === opt.id ? "active" : ""}`}
                             onClick={() => onUpdate("responseFont", opt.id)}
                           >
-                            {opt.label}
+                            {t(opt.label)}
                           </button>
                         ))}
                       </div>
                     }
                   />
                   <SettingRow
-                    title="Transcript width"
-                    description="How wide the conversation and message box can get."
+                    title={t("Transcript width")}
+                    description={t("How wide the conversation and message box can get.")}
                     control={
                       <SelectControl
-                        ariaLabel="Transcript width"
+                        ariaLabel={t("Transcript width")}
                         value={settings.transcriptWidth}
                         options={["narrow", "wide"] as readonly TranscriptWidth[]}
-                        formatLabel={(v) => (v === "narrow" ? "Narrow" : "Wide")}
+                        formatLabel={(v) => (v === "narrow" ? t("Narrow") : t("Wide"))}
                         onChange={(v) => onUpdate("transcriptWidth", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Zoom"
+                    title={t("Zoom")}
                     control={
                       <SelectControl
-                        ariaLabel="Zoom"
+                        ariaLabel={t("Zoom")}
                         value={settings.zoom}
                         options={["90%", "100%", "110%", "125%"] as const}
                         onChange={(v) => onUpdate("zoom", v)}
@@ -306,13 +317,12 @@ export function SettingsModal({
                   />
 
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">
-                    Accessibility
-                  </h3>
+                    {t("Accessibility")}</h3>
                   <SettingRow
-                    title="Motion"
+                    title={t("Motion")}
                     control={
                       <SelectControl
-                        ariaLabel="Motion"
+                        ariaLabel={t("Motion")}
                         value={settings.motion}
                         options={["System", "Reduced"] as const}
                         onChange={(v) => onUpdate("motion", v)}
@@ -320,10 +330,10 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Contrast"
+                    title={t("Contrast")}
                     control={
                       <SelectControl
-                        ariaLabel="Contrast"
+                        ariaLabel={t("Contrast")}
                         value={settings.contrast}
                         options={["System", "Higher"] as const}
                         onChange={(v) => onUpdate("contrast", v)}
@@ -331,10 +341,10 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Popups"
+                    title={t("Popups")}
                     control={
                       <SelectControl
-                        ariaLabel="Popups"
+                        ariaLabel={t("Popups")}
                         value={settings.popups}
                         options={["Auto-dismiss", "Stay open"] as const}
                         onChange={(v) => onUpdate("popups", v)}
@@ -342,45 +352,45 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Dynamic conversations (virtualization)"
-                    description="Screen readers can’t reach unloaded messages."
+                    title={t("Dynamic conversations (virtualization)")}
+                    description={t("Screen readers can’t reach unloaded messages.")}
                     control={
                       <ToggleSwitch
                         checked={settings.virtualization}
-                        label="Dynamic conversations (virtualization)"
+                        label={t("Dynamic conversations (virtualization)")}
                         onChange={(v) => onUpdate("virtualization", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Scroll to the bottom on send"
-                    description="Turn this off to stay where you are reading."
+                    title={t("Scroll to the bottom on send")}
+                    description={t("Turn this off to stay where you are reading.")}
                     control={
                       <ToggleSwitch
                         checked={settings.scrollToBottomOnSend}
-                        label="Scroll to the bottom on send"
+                        label={t("Scroll to the bottom on send")}
                         onChange={(v) => onUpdate("scrollToBottomOnSend", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Single-key shortcuts"
-                    description="Start typing anywhere to write a message, and press / to search a list."
+                    title={t("Single-key shortcuts")}
+                    description={t("Start typing anywhere to write a message, and press / to search a list.")}
                     control={
                       <ToggleSwitch
                         checked={settings.singleKeyShortcuts}
-                        label="Single-key shortcuts"
+                        label={t("Single-key shortcuts")}
                         onChange={(v) => onUpdate("singleKeyShortcuts", v)}
                       />
                     }
                   />
 
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">Code</h3>
+                  <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">{t("Code")}</h3>
                   <SettingRow
-                    title="Light code theme"
+                    title={t("Light code theme")}
                     control={
                       <SelectControl
-                        ariaLabel="Light code theme"
+                        ariaLabel={t("Light code theme")}
                         value={settings.lightCodeTheme}
                         options={["Claude Light", "Paper Minimal"] as const}
                         onChange={(v) => onUpdate("lightCodeTheme", v)}
@@ -388,10 +398,10 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Dark code theme"
+                    title={t("Dark code theme")}
                     control={
                       <SelectControl
-                        ariaLabel="Dark code theme"
+                        ariaLabel={t("Dark code theme")}
                         value={settings.darkCodeTheme}
                         options={["Claude Dark", "Warm Charcoal"] as const}
                         onChange={(v) => onUpdate("darkCodeTheme", v)}
@@ -399,11 +409,11 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Code font"
+                    title={t("Code font")}
                     control={
                       <input
                         type="text"
-                        aria-label="Code font family"
+                        aria-label={t("Code font family")}
                         className="cds-input font-mono text-[12px]"
                         style={{ height: 30, width: 170 }}
                         value={settings.codeFontFamily}
@@ -412,10 +422,10 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Code font size"
+                    title={t("Code font size")}
                     control={
                       <SelectControl
-                        ariaLabel="Code font size"
+                        ariaLabel={t("Code font size")}
                         value={settings.codeFontSize}
                         options={["12 px", "Default · 13 px", "14 px"] as const}
                         onChange={(v) => onUpdate("codeFontSize", v)}
@@ -423,14 +433,14 @@ export function SettingsModal({
                     }
                   />
 
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">Models</h3>
+                  <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">{t("Models")}</h3>
                   <SettingRow
-                    title="Switch models when a message is flagged"
-                    description="When off, Claude stops at the flagged message."
+                    title={t("Switch models when a message is flagged")}
+                    description={t("When off, Claude stops at the flagged message.")}
                     control={
                       <ToggleSwitch
                         checked={settings.switchModelsOnFlag}
-                        label="Switch models when a message is flagged"
+                        label={t("Switch models when a message is flagged")}
                         onChange={(v) => onUpdate("switchModelsOnFlag", v)}
                       />
                     }
@@ -441,38 +451,36 @@ export function SettingsModal({
               {activeTab === "code" && (
                 <div>
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    Your setup
-                  </h3>
+                    {t("Your setup")}</h3>
                   <SettingRow
-                    title="Personal instructions"
+                    title={t("Personal instructions")}
                     badge="Local only"
                     control={
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("Opened local instructions editor")}
+                        onClick={() => onShowToast(t("Opened local instructions editor"))}
                       >
-                        Edit
-                      </button>
+                        {t("Edit")}</button>
                     }
                   />
                   <SettingRow
-                    title="Auto memory"
+                    title={t("Auto memory")}
                     badge="Local only"
-                    description="Claude saves and uses notes on this computer, including in the terminal."
+                    description={t("Claude saves and uses notes on this computer, including in the terminal.")}
                     control={
                       <ToggleSwitch
                         checked={settings.autoMemory}
-                        label="Auto memory"
+                        label={t("Auto memory")}
                         onChange={(v) => onUpdate("autoMemory", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Output style"
+                    title={t("Output style")}
                     control={
                       <SelectControl
-                        ariaLabel="Output style"
+                        ariaLabel={t("Output style")}
                         value={settings.outputStyle}
                         options={["Default", "Concise", "Explanatory"] as const}
                         onChange={(v) => onUpdate("outputStyle", v)}
@@ -486,22 +494,20 @@ export function SettingsModal({
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("Opened settings.json preview")}
+                        onClick={() => onShowToast(t("Opened settings.json preview"))}
                       >
-                        Edit
-                      </button>
+                        {t("Edit")}</button>
                     }
                   />
 
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">
-                    Claude Code
-                  </h3>
+                    {t("Claude Code")}</h3>
                   <SettingRow
-                    title="Branch prefix"
+                    title={t("Branch prefix")}
                     control={
                       <input
                         type="text"
-                        aria-label="Branch prefix"
+                        aria-label={t("Branch prefix")}
                         className="cds-input font-mono text-[12.5px]"
                         style={{ height: 30, width: 150 }}
                         value={settings.branchPrefix}
@@ -510,12 +516,12 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Default transcript view"
+                    title={t("Default transcript view")}
                     control={
                       <div
                         className="cds-segmented"
                         role="radiogroup"
-                        aria-label="Default transcript view"
+                        aria-label={t("Default transcript view")}
                       >
                         {(["normal", "focus", "thinking", "verbose"] as TranscriptViewMode[]).map(
                           (v) => (
@@ -528,7 +534,7 @@ export function SettingsModal({
                               className={`cds-segmented__btn capitalize ${settings.defaultTranscriptView === v ? "active" : ""}`}
                               onClick={() => onUpdate("defaultTranscriptView", v)}
                             >
-                              {v}
+                              {t(v[0].toUpperCase() + v.slice(1))}
                             </button>
                           )
                         )}
@@ -536,58 +542,57 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Code theme and font"
+                    title={t("Code theme and font")}
                     control={
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
                         onClick={() => setActiveTab("appearance")}
                       >
-                        Open Appearance
-                      </button>
+                        {t("Open Appearance")}</button>
                     }
                   />
                   <SettingRow
-                    title="Dynamic workflows"
+                    title={t("Dynamic workflows")}
                     badge="Local only"
-                    description="Let Claude run several agents at once on complex tasks. Uses more tokens."
+                    description={t("Let Claude run several agents at once on complex tasks. Uses more tokens.")}
                     control={
                       <ToggleSwitch
                         checked={settings.dynamicWorkflows}
-                        label="Dynamic workflows"
+                        label={t("Dynamic workflows")}
                         onChange={(v) => onUpdate("dynamicWorkflows", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Prompt suggestions"
+                    title={t("Prompt suggestions")}
                     badge="Local only"
-                    description="Uses a few more tokens."
+                    description={t("Uses a few more tokens.")}
                     control={
                       <ToggleSwitch
                         checked={settings.promptSuggestions}
-                        label="Prompt suggestions"
+                        label={t("Prompt suggestions")}
                         onChange={(v) => onUpdate("promptSuggestions", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Summary and next steps"
+                    title={t("Summary and next steps")}
                     badge="Local only"
                     control={
                       <ToggleSwitch
                         checked={settings.summaryAndNextSteps}
-                        label="Summary and next steps"
+                        label={t("Summary and next steps")}
                         onChange={(v) => onUpdate("summaryAndNextSteps", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="When you ask for an unrelated task"
+                    title={t("When you ask for an unrelated task")}
                     badge="Local only"
                     control={
                       <SelectControl
-                        ariaLabel="When you ask for an unrelated task"
+                        ariaLabel={t("When you ask for an unrelated task")}
                         value={settings.unrelatedTaskBehavior}
                         options={["Ask me", "Start new session", "Stay here"] as const}
                         onChange={(v) => onUpdate("unrelatedTaskBehavior", v)}
@@ -596,61 +601,59 @@ export function SettingsModal({
                   />
 
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">
-                    Pull requests
-                  </h3>
+                    {t("Pull requests")}</h3>
                   <SettingRow
-                    title="Auto-fix pull requests"
-                    description="Claude pushes fixes and may post comments on your behalf."
+                    title={t("Auto-fix pull requests")}
+                    description={t("Claude pushes fixes and may post comments on your behalf.")}
                     control={
                       <ToggleSwitch
                         checked={settings.autoFixPRs}
-                        label="Auto-fix pull requests"
+                        label={t("Auto-fix pull requests")}
                         onChange={(v) => onUpdate("autoFixPRs", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Auto-archive sessions after PR merge or close"
-                    description="Can delete files Git doesn’t track."
+                    title={t("Auto-archive sessions after PR merge or close")}
+                    description={t("Can delete files Git doesn’t track.")}
                     control={
                       <ToggleSwitch
                         checked={settings.autoArchiveAfterPR}
-                        label="Auto-archive sessions after PR merge or close"
+                        label={t("Auto-archive sessions after PR merge or close")}
                         onChange={(v) => onUpdate("autoArchiveAfterPR", v)}
                       />
                     }
                   />
 
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">
-                    Tools Claude can use
-                  </h3>
+                    {t("Tools Claude can use")}</h3>
                   <SettingRow
-                    title="Let Claude use the built-in browser"
-                    description="Let Claude run your dev servers and check its changes in a live preview."
+                    title={t("Let Claude use the built-in browser")}
+                    description={t("Let Claude run your dev servers and check its changes in a live preview.")}
                     control={
                       <ToggleSwitch
                         checked={settings.builtInBrowser}
-                        label="Let Claude use the built-in browser"
+                        label={t("Let Claude use the built-in browser")}
                         onChange={(v) => onUpdate("builtInBrowser", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Auto-open files Claude writes"
+                    title={t("Auto-open files Claude writes")}
                     control={
                       <ToggleSwitch
                         checked={settings.autoOpenWrittenFiles}
-                        label="Auto-open files Claude writes"
+                        label={t("Auto-open files Claude writes")}
                         onChange={(v) => onUpdate("autoOpenWrittenFiles", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Keep cookies"
-                    description="Sessions in the same folder share saved logins."
+                    title={t("Keep cookies")}
+                    description={t("Sessions in the same folder share saved logins.")}
                     control={
                       <SelectControl
-                        ariaLabel="Keep cookies"
+                        ariaLabel={t("Keep cookies")}
                         value={settings.keepCookies}
                         options={["Until quit", "Session only", "Always"] as const}
                         onChange={(v) => onUpdate("keepCookies", v)}
@@ -659,13 +662,12 @@ export function SettingsModal({
                   />
 
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">
-                    Local development
-                  </h3>
+                    {t("Local development")}</h3>
                   <SettingRow
-                    title="Worktree location"
+                    title={t("Worktree location")}
                     control={
                       <SelectControl
-                        ariaLabel="Worktree location"
+                        ariaLabel={t("Worktree location")}
                         value={settings.worktreeLocation}
                         options={["Inside project", "Sibling directory"] as const}
                         onChange={(v) => onUpdate("worktreeLocation", v)}
@@ -673,24 +675,24 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Strict sandbox mode"
-                    description="Block commands that can’t run in the sandbox instead of asking."
+                    title={t("Strict sandbox mode")}
+                    description={t("Block commands that can’t run in the sandbox instead of asking.")}
                     control={
                       <ToggleSwitch
                         checked={settings.strictSandbox}
-                        label="Strict sandbox mode"
+                        label={t("Strict sandbox mode")}
                         onChange={(v) => onUpdate("strictSandbox", v)}
                       />
                     }
                   />
 
-                  <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">Sleep</h3>
+                  <h3 className="text-[14px] font-semibold text-ink-primary mt-6 mb-1">{t("Sleep")}</h3>
                   <SettingRow
-                    title="Keep computer awake for Claude Code"
-                    description="Closing the lid still puts it to sleep."
+                    title={t("Keep computer awake for Claude Code")}
+                    description={t("Closing the lid still puts it to sleep.")}
                     control={
                       <SelectControl
-                        ariaLabel="Keep computer awake for Claude Code"
+                        ariaLabel={t("Keep computer awake for Claude Code")}
                         value={settings.keepAwakeForCode}
                         options={["While working", "Always", "Never"] as const}
                         onChange={(v) => onUpdate("keepAwakeForCode", v)}
@@ -703,10 +705,9 @@ export function SettingsModal({
               {activeTab === "desktop-app" && (
                 <div>
                   <h3 className="text-[14px] font-semibold text-ink-primary mt-0 mb-1">
-                    Desktop app
-                  </h3>
+                    {t("Desktop app")}</h3>
                   <SettingRow
-                    title="Desktop app version"
+                    title={t("Desktop app version")}
                     control={
                       <span className="text-[13px] font-mono text-ink-secondary tabular-nums">
                         {APP_VERSION_LABEL}
@@ -714,20 +715,20 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Run on startup"
+                    title={t("Run on startup")}
                     control={
                       <ToggleSwitch
                         checked={settings.runOnStartup}
-                        label="Run on startup"
+                        label={t("Run on startup")}
                         onChange={(v) => onUpdate("runOnStartup", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Message Claude from anywhere"
+                    title={t("Message Claude from anywhere")}
                     control={
                       <SelectControl
-                        ariaLabel="Message Claude from anywhere"
+                        ariaLabel={t("Message Claude from anywhere")}
                         value={settings.messageAnywhereShortcut}
                         options={["Tap Option twice", "Option + Space", "Off"] as const}
                         onChange={(v) => onUpdate("messageAnywhereShortcut", v)}
@@ -735,94 +736,90 @@ export function SettingsModal({
                     }
                   />
                   <SettingRow
-                    title="Keyboard shortcuts"
+                    title={t("Keyboard shortcuts")}
                     control={
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("⌘N New · ⌘K Search · ⌘, Settings")}
+                        onClick={() => onShowToast(t("⌘N New · ⌘K Search · ⌘, Settings"))}
                       >
-                        Manage
-                      </button>
+                        {t("Manage")}</button>
                     }
                   />
                   <SettingRow
-                    title="Show Claude in the menu bar"
+                    title={t("Show Claude in the menu bar")}
                     control={
                       <ToggleSwitch
                         checked={settings.showInMenuBar}
-                        label="Show Claude in the menu bar"
+                        label={t("Show Claude in the menu bar")}
                         onChange={(v) => onUpdate("showInMenuBar", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Keep computer awake"
-                    description="Closing the lid still puts it to sleep."
+                    title={t("Keep computer awake")}
+                    description={t("Closing the lid still puts it to sleep.")}
                     control={
                       <ToggleSwitch
                         checked={settings.keepComputerAwake}
-                        label="Keep computer awake"
+                        label={t("Keep computer awake")}
                         onChange={(v) => onUpdate("keepComputerAwake", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Pause downloads on low-data networks"
+                    title={t("Pause downloads on low-data networks")}
                     control={
                       <ToggleSwitch
                         checked={settings.pauseDownloadsLowData}
-                        label="Pause downloads on low-data networks"
+                        label={t("Pause downloads on low-data networks")}
                         onChange={(v) => onUpdate("pauseDownloadsLowData", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Ask where to save downloads"
+                    title={t("Ask where to save downloads")}
                     control={
                       <ToggleSwitch
                         checked={settings.askWhereToSaveDownloads}
-                        label="Ask where to save downloads"
+                        label={t("Ask where to save downloads")}
                         onChange={(v) => onUpdate("askWhereToSaveDownloads", v)}
                       />
                     }
                   />
                   <SettingRow
-                    title="Space Claude uses on this computer"
+                    title={t("Space Claude uses on this computer")}
                     control={
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("Storage breakdown is not part of this prototype")}
+                        onClick={() => onShowToast(t("Storage breakdown is not part of this prototype"))}
                       >
-                        Manage
-                      </button>
+                        {t("Manage")}</button>
                     }
                   />
                   <SettingRow
-                    title="Storage folder"
-                    description={`Your artifacts and scheduled tasks are stored at ${settings.storageFolder}.`}
+                    title={t("Storage folder")}
+                    description={t("Your artifacts and scheduled tasks are stored at {folder}.", { folder: settings.storageFolder })}
                     control={
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast(`Storage folder: ${settings.storageFolder}`)}
+                        onClick={() => onShowToast(t("Storage folder: {folder}", { folder: settings.storageFolder }))}
                       >
-                        Change
-                      </button>
+                        {t("Change")}</button>
                     }
                   />
                   <SettingRow
-                    title="Trusted folders"
-                    description="Claude can use everything in these folders."
+                    title={t("Trusted folders")}
+                    description={t("Claude can use everything in these folders.")}
                     control={
                       <button
                         type="button"
                         className="cds-btn cds-btn--secondary cds-btn--xs"
-                        onClick={() => onShowToast("2 trusted folders configured")}
+                        onClick={() => onShowToast(t("2 trusted folders configured"))}
                       >
-                        Manage
-                      </button>
+                        {t("Manage")}</button>
                     }
                   />
                 </div>

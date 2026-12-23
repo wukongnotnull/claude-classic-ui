@@ -1,1 +1,9 @@
-{}
+{
+  "de-DE": {
+    "Thought for {count} seconds": "Hat {count} Sekunden nachgedacht",
+    "The layout separates structural chrome from reading surfaces through a quiet 21-step warm gray ramp:\n\n- **Sidebar (`--cds-surface-0`)** sits slightly warmer (`#F5F4ED`) so navigation frames the canvas without heavy borders.\n- **Main canvas (`--cds-surface-1`)** uses soft parchment (`#FAF9F5`) paired with serif prose for long-form readability.\n- **User messages** sit in right-aligned `18px` warm stone bubbles (`#F0EEE6`), while assistant replies remain completely borderless.\n\n```css\n.cds-composer {\n  border-radius: var(--cds-radius-composer); /* 20px */\n  background: var(--cds-surface-3);\n  box-shadow: var(--cds-shadow-composer);\n}\n```\n\nTerracotta (`--cds-clay`) stays reserved for the brand spark, primary send action, keyboard focus ring, and active state cues.": "Das Layout trennt strukturelle Oberflächenelemente durch eine ruhige warme Graustufenrampe mit 21 Stufen von den Leseflächen:\n\n- **Seitenleiste (`--cds-surface-0`)** ist etwas wärmer (`#F5F4ED`), sodass die Navigation die Arbeitsfläche ohne schwere Ränder einrahmt.\n- **Hauptarbeitsfläche (`--cds-surface-1`)** verwendet weiches Pergament (`#FAF9F5`) in Kombination mit Serifenprosa für gute Lesbarkeit langer Texte.\n- **Nutzer Nachrichten** erscheinen in rechtsbündigen `18px` warmen steinfarbenen Sprechblasen (`#F0EEE6`), während Assistentenantworten vollständig randlos bleiben.\n\n```css\n.cds-composer {\n  border-radius: var(--cds-radius-composer); /* 20px */\n  background: var(--cds-surface-3);\n  box-shadow: var(--cds-shadow-composer);\n}\n```\n\nTerracotta (`--cds-clay`) bleibt für den Markenfunken, die primäre Sendeaktion, den Tastaturfokusring und aktive Statushinweise reserviert."
+  },
+  "ja-JP": {
+    "Saved by Claude": "Claudeが保存"
+  }
+}

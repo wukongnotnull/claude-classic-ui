@@ -4,6 +4,7 @@ import { RUNTIME_GUARDS } from "../utils/guards";
 import { tokenizeCode } from "../utils/syntax";
 import { Icon } from "./Icons";
 import { Tooltip } from "./Tooltip";
+import { t } from "../i18n/translate";
 
 interface CodeBlockProps {
   code: string;
@@ -46,12 +47,12 @@ export function CodeBlock({ code, lang, zeroInset = true }: CodeBlockProps) {
           {copied ? (
             <>
               <Icon name="check" size={12} />
-              <span>Copied</span>
+              <span>{t("Copied")}</span>
             </>
           ) : (
             <>
               <Icon name="copy" size={12} />
-              <span>Copy code</span>
+              <span>{t("Copy code")}</span>
             </>
           )}
         </button>
@@ -253,7 +254,7 @@ function renderInline(
               <button
                 type="button"
                 className="cds-citation"
-                aria-label={`Source ${source.id}: ${source.title}`}
+                aria-label={t("Source {id}: {title}", { id: source.id, title: source.title })}
                 onClick={() => onCitationClick?.(source.id)}
                 {...tipProps}
               >

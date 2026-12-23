@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Icon, type IconName } from "./Icons";
 import { MenuTrigger, NestedMenu, type MenuNode } from "./NestedMenu";
+import { t } from "../i18n/translate";
 
 interface SidePanelsOptions {
   /** False hides every group; their tabs and contents are kept. */
@@ -30,7 +31,7 @@ const EMPTY_ZONES: Record<Zone, ZoneState> = {
   "Side panel": { tabs: [], active: null },
 };
 const withoutTab = (state: ZoneState, kind: SidePanelKind): ZoneState => {
-  const tabs = state.tabs.filter((t) => t !== kind);
+  const tabs = state.tabs.filter((tab) => tab !== kind);
   return { tabs, active: state.active === kind ? (tabs[tabs.length - 1] ?? null) : state.active };
 };
 
@@ -74,8 +75,8 @@ const ICON_BTN = "cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon";
 export function DiffCount({ added, removed }: { added: number; removed: number }) {
   return (
     <span className="tabular-nums text-[12.5px] whitespace-nowrap">
-      <span className="text-success">+{added.toLocaleString("en-US")}</span>
-      <span className="text-danger"> −{removed.toLocaleString("en-US")}</span>
+      <span className="text-success">+{added.toLocaleString(document.documentElement.lang || "en-US")}</span>
+      <span className="text-danger"> −{removed.toLocaleString(document.documentElement.lang || "en-US")}</span>
     </span>
   );
 }
@@ -84,8 +85,8 @@ function EmptyState({ icon, title, hint, children }: { icon: IconName; title: st
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center gap-1.5 px-6">
       <Icon name={icon} size={22} className="text-ink-secondary mb-1.5" />
-      <div className="text-[13.5px] font-medium text-ink-primary">{title}</div>
-      {hint && <p className="text-[12.5px] text-ink-secondary m-0 max-w-[240px] leading-relaxed">{hint}</p>}
+      <div className="text-[13.5px] font-medium text-ink-primary">{t(title)}</div>
+      {hint && <p className="text-[12.5px] text-ink-secondary m-0 max-w-[240px] leading-relaxed">{t(hint)}</p>}
       {children}
     </div>
   );
@@ -119,15 +120,15 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
   const [chatInput, setChatInput] = useState("");
   const [tasks, setTasks] = useState(FINISHED_TASKS);
 
-  const notInPrototype = (what: string) => () => onNotice(`${what} is not part of this prototype`);
+  const notInPrototype = (what: string) => () => onNotice(t("{feature} is not part of this prototype", { feature: t(what) }));
   const fileName = previewFile?.split("/").pop() ?? null;
   const fileDir = previewFile?.includes("/") ? previewFile.slice(0, previewFile.lastIndexOf("/")) : "";
-  const tabLabel = (kind: Kind) => (kind === "Files" && fileName ? fileName : kind);
+  const tabLabel = (kind: Kind) => (kind === "Files" && fileName ? fileName : t(kind));
   const tabName = (kind: Kind) =>
-    kind === "Files" && fileName && !fileKept ? `${fileName}, preview` : tabLabel(kind);
+    kind === "Files" && fileName && !fileKept ? t("{fileName}, preview", { fileName }) : tabLabel(kind);
   const copy = (text: string, message: string) => () => {
     navigator.clipboard?.writeText(text).catch(() => {});
-    onNotice(message);
+    onNotice(t(message));
   };
   const prompt = `alex@Mac ${folderName} %`;
 
@@ -193,7 +194,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       SEP,
       ...(isFile
         ? ([
-            { id: "attach", label: "Attach as context", onSelect: () => onNotice(`Attached ${fileName}`) },
+            { id: "attach", label: "Attach as context", onSelect: () => onNotice(t("Attached {name}", { name: fileName ?? "" })) },
             {
               id: "copy",
               label: "Copy",
@@ -214,9 +215,9 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
             { id: "tree", label: "Show in file tree", onSelect: () => setShowTree(true) },
             SEP,
             { id: "find", label: "Find in file", hint: "⌘F", onSelect: notInPrototype("Find in file") },
-            { id: "reload", label: "Reload file", onSelect: () => onNotice("File reloaded") },
+            { id: "reload", label: "Reload file", onSelect: () => onNotice(t("File reloaded")) },
           ] as MenuNode[])
-        : [{ id: "refresh", label: "Refresh", onSelect: () => onNotice(`${kind} refreshed`) } as MenuNode]),
+        : [{ id: "refresh", label: "Refresh", onSelect: () => onNotice(t("{name} refreshed", { name: tabLabel(kind) })) } as MenuNode]),
       SEP,
       ...(several
         ? [
@@ -326,7 +327,9 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
           tabIndex={0}
           aria-orientation={horizontal ? "vertical" : "horizontal"}
           aria-label={
-            isSide ? `Resize Chat and ${active ? tabLabel(active) : "side panel"}` : `Resize ${zone} dock`
+            isSide
+              ? t("Resize Chat and {panel}", { panel: active ? tabLabel(active) : t("side panel") })
+              : t("Resize {zone} dock", { zone: t(zone) })
           }
           className="cds-dock-resizer"
           onPointerDown={startResize}
@@ -354,12 +357,12 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       <div
         className="cds-dock-bar cds-desktop-drag-strip"
         role="toolbar"
-        aria-label="Side panel controls"
+        aria-label={t("Side panel controls")}
       >
         <div className="flex items-center gap-1 min-w-0 cds-no-drag">
           <div
             role="tablist"
-            aria-label="Side panel tabs"
+            aria-label={t("Side panel tabs")}
             className="cds-tabstrip"
             onKeyDown={(e) => {
               const target = e.target as HTMLElement;
@@ -405,7 +408,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                   <button
                     type="button"
                     className="cds-tab-close"
-                    aria-label={`Close tab ${tabName(kind)}`}
+                    aria-label={t("Close tab {name}", { name: tabName(kind) })}
                     onClick={() => closeIn(zone, kind)}
                   >
                     <Icon name="x" size={12} />
@@ -415,11 +418,11 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
             })}
           </div>
           <MenuTrigger
-            label="New tab"
+            label={t("New tab")}
             items={launcherItems}
             minWidth={240}
             renderTrigger={({ toggle, triggerRef, ariaProps }) => (
-              <button ref={triggerRef} type="button" className={ICON_BTN} aria-label="New tab" title="New tab" onClick={toggle} {...ariaProps}>
+              <button ref={triggerRef} type="button" className={ICON_BTN} aria-label={t("New tab")} title={t("New tab")} onClick={toggle} {...ariaProps}>
                 <Icon name="plus" size={16} />
               </button>
             )}
@@ -428,27 +431,27 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
 
         <div className="flex items-center gap-0.5 cds-no-drag">
           {active === "Background tasks" && (
-            <button type="button" className={ICON_BTN} aria-label="Clear finished tasks" title="Clear finished tasks" onClick={() => setTasks([])}>
+            <button type="button" className={ICON_BTN} aria-label={t("Clear finished tasks")} title={t("Clear finished tasks")} onClick={() => setTasks([])}>
               <Icon name="trash" size={15} />
             </button>
           )}
           {(active === "Side chat" || active === "Terminal") && (
-            <button type="button" className={ICON_BTN} aria-label="Minimize" title="Minimize" onClick={onHide}>
+            <button type="button" className={ICON_BTN} aria-label={t("Minimize")} title={t("Minimize")} onClick={onHide}>
               <Icon name="minus" size={15} />
             </button>
           )}
           <button
             type="button"
             className={ICON_BTN}
-            aria-label="Expand"
-            title={isExpanded ? "Restore" : "Expand"}
+            aria-label={t("Expand")}
+            title={isExpanded ? t("Restore") : t("Expand")}
             aria-pressed={isExpanded}
             onClick={() => setExpandedZone(isExpanded ? null : zone)}
           >
             <Icon name={isExpanded ? "arrows-in-simple" : "arrows-out-simple"} size={15} />
           </button>
           {zone === cornerZone && (
-            <button type="button" className={ICON_BTN} aria-label="Side panel" title="Hide side panel" aria-pressed onClick={onHide}>
+            <button type="button" className={ICON_BTN} aria-label={t("Side panel")} title={t("Hide side panel")} aria-pressed onClick={onHide}>
               <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
             </button>
           )}
@@ -457,7 +460,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
 
       {active === null && (
         <div className="cds-dock-body">
-          <div role="group" aria-label="Open in side panel" className="cds-launcher">
+          <div role="group" aria-label={t("Open in side panel")} className="cds-launcher">
             {KINDS.map((kind) => (
               <button
                 key={kind}
@@ -468,7 +471,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon name={KIND_META[kind].icon} size={16} className="shrink-0" />
-                  <span className="truncate text-[14px]">{kind}</span>
+                  <span className="truncate text-[14px]">{t(kind)}</span>
                   {kind === "Changes" && <DiffCount added={CHANGES_ADDED} removed={CHANGES_REMOVED} />}
                 </span>
                 <span aria-hidden="true" className="cds-menu-hint">
@@ -482,9 +485,9 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
 
       {active === "Changes" && (
         <div className="flex-1 min-h-0 flex flex-col">
-          <div className="flex items-center justify-between gap-2 px-3 h-10 border-b border-border-token shrink-0" role="toolbar" aria-label="Changes controls">
+          <div className="flex items-center justify-between gap-2 px-3 h-10 border-b border-border-token shrink-0" role="toolbar" aria-label={t("Changes controls")}>
             <MenuTrigger
-              label="Diff scope"
+              label={t("Diff scope")}
               items={[
                 { id: "all", label: "All changes vs main", checked: scope === "all changes", onSelect: () => setScope("all changes") },
                 { id: "uncommitted", label: "Uncommitted changes", checked: scope === "working tree", onSelect: () => setScope("working tree") },
@@ -496,13 +499,13 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs min-w-0"
-                  aria-label={`Diff scope: ${folderName} ${branch} → ${scope}`}
+                  aria-label={t("Diff scope: {folder} {branch} → {scope}", { folder: folderName, branch, scope: t(scope) })}
                   onClick={toggle}
                   {...ariaProps}
                 >
                   <span className="text-ink-secondary truncate">{folderName}</span>
                   <span className="text-ink-primary whitespace-nowrap">
-                    {branch} → {scope}
+                    {branch} → {t(scope)}
                   </span>
                   <Icon name="caret-down" size={11} className="text-ink-muted" />
                 </button>
@@ -512,15 +515,15 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
               <button
                 type="button"
                 className={ICON_BTN}
-                aria-label="Show files"
-                title="Show files"
+                aria-label={t("Show files")}
+                title={t("Show files")}
                 aria-pressed={showFiles}
                 onClick={() => setShowFiles((v) => !v)}
               >
                 <Icon name="list-bullets" size={15} />
               </button>
               <MenuTrigger
-                label="Changes settings"
+                label={t("Changes settings")}
                 placement="bottom-end"
                 minWidth={220}
                 items={() => [
@@ -547,10 +550,10 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                   { id: "ws", label: "Hide whitespace changes", checked: hideWhitespace, onSelect: () => setHideWhitespace((v) => !v) },
                   { id: "more", label: "More settings", onSelect: notInPrototype("More diff settings") },
                   SEP,
-                  { id: "refresh", label: "Refresh", onSelect: () => onNotice("Changes refreshed") },
+                  { id: "refresh", label: "Refresh", onSelect: () => onNotice(t("Changes refreshed")) },
                 ]}
                 renderTrigger={({ toggle, triggerRef, ariaProps }) => (
-                  <button ref={triggerRef} type="button" className={ICON_BTN} aria-label="Changes settings" title="Changes settings" onClick={toggle} {...ariaProps}>
+                  <button ref={triggerRef} type="button" className={ICON_BTN} aria-label={t("Changes settings")} title={t("Changes settings")} onClick={toggle} {...ariaProps}>
                     <Icon name="dots-three" size={16} />
                   </button>
                 )}
@@ -570,7 +573,11 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                         type="button"
                         className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden bg-transparent border-0 p-0 cursor-pointer text-left font-inherit"
                         aria-expanded={isOpen}
-                        aria-label={`${file.name} ${file.dir}${file.isNew ? " New file" : ""} ${file.added} added, ${file.removed} removed`}
+                        aria-label={
+                          file.isNew
+                            ? t("{name} {dir} New file {added} added, {removed} removed", { name: file.name, dir: file.dir, added: file.added, removed: file.removed })
+                            : t("{name} {dir} {added} added, {removed} removed", { name: file.name, dir: file.dir, added: file.added, removed: file.removed })
+                        }
                         onClick={() =>
                           setOpenFiles((prev) => (isOpen ? prev.filter((n) => n !== file.name) : [...prev, file.name]))
                         }
@@ -590,8 +597,8 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                       <button
                         type="button"
                         className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                        aria-label="Open file"
-                        title="Open file"
+                        aria-label={t("Open file")}
+                        title={t("Open file")}
                         onClick={() => {
                           setPreviewFile(path);
                           open("Files");
@@ -600,16 +607,16 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                         <Icon name="arrow-up-right" size={13} />
                       </button>
                       <MenuTrigger
-                        label="More actions"
+                        label={t("More actions")}
                         placement="bottom-end"
                         items={[
-                          { id: "attach", label: "Attach as context", onSelect: () => onNotice(`Attached ${file.name}`) },
+                          { id: "attach", label: "Attach as context", onSelect: () => onNotice(t("Attached {name}", { name: file.name })) },
                           {
                             id: "copy",
                             label: "Copy",
                             children: [
-                              { id: "path", label: "Copy path", onSelect: () => onNotice("Path copied") },
-                              { id: "name", label: "Copy file name", onSelect: () => onNotice("File name copied") },
+                              { id: "path", label: "Copy path", onSelect: () => onNotice(t("Path copied")) },
+                              { id: "name", label: "Copy file name", onSelect: () => onNotice(t("File name copied")) },
                             ],
                           },
                           SEP,
@@ -636,7 +643,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                             ref={triggerRef}
                             type="button"
                             className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                            aria-label="More actions"
+                            aria-label={t("More actions")}
                             onClick={toggle}
                             {...ariaProps}
                           >
@@ -663,31 +670,30 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
 
       {active === "Browser" && (
         <div className="flex-1 min-h-0 flex flex-col">
-          <div className="flex items-center justify-end gap-0.5 px-2 h-10 shrink-0" role="toolbar" aria-label="Browser controls">
-            <button type="button" className={ICON_BTN} aria-label="Go back" disabled>
+          <div className="flex items-center justify-end gap-0.5 px-2 h-10 shrink-0" role="toolbar" aria-label={t("Browser controls")}>
+            <button type="button" className={ICON_BTN} aria-label={t("Go back")} disabled>
               <Icon name="caret-left" size={14} />
             </button>
-            <button type="button" className={ICON_BTN} aria-label="Go forward" disabled>
+            <button type="button" className={ICON_BTN} aria-label={t("Go forward")} disabled>
               <Icon name="caret-right" size={14} />
             </button>
-            <button type="button" className={ICON_BTN} aria-label="Reload" disabled>
+            <button type="button" className={ICON_BTN} aria-label={t("Reload")} disabled>
               <Icon name="arrow-clockwise" size={14} />
             </button>
-            <button type="button" className={ICON_BTN} aria-label="Dev servers" onClick={notInPrototype("Dev servers")}>
+            <button type="button" className={ICON_BTN} aria-label={t("Dev servers")} onClick={notInPrototype("Dev servers")}>
               <Icon name="desktop" size={15} />
             </button>
-            <button type="button" className={ICON_BTN} aria-label="Browser settings" onClick={notInPrototype("Browser settings")}>
+            <button type="button" className={ICON_BTN} aria-label={t("Browser settings")} onClick={notInPrototype("Browser settings")}>
               <Icon name="dots-three" size={16} />
             </button>
           </div>
-          <EmptyState icon="globe" title="Preview your app" hint="Start a dev server to see your app here.">
+          <EmptyState icon="globe" title={t("Preview your app")} hint="Start a dev server to see your app here.">
             <button
               type="button"
               className="cds-btn cds-btn--secondary cds-btn--sm mt-2"
-              onClick={() => onNotice("No dev server found in this prototype")}
+              onClick={() => onNotice(t("No dev server found in this prototype"))}
             >
-              Detect dev server
-            </button>
+              {t("Detect dev server")}</button>
           </EmptyState>
         </div>
       )}
@@ -695,13 +701,13 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       {active === "Files" && (
         <div className="flex-1 min-h-0 flex flex-col">
           {previewFile && (
-            <div className="flex items-center justify-between gap-2 px-3 h-10 border-b border-border-token shrink-0" role="toolbar" aria-label="Files controls">
+            <div className="flex items-center justify-between gap-2 px-3 h-10 border-b border-border-token shrink-0" role="toolbar" aria-label={t("Files controls")}>
               <div className="flex items-center gap-1.5 min-w-0 text-[12.5px]">
                 {fileDir && <span className="text-ink-secondary truncate">{fileDir}</span>}
                 <span className="text-ink-primary font-medium truncate">{fileName}</span>
               </div>
               <div className="flex items-center gap-0.5 shrink-0">
-                <div className="cds-segmented" role="radiogroup" aria-label="File view mode">
+                <div className="cds-segmented" role="radiogroup" aria-label={t("File view mode")}>
                   {(["Preview", "Code"] as const).map((mode) => (
                     <button
                       key={mode}
@@ -718,14 +724,14 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                     </button>
                   ))}
                 </div>
-                <button type="button" className={ICON_BTN} aria-label="Copy file contents" title="Copy file contents" onClick={copy("", "File contents copied")}>
+                <button type="button" className={ICON_BTN} aria-label={t("Copy file contents")} title={t("Copy file contents")} onClick={copy("", "File contents copied")}>
                   <Icon name="copy" size={15} />
                 </button>
                 <button
                   type="button"
                   className={ICON_BTN}
-                  aria-label="Show file tree"
-                  title="Show file tree"
+                  aria-label={t("Show file tree")}
+                  title={t("Show file tree")}
                   aria-pressed={showTree}
                   onClick={() => setShowTree((v) => !v)}
                 >
@@ -740,7 +746,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                 {fileView === "Preview" ? (
                   <>
                     <h3 className="font-prose text-[20px] font-medium text-ink-primary mt-0 mb-2">{fileName}</h3>
-                    <p className="text-[13px] text-ink-secondary m-0">File contents are not part of this prototype.</p>
+                    <p className="text-[13px] text-ink-secondary m-0">{t("File contents are not part of this prototype.")}</p>
                   </>
                 ) : (
                   <pre className="m-0 font-mono text-[12.5px] text-ink-secondary leading-relaxed">{`// ${previewFile}\n// File contents are not part of this prototype.`}</pre>
@@ -749,8 +755,8 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
             ) : (
               <EmptyState
                 icon="folder"
-                title="Open files appear here"
-                hint="Pick a file in the tree, or click a file path in the conversation."
+                title={t("Open files appear here")}
+                hint={t("Pick a file in the tree, or click a file path in the conversation.")}
               />
             )}
             {(showTree || !previewFile) && (
@@ -759,12 +765,12 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                   type="text"
                   className="cds-input text-[12.5px]"
                   style={{ height: 28 }}
-                  placeholder="Filter, or ? to search"
-                  aria-label="Filter files"
+                  placeholder={t("Filter, or ? to search")}
+                  aria-label={t("Filter files")}
                   value={treeFilter}
                   onChange={(e) => setTreeFilter(e.target.value)}
                 />
-                <div role="tree" aria-label="Project files" className="flex flex-col gap-0.5">
+                <div role="tree" aria-label={t("Project files")} className="flex flex-col gap-0.5">
                   {FILE_TREE.filter((n) => n.name.toLowerCase().includes(treeFilter.trim().toLowerCase())).map((node) => (
                     <button
                       key={node.name}
@@ -774,7 +780,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                       aria-label={node.name}
                       className="cds-session-row w-full border-0 text-left justify-start gap-2"
                       style={{ height: 28, fontSize: 12.5 }}
-                      onClick={() => (node.folder ? onNotice("Folders do not expand in this prototype") : setPreviewFile(node.name))}
+                      onClick={() => (node.folder ? onNotice(t("Folders do not expand in this prototype")) : setPreviewFile(node.name))}
                     >
                       <Icon name={node.folder ? "caret-right" : "file"} size={12} className="text-ink-muted shrink-0" />
                       <span className="truncate">{node.name}</span>
@@ -801,7 +807,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
             setTerminalInput("");
           }}
         >
-          <div aria-label="Terminal output">
+          <div aria-label={t("Terminal output")}>
             {terminalLines.map((line, i) => (
               <div key={i} className="whitespace-pre-wrap">
                 {line}
@@ -813,7 +819,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
             <input
               type="text"
               className="flex-1 min-w-[60px] bg-transparent border-0 outline-none p-0 font-mono text-[12.5px] text-ink-primary"
-              aria-label="Terminal input"
+              aria-label={t("Terminal input")}
               autoFocus
               value={terminalInput}
               onChange={(e) => setTerminalInput(e.target.value)}
@@ -825,7 +831,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
       {active === "Side chat" && (
         <div className="flex-1 min-h-0 flex flex-col">
           {chat.length === 0 ? (
-            <EmptyState icon="chat-circle" title="No messages yet" />
+            <EmptyState icon="chat-circle" title={t("No messages yet")} />
           ) : (
             <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3 text-[13.5px]">
               {chat.map((m, i) => (
@@ -848,25 +854,25 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
               setChat((prev) => [
                 ...prev,
                 { role: "user", text },
-                { role: "assistant", text: "Side chat replies are not part of this prototype." },
+                { role: "assistant", text: t("Side chat replies are not part of this prototype.") },
               ]);
               setChatInput("");
             }}
           >
             <div className="flex items-center gap-2 px-2 py-[5px]">
-              <button type="button" className={`${ICON_BTN} shrink-0`} aria-label="Add" onClick={notInPrototype("Attachments in side chat")}>
+              <button type="button" className={`${ICON_BTN} shrink-0`} aria-label={t("Add")} onClick={notInPrototype("Attachments in side chat")}>
                 <Icon name="plus" size={16} />
               </button>
               <input
                 type="text"
                 className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[14px] text-ink-primary placeholder:text-ink-muted"
                 style={{ height: 30 }}
-                placeholder="Ask a quick question"
-                aria-label="Side chat prompt"
+                placeholder={t("Ask a quick question")}
+                aria-label={t("Side chat prompt")}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
               />
-              <button type="submit" className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0" aria-label="Send" disabled={!chatInput.trim()}>
+              <button type="submit" className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0" aria-label={t("Send")} disabled={!chatInput.trim()}>
                 <Icon name="arrow-up" size={16} />
               </button>
             </div>
@@ -876,9 +882,9 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
 
       {active === "Background tasks" && (
         <div className="flex-1 min-h-0 overflow-y-auto p-4">
-          <h3 className="text-[12.5px] font-normal text-ink-secondary mt-0 mb-2.5">Finished {tasks.length}</h3>
+          <h3 className="text-[12.5px] font-normal text-ink-secondary mt-0 mb-2.5">{t("Finished ({count})", { count: tasks.length })}</h3>
           {tasks.length === 0 ? (
-            <p className="text-[13px] text-ink-muted m-0">No background tasks.</p>
+            <p className="text-[13px] text-ink-muted m-0">{t("No background tasks.")}</p>
           ) : (
             <ul className="list-none m-0 p-0 flex flex-col gap-1.5">
               {tasks.map((task) => (
@@ -889,7 +895,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
                     onClick={notInPrototype("Task output")}
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <span className="truncate">{task.name}</span>
+                      <span className="truncate">{t(task.name)}</span>
                       <Icon name="caret-right" size={11} className="text-ink-muted shrink-0" />
                     </span>
                     <span className="tabular-nums text-[12.5px] text-ink-secondary">{task.duration}</span>
@@ -903,7 +909,7 @@ export function useSidePanels({ visible, folderName, branch, onHide, onNotice }:
 
       {tabMenu && tabMenu.zone === zone && (
         <NestedMenu
-          label={`Tab options for ${tabLabel(tabMenu.kind)}`}
+          label={t("Tab options for {name}", { name: tabLabel(tabMenu.kind) })}
           items={tabMenuItems(zone, tabMenu.kind)}
           anchor={{ left: tabMenu.x, top: tabMenu.y, right: tabMenu.x, bottom: tabMenu.y }}
           placement="point"

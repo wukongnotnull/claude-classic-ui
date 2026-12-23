@@ -67,10 +67,10 @@ test("prototype Code sessions wire split view interactions (issue #10)", () => {
 test("prototype split panes expose local session tool clusters (issue #11)", () => {
   const pane = read("examples/claude-app/src/components/CodeSplitSessionPane.tsx");
   assert.match(pane, /data-split-title-cluster/);
-  assert.match(pane, /More options for \$\{session\.title\}/);
-  assert.match(pane, /aria-label="Activity panel"/);
-  assert.match(pane, /aria-label="Expand split view"/);
-  assert.match(pane, /aria-label="Side panel"/);
+  assert.match(pane, /More options for \{title\}/);
+  assert.match(pane, /aria-label=\{t\("Activity panel"\)\}/);
+  assert.match(pane, /aria-label=\{t\("Expand split view"\)\}/);
+  assert.match(pane, /aria-label=\{t\("Side panel"\)\}/);
   assert.match(pane, /<ActivityPanel/);
   assert.match(pane, /<MenuTrigger/);
   const app = read("examples/claude-app/src/App.tsx");

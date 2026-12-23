@@ -1,6 +1,7 @@
 import type { AttachmentItem } from "../types";
 import { splitFilenameForMidTruncate } from "../utils/guards";
 import { Icon } from "./Icons";
+import { t } from "../i18n/translate";
 
 interface AttachmentTileProps {
   item: AttachmentItem;
@@ -30,7 +31,7 @@ export function AttachmentTile({ item, onRemove, onPreview }: AttachmentTileProp
         <button
           type="button"
           className="cds-attachment-remove"
-          aria-label={`Remove ${item.name}`}
+          aria-label={t("Remove {name}", { name: item.name })}
           onClick={(e) => {
             e.stopPropagation();
             onRemove(item.id);
@@ -49,8 +50,7 @@ export function AttachmentTile({ item, onRemove, onPreview }: AttachmentTileProp
             color: "var(--warm-950)",
           }}
         >
-          IMG · Preview
-        </div>
+          {t("IMG · Preview")}</div>
       ) : (
         <span className="font-mono text-[10px] font-semibold uppercase text-ink-secondary">
           {item.kind}

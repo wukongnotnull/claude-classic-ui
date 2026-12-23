@@ -16,6 +16,7 @@ import { ScheduledTaskForm } from "./components/ScheduledTaskForm";
 import { ScheduledView } from "./components/ScheduledView";
 import { SettingsModal } from "./components/SettingsModal";
 import { useSidePanels, type SidePanelKind } from "./components/SidePanel";
+import { useI18n } from "./i18n/I18nContext";
 import { Sidebar } from "./components/Sidebar";
 import { buildProjectMenu, buildSessionMenu, type SessionMenuContext } from "./utils/sessionMenu";
 import {
@@ -52,6 +53,7 @@ import {
   playClassicChime,
   RUNTIME_GUARDS,
 } from "./utils/guards";
+import { t } from "./i18n/translate";
 
 interface ActiveStream {
   sessionId: string;
@@ -60,6 +62,15 @@ interface ActiveStream {
 }
 
 export default function App() {
+  const {
+    locale,
+    localizeArtifacts,
+    localizeCodeFolders,
+    localizePlugins,
+    localizeProjects,
+    localizeScheduledTasks,
+    localizeSessions,
+  } = useI18n();
   const [settings, setSettings] = useState<AppSettingsState>(INITIAL_SETTINGS);
   const [systemDark, setSystemDark] = useState(() =>
     typeof window !== "undefined"
@@ -88,6 +99,31 @@ export default function App() {
   const [renameRequest, setRenameRequest] = useState<{ id: string; nonce: number } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ChatSession | null>(null);
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
+
+  const displaySessions = useMemo(
+    () => localizeSessions(sessions),
+    [sessions, locale, localizeSessions]
+  );
+  const displayProjects = useMemo(
+    () => localizeProjects(projects),
+    [projects, locale, localizeProjects]
+  );
+  const displayCodeFolders = useMemo(
+    () => localizeCodeFolders(codeFolders),
+    [codeFolders, locale, localizeCodeFolders]
+  );
+  const displayArtifacts = useMemo(
+    () => localizeArtifacts(artifacts),
+    [artifacts, locale, localizeArtifacts]
+  );
+  const displayScheduledTasks = useMemo(
+    () => localizeScheduledTasks(scheduledTasks),
+    [scheduledTasks, locale, localizeScheduledTasks]
+  );
+  const displayPlugins = useMemo(
+    () => localizePlugins(plugins),
+    [plugins, locale, localizePlugins]
+  );
 
   // Layout & panels
   const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -409,7 +445,7 @@ export default function App() {
       const existingIndex = base.indexOf(id);
       if (existingIndex >= 0) {
         if (base.length === 1) {
-          showToast("Choose another session for split view");
+          showToast(t("Choose another session for split view"));
           return;
         }
         setFocusedSplitPaneIndex(existingIndex);
@@ -562,13 +598,13 @@ export default function App() {
 
   const activeSession = useMemo(() => {
     if (route.mode === "claude" && route.view === "chat") {
-      return sessions.find((s) => s.id === route.sessionId) ?? null;
+      return displaySessions.find((s) => s.id === route.sessionId) ?? null;
     }
     if (route.mode === "code" && route.view === "session") {
-      return sessions.find((s) => s.id === route.sessionId) ?? null;
+      return displaySessions.find((s) => s.id === route.sessionId) ?? null;
     }
     return null;
-  }, [route, sessions]);
+  }, [route, displaySessions]);
 
   const activeThread = useMemo(
     () => (activeSession ? getActiveThread(activeSession) : []),
@@ -580,8 +616,8 @@ export default function App() {
       activeSession?.folderId ??
       (route.mode === "code" && route.view === "new" ? route.folderId : undefined) ??
       selectedFolderId;
-    return codeFolders.find((f) => f.id === fid) ?? codeFolders[0];
-  }, [activeSession, route, selectedFolderId, codeFolders]);
+    return displayCodeFolders.find((f) => f.id === fid) ?? displayCodeFolders[0];
+  }, [activeSession, route, selectedFolderId, displayCodeFolders]);
 
   // Stop streaming helper
   const stopStreaming = useCallback((sessionId?: string) => {
@@ -695,7 +731,7 @@ export default function App() {
             };
           })
         );
-        setStreamTick((t) => t + 1);
+        setStreamTick((tick) => tick + 1);
 
         if (done) {
           window.clearInterval(intervalId);
@@ -866,7 +902,7 @@ export default function App() {
 
   const handleCopyText = (text: string) => {
     navigator.clipboard?.writeText(text).catch(() => {});
-    showToast("Copied to clipboard");
+    showToast(t("Copied to clipboard"));
   };
 
   const handleSpinOff = (msg: MessageNode) => {
@@ -875,13 +911,13 @@ export default function App() {
       id: `msg-u-${Date.now()}`,
       parentId: null,
       role: "user",
-      content: `Continue from previous response:\n\n> ${msg.content.slice(0, 160)}`,
+      content: t("Continue from previous response:\n\n> {content}", { content: msg.content.slice(0, 160) }),
       timestamp: formatShortTime(),
     };
     const nextSession: ChatSession = {
       id: newId,
       mode: "claude",
-      title: `Follow-up: ${activeSession?.title ?? "Task"}`,
+      title: t("Follow-up: {title}", { title: activeSession?.title ?? t("Task") }),
       summary: "Spun off from previous message",
       updatedAt: formatShortTime(),
       nodes: { [seedNode.id]: seedNode },
@@ -971,7 +1007,7 @@ export default function App() {
     if (activeSession?.id === id) {
       navigate({ mode, view: "new" });
     }
-    showToast("Conversation deleted");
+    showToast(t("Conversation deleted"));
   };
 
   const visibleProjects = useMemo(() => projects.filter((p) => !p.archived), [projects]);
@@ -1014,12 +1050,12 @@ export default function App() {
     requestRename: (id) => setRenameRequest({ id, nonce: Date.now() }),
     requestDelete: (id) => setDeleteTarget(sessions.find((s) => s.id === id) ?? null),
     moveToNewSection: (id) => {
-      const section = { id: `section-${Date.now()}`, name: `Section ${sections.length + 1}` };
+      const section = { id: `section-${Date.now()}`, name: t("Section {count}", { count: sections.length + 1 }) };
       setSections((prev) => [...prev, section]);
       updateSession(id, { sectionId: section.id });
     },
     moveToNewGroup: (id) => {
-      const group = { id: `group-${Date.now()}`, name: `Group ${groups.length + 1}` };
+      const group = { id: `group-${Date.now()}`, name: t("Group {count}", { count: groups.length + 1 }) };
       setGroups((prev) => [...prev, group]);
       updateSession(id, { groupId: group.id });
     },
@@ -1036,11 +1072,11 @@ export default function App() {
       };
       setProjects((prev) => [project, ...prev]);
       updateSession(id, { projectId: project.id });
-      showToast("Added to a new project");
+      showToast(t("Added to a new project"));
     },
     copyText: (text, message) => {
       navigator.clipboard?.writeText(text).catch(() => {});
-      showToast(message);
+      showToast(t(message));
     },
     openSplitView: openSessionInSplit,
     toast: showToast,
@@ -1053,11 +1089,11 @@ export default function App() {
       editDetails: () => navigate({ mode, view: "projects", projectId: p.id }),
       archive: () => {
         setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, archived: true } : x)));
-        showToast(`Archived “${p.name}”`);
+        showToast(t("Archived “{name}”", { name: p.name }));
       },
       remove: () => {
         setProjects((prev) => prev.filter((x) => x.id !== p.id));
-        showToast(`Deleted “${p.name}”`);
+        showToast(t("Deleted “{name}”", { name: p.name }));
       },
     });
 
@@ -1066,7 +1102,7 @@ export default function App() {
       navigate({ mode, view: "scheduled-new" });
       return;
     }
-    setComposerText("Help me set up a scheduled task.");
+    setComposerText(t("Help me set up a scheduled task."));
     navigate({ mode, view: "new" });
   };
 
@@ -1082,7 +1118,7 @@ export default function App() {
       files: [],
     };
     setProjects((prev) => [project, ...prev]);
-    showToast(`Created project “${name}”`);
+    showToast(t("Created project “{name}”", { name }));
     navigate({ mode, view: "projects" });
   };
 
@@ -1097,10 +1133,10 @@ export default function App() {
   const splitSessions = useMemo(
     () =>
       splitPaneIds.flatMap((id) => {
-        const session = sessions.find((s) => s.id === id && s.mode === "code");
+        const session = displaySessions.find((s) => s.id === id && s.mode === "code");
         return session ? [session] : [];
       }),
-    [splitPaneIds, sessions]
+    [splitPaneIds, displaySessions]
   );
   const normalizedSplitColumnSizes = useMemo(() => {
     const n = splitSessions.length;
@@ -1145,15 +1181,15 @@ export default function App() {
       <Sidebar
         mode={mode}
         route={route}
-        sessions={sessions}
+        sessions={displaySessions}
         splitSessionIds={splitViewActive ? splitPaneIds : undefined}
         focusedSplitSessionId={
           splitViewActive
             ? splitPaneIds[Math.max(0, Math.min(focusedSplitPaneIndex, splitPaneIds.length - 1))]
             : undefined
         }
-        projects={visibleProjects}
-        codeFolders={codeFolders}
+        projects={displayProjects.filter((p) => !p.archived)}
+        codeFolders={displayCodeFolders}
         collapsed={sidebarCollapsed}
         hoverOpen={sidebarHoverOpen}
         width={sidebarWidth}
@@ -1188,7 +1224,7 @@ export default function App() {
         onCreateProject={() => setCreateProjectOpen(true)}
         onCreateScheduledTask={handleCreateScheduledTask}
         onCreateSection={() =>
-          setSections((prev) => [...prev, { id: `section-${Date.now()}`, name: `Section ${prev.length + 1}` }])
+          setSections((prev) => [...prev, { id: `section-${Date.now()}`, name: t("Section {count}", { count: prev.length + 1 }) }])
         }
         onShowToast={showToast}
         onToggleFolderCollapse={(folderId) =>
@@ -1242,7 +1278,7 @@ export default function App() {
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
-                  aria-label="Expand sidebar"
+                  aria-label={t("Expand sidebar")}
                   onClick={() => setManualCollapsed(false)}
                 >
                   <Icon name="sidebar-simple" size={16} />
@@ -1251,18 +1287,16 @@ export default function App() {
             )}
 
             {route.view === "scheduled-new" && (
-              <nav aria-label="Breadcrumb" className="flex items-center gap-2 min-w-0 text-[13.5px] cds-no-drag">
+              <nav aria-label={t("Breadcrumb")} className="flex items-center gap-2 min-w-0 text-[13.5px] cds-no-drag">
                 <button
                   type="button"
                   className="bg-transparent border-0 p-0 cursor-pointer text-ink-secondary hover:text-ink-primary font-inherit"
                   onClick={() => navigate({ mode, view: "scheduled" })}
                 >
-                  Scheduled tasks
-                </button>
+                  {t("Scheduled tasks")}</button>
                 <span aria-hidden="true" className="text-ink-muted">/</span>
                 <span className="text-ink-primary truncate" aria-current="page">
-                  New local scheduled task
-                </span>
+                  {t("New local scheduled task")}</span>
               </nav>
             )}
 
@@ -1270,14 +1304,14 @@ export default function App() {
               <div className="flex items-center gap-1 min-w-0 cds-no-drag">
                 <h1 className="cds-chat-header-title m-0">{activeSession.title}</h1>
                 <MenuTrigger
-                  label={`More options for ${activeSession.title}`}
+                  label={t("More options for {title}", { title: activeSession.title })}
                   items={() => sessionMenu(activeSession)}
                   renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                     <button
                       ref={triggerRef}
                       type="button"
                       className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                      aria-label={`More options for ${activeSession.title}`}
+                      aria-label={t("More options for {title}", { title: activeSession.title })}
                       onClick={toggle}
                       {...ariaProps}
                     >
@@ -1290,14 +1324,14 @@ export default function App() {
           </div>
 
           {isSessionView && (
-            <div className="flex items-center gap-1 cds-no-drag" role="toolbar" aria-label="Page tools">
+            <div className="flex items-center gap-1 cds-no-drag" role="toolbar" aria-label={t("Page tools")}>
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Activity panel"
+                aria-label={t("Activity panel")}
                 aria-pressed={activityPanelOpen}
                 aria-expanded={activityPanelShown}
-                title="Activity panel"
+                title={t("Activity panel")}
                 onClick={() => setActivityPanelOpen((v) => !v)}
               >
                 <Icon name="list-bullets" size={16} />
@@ -1306,9 +1340,9 @@ export default function App() {
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                  aria-label="Side panel"
+                  aria-label={t("Side panel")}
                   aria-pressed={false}
-                  title="Side panel"
+                  title={t("Side panel")}
                   onClick={() => setSidePanelOpen(true)}
                 >
                   <Icon name="sidebar-simple" size={16} className="-scale-x-100" />
@@ -1324,7 +1358,7 @@ export default function App() {
           {splitViewActive && (
             <div className="cds-session-split-row">
               {splitSessions.map((paneSession, index) => {
-                const paneFolder = codeFolders.find((f) => f.id === paneSession.folderId);
+                const paneFolder = displayCodeFolders.find((f) => f.id === paneSession.folderId);
                 const leftNeighbor = index > 0 ? splitSessions[index - 1] : null;
                 return (
                   <Fragment key={paneSession.id}>
@@ -1333,7 +1367,7 @@ export default function App() {
                       role="separator"
                       tabIndex={0}
                       aria-orientation="vertical"
-                      aria-label="Resize pane columns"
+                      aria-label={t("Resize pane columns")}
                       className="cds-session-split-resizer"
                       onPointerDown={(e) => startSplitColumnResize(e, leftNeighbor.id, paneSession.id)}
                       onDoubleClick={() => resetSplitColumnSizes(leftNeighbor.id, paneSession.id)}
@@ -1357,7 +1391,7 @@ export default function App() {
                     widthFraction={normalizedSplitColumnSizes[paneSession.id]}
                     session={paneSession}
                     folder={paneFolder}
-                    codeFolders={codeFolders}
+                    codeFolders={displayCodeFolders}
                     focused={index === focusedSplitPaneIndex}
                     expanded={expandedSplitPaneIndex === index}
                     hidden={expandedSplitPaneIndex !== null && expandedSplitPaneIndex !== index}
@@ -1390,7 +1424,7 @@ export default function App() {
                     onSaveEnvironment={() => {
                       if (!paneFolder) return;
                       setSavedEnvs((prev) => ({ ...prev, [paneFolder.id]: true }));
-                      showToast(`Saved ${paneFolder.name} as environment`);
+                      showToast(t("Saved {folder} as environment", { folder: paneFolder.name }));
                     }}
                     onSwitchBranch={(parentKey, direction) =>
                       switchBranchInSession(paneSession.id, parentKey, direction)
@@ -1416,7 +1450,7 @@ export default function App() {
                   <div className="flex items-center justify-center gap-3 mb-7">
                     {mode === "claude" && <SparkIcon size={32} />}
                     <h1 className="font-prose text-[34px] font-normal tracking-tight text-ink-primary m-0">
-                      {mode === "code" ? "What’s up next?" : getGreeting()}
+                      {mode === "code" ? t("What’s up next?") : t(getGreeting())}
                     </h1>
                   </div>
 
@@ -1439,11 +1473,11 @@ export default function App() {
                     onRemoveAttachment={(id) =>
                       setComposerAttachments((prev) => prev.filter((a) => a.id !== id))
                     }
-                    projects={visibleProjects}
+                    projects={displayProjects.filter((p) => !p.archived)}
                     selectedProjectId={welcomeProjectId}
                     onSelectProject={setWelcomeProjectId}
                     activeFolder={activeFolder}
-                    codeFolders={codeFolders}
+                    codeFolders={displayCodeFolders}
                     onSelectFolder={setSelectedFolderId}
                     environment={codeEnvironment}
                     onEnvironmentChange={setCodeEnvironment}
@@ -1479,19 +1513,19 @@ export default function App() {
                   >
                     {activeSession.mode === "code" && activeFolder && (
                       <div className="flex items-center gap-2 text-[12.5px] text-ink-muted pb-2">
-                        <span>Started in {activeFolder.name}</span>
+                        <span>{t("Started in {folder}", { folder: activeFolder.name })}</span>
                         <span>·</span>
                         <button
                           type="button"
                           className="bg-transparent border-0 p-0 text-[12.5px] text-ink-secondary underline cursor-pointer"
                           onClick={() => {
                             setSavedEnvs((prev) => ({ ...prev, [activeFolder.id]: true }));
-                            showToast(`Saved ${activeFolder.name} as environment`);
+                            showToast(t("Saved {folder} as environment", { folder: activeFolder.name }));
                           }}
                         >
                           {savedEnvs[activeFolder.id]
-                            ? "Saved as environment"
-                            : "Save as environment"}
+                            ? t("Saved as environment")
+                            : t("Save as environment")}
                         </button>
                       </div>
                     )}
@@ -1515,7 +1549,7 @@ export default function App() {
                             mode === "code"
                               ? {
                                   onFork: () => sessionMenuContext.fork(activeSession.id),
-                                  onRewind: () => showToast("Rewinding is not part of this prototype"),
+                                  onRewind: () => showToast(t("Rewinding is not part of this prototype")),
                                   onSideChat: () => setSidePanelOpen(true),
                                 }
                               : undefined
@@ -1548,7 +1582,7 @@ export default function App() {
                         setComposerAttachments((prev) => prev.filter((a) => a.id !== id))
                       }
                       activeFolder={activeFolder}
-                      codeFolders={codeFolders}
+                      codeFolders={displayCodeFolders}
                       onSelectFolder={(fid) => {
                         setSelectedFolderId(fid);
                         setSessions((prev) =>
@@ -1580,9 +1614,9 @@ export default function App() {
 
             {route.view === "projects" && (
               <ProjectsView
-                projects={visibleProjects}
+                projects={displayProjects.filter((p) => !p.archived)}
                 activeProjectId={route.projectId}
-                sessions={sessions}
+                sessions={displaySessions}
                 onSelectProject={(projectId) =>
                   navigate({ mode, view: "projects", projectId })
                 }
@@ -1601,7 +1635,7 @@ export default function App() {
                       p.id === projectId ? { ...p, customInstructions: text } : p
                     )
                   );
-                  showToast("Project instructions saved");
+                  showToast(t("Project instructions saved"));
                 }}
                 onOpenSession={(sessionId) =>
                   navigate({ mode: "claude", view: "chat", sessionId })
@@ -1620,13 +1654,13 @@ export default function App() {
                 mode={mode}
                 metaOf={
                   mode === "code"
-                    ? (s) => codeFolders.find((f) => f.id === s.folderId)?.name
+                    ? (s) => displayCodeFolders.find((f) => f.id === s.folderId)?.name
                     : undefined
                 }
                 onFindMissing={
-                  mode === "code" ? () => showToast("Finding missing sessions is not part of this prototype") : undefined
+                  mode === "code" ? () => showToast(t("Finding missing sessions is not part of this prototype")) : undefined
                 }
-                sessions={sessions}
+                sessions={displaySessions}
                 onOpenSession={(sessionId) =>
                   navigate(
                     mode === "code"
@@ -1646,7 +1680,7 @@ export default function App() {
 
             {route.view === "artifacts" && (
               <ArtifactsView
-                artifacts={artifacts}
+                artifacts={displayArtifacts}
                 onCreateArtifact={(title) => {
                   const next: ArtifactRecord = {
                     id: `art-${Date.now()}`,
@@ -1658,29 +1692,29 @@ export default function App() {
                       "Interactive artifact summary generated inside the classic parchment workspace.",
                   };
                   setArtifacts((prev) => [next, ...prev]);
-                  showToast(`Created artifact “${title}”`);
+                  showToast(t("Created artifact “{title}”", { title }));
                 }}
               />
             )}
 
             {route.view === "scheduled" && (
               <ScheduledView
-                tasks={scheduledTasks}
+                tasks={displayScheduledTasks}
                 onAddTask={(task) => {
                   setScheduledTasks((prev) => [
                     { ...task, id: `task-${Date.now()}` },
                     ...prev,
                   ]);
-                  showToast(`Scheduled “${task.title}”`);
+                  showToast(t("Scheduled “{title}”", { title: task.title }));
                 }}
                 onToggleTask={(id) =>
                   setScheduledTasks((prev) =>
-                    prev.map((t) => (t.id === id ? { ...t, enabled: !t.enabled } : t))
+                    prev.map((task) => (task.id === id ? { ...task, enabled: !task.enabled } : task))
                   )
                 }
                 onDeleteTask={(id) => {
-                  setScheduledTasks((prev) => prev.filter((t) => t.id !== id));
-                  showToast("Scheduled task removed");
+                  setScheduledTasks((prev) => prev.filter((task) => task.id !== id));
+                  showToast(t("Scheduled task removed"));
                 }}
                 onNewTask={handleCreateScheduledTask}
               />
@@ -1692,7 +1726,7 @@ export default function App() {
                 onCancel={() => navigate({ mode, view: "scheduled" })}
                 onCreate={(task) => {
                   setScheduledTasks((prev) => [{ ...task, id: `task-${Date.now()}` }, ...prev]);
-                  showToast(`Scheduled “${task.title}”`);
+                  showToast(t("Scheduled “{title}”", { title: task.title }));
                   navigate({ mode, view: "scheduled" });
                 }}
               />
@@ -1701,10 +1735,10 @@ export default function App() {
             {((route.mode === "claude" && route.view === "plugins") ||
               (route.mode === "code" && route.view === "plugins")) && (
               <PluginsView
-                plugins={plugins}
+                plugins={displayPlugins}
                 onShowToast={showToast}
                 onCreateWithClaude={() => {
-                  setComposerText("Help me create a plugin.");
+                  setComposerText(t("Help me create a plugin."));
                   navigate({ mode, view: "new" });
                 }}
                 onAddPlugin={(kind) => {
@@ -1722,7 +1756,7 @@ export default function App() {
                     status: "connected",
                   };
                   setPlugins((prev) => [next, ...prev]);
-                  showToast(`Added ${next.name}`);
+                  showToast(t("Added {name}", { name: next.name }));
                 }}
               />
             )}
@@ -1739,7 +1773,7 @@ export default function App() {
               onSaveEnvironment={() => {
                 if (!activeFolder) return;
                 setSavedEnvs((prev) => ({ ...prev, [activeFolder.id]: true }));
-                showToast(`Saved ${activeFolder.name} as environment`);
+                showToast(t("Saved {folder} as environment", { folder: activeFolder.name }));
               }}
               onOpenMemorySettings={() => {
                 setSettingsTab("code");
@@ -1767,11 +1801,11 @@ export default function App() {
       <CommandPalette
         open={searchOpen}
         initialTab={searchInitialTab}
-        sessions={sessions}
-        projects={visibleProjects}
-        artifacts={artifacts}
-        scheduledTasks={scheduledTasks}
-        codeFolders={codeFolders}
+        sessions={displaySessions}
+        projects={displayProjects.filter((p) => !p.archived)}
+        artifacts={displayArtifacts}
+        scheduledTasks={displayScheduledTasks}
+        codeFolders={displayCodeFolders}
         onClose={() => setSearchOpen(false)}
         onNavigate={navigate}
       />
@@ -1799,15 +1833,15 @@ export default function App() {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         role="alertdialog"
-        ariaLabel="Delete conversation"
+        ariaLabel={t("Delete conversation")}
         maxWidth={400}
       >
         <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Delete conversation?</h3>
+          <h3 className="cds-dialog-title">{t("Delete conversation?")}</h3>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={() => setDeleteTarget(null)}
           >
             <Icon name="x" size={15} />
@@ -1815,14 +1849,11 @@ export default function App() {
         </div>
         <div className="cds-dialog-body">
           <p className="m-0 text-[13.5px] leading-relaxed text-ink-secondary">
-            This removes <strong className="text-ink-primary">{deleteTarget?.title}</strong> from
-            this local prototype session.
-          </p>
+            {t("This removes {title} from this local prototype session.", { title: deleteTarget?.title ?? "" })}</p>
         </div>
         <div className="cds-dialog-footer">
           <button type="button" className="cds-btn cds-btn--secondary" onClick={() => setDeleteTarget(null)}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button
             type="button"
             className="cds-btn cds-btn--danger"
@@ -1831,8 +1862,7 @@ export default function App() {
               setDeleteTarget(null);
             }}
           >
-            Delete
-          </button>
+            {t("Delete")}</button>
         </div>
       </Dialog>
 

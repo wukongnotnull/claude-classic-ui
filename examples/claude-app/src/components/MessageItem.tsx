@@ -4,6 +4,7 @@ import { RUNTIME_GUARDS } from "../utils/guards";
 import { AttachmentTile } from "./AttachmentTile";
 import { Icon, SparkIcon } from "./Icons";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { t } from "../i18n/translate";
 
 interface MessageItemProps {
   message: MessageNode;
@@ -76,7 +77,7 @@ export function MessageItem({
   if (message.role === "system-notice") {
     return (
       <article className="my-2 px-1 text-[13px] leading-relaxed text-ink-secondary">
-        <div className="text-[12px] font-medium text-ink-muted mb-0.5">System notice</div>
+        <div className="text-[12px] font-medium text-ink-muted mb-0.5">{t("System notice")}</div>
         <p className="m-0">{message.content}</p>
       </article>
     );
@@ -92,7 +93,7 @@ export function MessageItem({
               <textarea
                 className="cds-user-edit-input"
                 value={editDraft}
-                aria-label="Edit message"
+                aria-label={t("Edit message")}
                 onChange={(e) => setEditDraft(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
@@ -117,8 +118,7 @@ export function MessageItem({
                     setEditDraft(message.content);
                   }}
                 >
-                  Cancel
-                </button>
+                  {t("Cancel")}</button>
                 <button
                   type="button"
                   className="cds-btn cds-btn--strong cds-btn--sm"
@@ -130,8 +130,7 @@ export function MessageItem({
                     }
                   }}
                 >
-                  Save
-                </button>
+                  {t("Save")}</button>
               </div>
             </div>
           ) : (
@@ -158,7 +157,7 @@ export function MessageItem({
                   className="cds-btn cds-btn--ghost cds-btn--xs mt-1.5"
                   onClick={() => setExpanded((prev) => !prev)}
                 >
-                  <span>{expanded ? "Show less" : "Show more"}</span>
+                  <span>{expanded ? t("Show less") : t("Show more")}</span>
                   <Icon name={expanded ? "caret-down" : "caret-right"} size={12} />
                 </button>
               )}
@@ -167,13 +166,13 @@ export function MessageItem({
         </div>
 
         {!editing && (
-          <div className="cds-message-actions" role="toolbar" aria-label="User message actions">
+          <div className="cds-message-actions" role="toolbar" aria-label={t("User message actions")}>
             {siblingCount > 1 && (
-              <div className="cds-branch-nav" aria-label="Message branch navigation">
+              <div className="cds-branch-nav" aria-label={t("Message branch navigation")}>
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
-                  aria-label="Previous version"
+                  aria-label={t("Previous version")}
                   disabled={siblingIndex <= 0}
                   onClick={() => onSwitchBranch(-1)}
                 >
@@ -185,7 +184,7 @@ export function MessageItem({
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
-                  aria-label="Next version"
+                  aria-label={t("Next version")}
                   disabled={siblingIndex >= siblingCount - 1}
                   onClick={() => onSwitchBranch(1)}
                 >
@@ -201,8 +200,8 @@ export function MessageItem({
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                  aria-label="Fork from here"
-                  title="Fork from here"
+                  aria-label={t("Fork from here")}
+                  title={t("Fork from here")}
                   onClick={codeActions.onFork}
                 >
                   <Icon name="git-branch" size={14} />
@@ -210,8 +209,8 @@ export function MessageItem({
                 <button
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                  aria-label="Rewind to here"
-                  title="Rewind to here"
+                  aria-label={t("Rewind to here")}
+                  title={t("Rewind to here")}
                   onClick={codeActions.onRewind}
                 >
                   <Icon name="arrow-clockwise" size={14} className="-scale-x-100" />
@@ -222,8 +221,8 @@ export function MessageItem({
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-              aria-label={codeActions ? "Edit" : "Edit message"}
-              title="Edit message"
+              aria-label={codeActions ? t("Edit") : t("Edit message")}
+              title={t("Edit message")}
               onClick={() => {
                 setEditDraft(message.content);
                 setEditing(true);
@@ -235,8 +234,8 @@ export function MessageItem({
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-              aria-label={copied ? "Copied" : codeActions ? "Copy" : "Copy message"}
-              title={copied ? "Copied" : "Copy"}
+              aria-label={copied ? t("Copied") : codeActions ? t("Copy") : t("Copy message")}
+              title={copied ? t("Copied") : t("Copy")}
               onClick={handleCopy}
             >
               <Icon name={copied ? "check" : "copy"} size={14} />
@@ -260,7 +259,7 @@ export function MessageItem({
           >
             <span className="flex items-center gap-2">
               <Icon name="sparkle" size={14} />
-              <span>Thought for {message.thinkingSeconds ?? 3} seconds</span>
+              <span>{t("Thought for {count} seconds", { count: message.thinkingSeconds ?? 3 })}</span>
             </span>
             <Icon name="caret-right" size={13} className="cds-thinking-chevron" />
           </button>
@@ -275,7 +274,7 @@ export function MessageItem({
       {message.isStreaming && !message.content ? (
         <div className="flex items-center gap-2.5 py-1 text-[13.5px] text-ink-muted">
           <SparkIcon size={18} generating />
-          <span>Writing response…</span>
+          <span>{t("Writing response…")}</span>
         </div>
       ) : (
         <div className={message.isStreaming ? "cds-streaming-cursor" : undefined}>
@@ -292,8 +291,7 @@ export function MessageItem({
             className="cds-btn cds-btn--secondary cds-btn--xs"
             onClick={() => onRetry(message.id)}
           >
-            Retry
-          </button>
+            {t("Retry")}</button>
         </div>
       )}
 
@@ -302,13 +300,13 @@ export function MessageItem({
           className="cds-message-actions mt-2"
           data-visible={codeActions ? undefined : "true"}
           role="toolbar"
-          aria-label="Message actions"
+          aria-label={t("Message actions")}
         >
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-            aria-label={copied ? "Copied" : "Copy"}
-            title={copied ? "Copied" : "Copy"}
+            aria-label={copied ? t("Copied") : t("Copy")}
+            title={copied ? t("Copied") : t("Copy")}
             onClick={handleCopy}
           >
             <Icon name={copied ? "check" : "copy"} size={14} />
@@ -319,8 +317,8 @@ export function MessageItem({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                aria-label="Fork from here"
-                title="Fork from here"
+                aria-label={t("Fork from here")}
+                title={t("Fork from here")}
                 onClick={codeActions.onFork}
               >
                 <Icon name="git-branch" size={14} />
@@ -328,8 +326,8 @@ export function MessageItem({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                aria-label="Pin as chapter"
-                title="Pin as chapter"
+                aria-label={t("Pin as chapter")}
+                title={t("Pin as chapter")}
                 aria-pressed={chapter}
                 onClick={() => setChapter((v) => !v)}
               >
@@ -338,8 +336,8 @@ export function MessageItem({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                aria-label="Ask in side chat"
-                title="Ask in side chat"
+                aria-label={t("Ask in side chat")}
+                title={t("Ask in side chat")}
                 onClick={codeActions.onSideChat}
               >
                 <Icon name="chat-circle" size={14} />
@@ -350,8 +348,8 @@ export function MessageItem({
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-            aria-label="Spin off a new task"
-            title="Spin off a new task"
+            aria-label={t("Spin off a new task")}
+            title={t("Spin off a new task")}
             onClick={() => onSpinOff(message)}
           >
             <Icon name="share-network" size={14} />
@@ -360,8 +358,8 @@ export function MessageItem({
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-            aria-label="Retry"
-            title="Retry"
+            aria-label={t("Retry")}
+            title={t("Retry")}
             onClick={() => onRetry(message.id)}
           >
             <Icon name="arrow-clockwise" size={14} />

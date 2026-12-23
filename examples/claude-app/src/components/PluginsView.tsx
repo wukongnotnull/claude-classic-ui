@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { PluginItem } from "../types";
 import { Icon } from "./Icons";
 import { MenuTrigger } from "./NestedMenu";
+import { t } from "../i18n/translate";
 
 interface PluginsViewProps {
   plugins: PluginItem[];
@@ -38,8 +39,7 @@ export function PluginsView({
     <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
       <div className="max-w-[1000px] mx-auto">
         <h1 className="font-prose text-[26px] font-medium text-ink-primary mt-0 mb-5">
-          Plugins
-        </h1>
+          {t("Plugins")}</h1>
 
         {/* Search + All/Connectors/Skills segmented + Filter + Add matching local Claude 19.39161.4 */}
         <div className="flex flex-wrap items-center gap-2.5 mb-8">
@@ -53,14 +53,14 @@ export function PluginsView({
               type="search"
               className="cds-input w-full"
               style={{ paddingLeft: 32, height: 34 }}
-              placeholder="Search"
-              aria-label="Search plugins"
+              placeholder={t("Search")}
+              aria-label={t("Search plugins")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
 
-          <div className="cds-segmented" role="radiogroup" aria-label="Type">
+          <div className="cds-segmented" role="radiogroup" aria-label={t("Type")}>
             {(
               [
                 { id: "all", label: "All" },
@@ -77,13 +77,13 @@ export function PluginsView({
                 className={`cds-segmented__btn ${typeFilter === opt.id ? "active" : ""}`}
                 onClick={() => setTypeFilter(opt.id)}
               >
-                {opt.label}
+                {t(opt.label)}
               </button>
             ))}
           </div>
 
           <MenuTrigger
-            label="Filter"
+            label={t("Filter")}
             placement="bottom-end"
             items={[
               { id: "org", label: "From your organization", checked: sources.org, onSelect: () => setSources((v) => ({ ...v, org: !v.org })) },
@@ -94,8 +94,8 @@ export function PluginsView({
                 ref={triggerRef}
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Filter"
-                title="Filter"
+                aria-label={t("Filter")}
+                title={t("Filter")}
                 onClick={toggle}
                 {...ariaProps}
               >
@@ -105,7 +105,7 @@ export function PluginsView({
           />
 
           <MenuTrigger
-            label="Add"
+            label={t("Add")}
             placement="bottom-end"
             items={[
               { id: "upload", label: "Upload plugin", onSelect: () => onAddPlugin("connector") },
@@ -113,40 +113,35 @@ export function PluginsView({
               { id: "create", label: "Create a plugin", onSelect: () => onAddPlugin("skill") },
               { id: "claude", label: "Create with Claude", onSelect: onCreateWithClaude },
               { type: "separator" },
-              { id: "marketplace", label: "Add marketplace", onSelect: () => onShowToast("Marketplaces are not part of this prototype") },
+              { id: "marketplace", label: "Add marketplace", onSelect: () => onShowToast(t("Marketplaces are not part of this prototype")) },
             ]}
             renderTrigger={({ toggle, triggerRef, ariaProps }) => (
               <button
                 ref={triggerRef}
                 type="button"
                 className="cds-btn cds-btn--strong cds-btn--sm"
-                aria-label="Add"
+                aria-label={t("Add")}
                 onClick={toggle}
                 {...ariaProps}
               >
-                <span>Add</span>
+                <span>{t("Add")}</span>
                 <Icon name="caret-down" size={12} />
               </button>
             )}
           />
         </div>
 
-        <section aria-label="Your organization">
+        <section aria-label={t("Your organization")}>
           <h2 className="text-[14px] font-semibold text-ink-primary mt-0 mb-5">
-            Your organization
-          </h2>
+            {t("Your organization")}</h2>
 
           {visible.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center max-w-[420px] mx-auto">
               <Icon name="plug" size={22} className="text-ink-secondary mb-3" />
               <p className="text-[14px] font-medium text-ink-primary mt-0 mb-2 leading-snug">
-                Your organization hasn’t provided plugins. Contact your organization
-                administrator to add them.
-              </p>
+                {t("Your organization hasn’t provided plugins. Contact your organization administrator to add them.")}</p>
               <p className="text-[12.5px] text-ink-muted m-0 leading-relaxed">
-                If they already have, you can see what the app found in Help → Troubleshooting →
-                Generate Diagnostic Report.
-              </p>
+                {t("If they already have, you can see what the app found in Help → Troubleshooting → Generate Diagnostic Report.")}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">

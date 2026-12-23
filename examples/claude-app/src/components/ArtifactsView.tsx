@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ArtifactRecord } from "../types";
 import { Icon } from "./Icons";
+import { t } from "../i18n/translate";
 
 interface ArtifactsViewProps {
   artifacts: ArtifactRecord[];
@@ -28,8 +29,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
         {/* Header matching local Claude 19.39161.4 Artifacts page */}
         <div className="flex items-center justify-between gap-4 mb-8">
           <h1 className="font-prose text-[26px] font-medium text-ink-primary m-0">
-            Artifacts
-          </h1>
+            {t("Artifacts")}</h1>
 
           <div className="flex items-center gap-2">
             {searchOpen ? (
@@ -37,7 +37,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
                 type="text"
                 className="cds-input"
                 style={{ width: 200, height: 32 }}
-                placeholder="Search your artifacts..."
+                placeholder={t("Search your artifacts...")}
                 value={query}
                 autoFocus
                 onChange={(e) => setQuery(e.target.value)}
@@ -49,8 +49,8 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Search your artifacts"
-                title="Search your artifacts"
+                aria-label={t("Search your artifacts")}
+                title={t("Search your artifacts")}
                 onClick={() => setSearchOpen(true)}
               >
                 <Icon name="magnifying-glass" size={15} />
@@ -60,8 +60,8 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-              aria-label={layout === "grid" ? "List view" : "Grid view"}
-              title={layout === "grid" ? "List view" : "Grid view"}
+              aria-label={layout === "grid" ? t("List view") : t("Grid view")}
+              title={layout === "grid" ? t("List view") : t("Grid view")}
               onClick={() => setLayout((v) => (v === "grid" ? "list" : "grid"))}
             >
               <Icon name={layout === "grid" ? "list-bullets" : "squares-four"} size={15} />
@@ -72,7 +72,7 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
               className="cds-btn cds-btn--strong cds-btn--sm"
               onClick={() => onCreateArtifact("Untitled artifact")}
             >
-              <span>New artifact</span>
+              <span>{t("New artifact")}</span>
             </button>
           </div>
         </div>
@@ -81,15 +81,14 @@ export function ArtifactsView({ artifacts, onCreateArtifact }: ArtifactsViewProp
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Icon name="folder" size={56} className="text-ink-primary mb-4" />
             <p className="text-[14.5px] font-medium text-ink-primary mt-0 mb-3">
-              Create your first artifact
-            </p>
+              {t("Create your first artifact")}</p>
             <button
               type="button"
               className="cds-btn cds-btn--secondary cds-btn--sm"
               onClick={() => onCreateArtifact("What needs my attention")}
             >
               <Icon name="shapes" size={14} />
-              <span>What needs my attention</span>
+              <span>{t("What needs my attention")}</span>
             </button>
           </div>
         ) : (

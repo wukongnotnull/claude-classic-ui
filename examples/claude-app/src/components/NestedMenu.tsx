@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../i18n/translate";
 import { Icon, type IconName } from "./Icons";
 
 export type MenuNode =
@@ -29,6 +30,10 @@ export type MenuNode =
 
 type MenuItemNode = Extract<MenuNode, { id: string }>;
 const isItem = (node: MenuNode): node is MenuItemNode => "id" in node;
+
+function localizedMenuText(item: MenuItemNode) {
+  return { label: t(item.label), hint: item.hint ? t(item.hint) : undefined };
+}
 
 export type MenuPlacement = "bottom-start" | "bottom-end" | "top-start" | "right-start" | "point";
 
@@ -106,8 +111,8 @@ function Panel({
         (node) =>
           !isItem(node) ||
           !q ||
-          node.label.toLowerCase().includes(q) ||
-          node.hint?.toLowerCase().includes(q)
+          localizedMenuText(node).label.toLowerCase().includes(q) ||
+          localizedMenuText(node).hint?.toLowerCase().includes(q)
       )
     : items;
 
@@ -193,7 +198,7 @@ function Panel({
       data-flip={!isRoot && flip ? "true" : undefined}
       data-menu-root={isRoot ? "true" : undefined}
       role="menu"
-      aria-label={label}
+      aria-label={t(label)}
       style={
         isRoot
           ? { position: "static" }
@@ -206,7 +211,7 @@ function Panel({
     >
       {header && (
         <div className="cds-menu-label" role="presentation">
-          {header}
+          {t(header)}
         </div>
       )}
       {searchPlaceholder && (
@@ -214,8 +219,8 @@ function Panel({
           <input
             type="text"
             className="cds-menu-search"
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
+            placeholder={t(searchPlaceholder)}
+            aria-label={t(searchPlaceholder)}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -232,7 +237,7 @@ function Panel({
               <div key={`sep-${i}`} className="cds-popover-separator" role="separator" />
             ) : (
               <div key={`label-${i}`} className="cds-menu-label" role="presentation">
-                {node.label}
+                {t(node.label)}
               </div>
             );
           }
@@ -267,10 +272,10 @@ function Panel({
                     </span>
                   )}
                   {node.icon && <Icon name={node.icon} size={14} className="shrink-0" />}
-                  <span className="truncate">{node.label}</span>
+                  <span className="truncate">{t(node.label)}</span>
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0 ml-auto text-ink-muted">
-                  {node.hint && <span className="cds-menu-hint">{node.hint}</span>}
+                  {node.hint && <span className="cds-menu-hint">{t(node.hint)}</span>}
                   {node.shortcut && (
                     <span className="cds-menu-hint text-[11px] w-3 text-center">{node.shortcut}</span>
                   )}
@@ -284,7 +289,7 @@ function Panel({
               {hasChildren && openId === node.id && openAnchor && (
                 <SubmenuPortal anchor={openAnchor} portalId={portalId}>
                   <Panel
-                    label={node.label}
+                    label={t(node.label)}
                     items={node.children!}
                     searchPlaceholder={node.searchPlaceholder}
                     portalId={portalId}
@@ -302,7 +307,7 @@ function Panel({
           );
         })}
         {searchPlaceholder && visible.filter(isItem).length === 0 && (
-          <div className="px-2 py-2 text-[12.5px] text-ink-muted">No matches</div>
+          <div className="px-2 py-2 text-[12.5px] text-ink-muted">{t("No matches")}</div>
         )}
       </div>
     </div>

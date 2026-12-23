@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_USER } from "../data/mockData";
-import { useI18n } from "../i18n/I18nContext";
 import type {
   AppMode,
   ChatSession,
@@ -13,6 +12,7 @@ import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { LanguageDialog } from "./LanguageDialog";
 import { MenuTrigger, NestedMenu, type MenuNode, type MenuPlacement } from "./NestedMenu";
+import { t } from "../i18n/translate";
 
 interface SidebarProps {
   mode: AppMode;
@@ -348,7 +348,7 @@ export function Sidebar({
 
   const groupAndSortButton = (suffix = "") => (
     <MenuTrigger
-      label="Group and sort"
+      label={t("Group and sort")}
       items={codeViewMenu}
       placement="right-start"
       anchorClosest=".cds-session-row"
@@ -358,8 +358,8 @@ export function Sidebar({
           ref={triggerRef}
           type="button"
           className="cds-session-more"
-          aria-label={`Group and sort${suffix}`}
-          title="Group and sort"
+          aria-label={t("Group and sort{suffix}", { suffix })}
+          title={t("Group and sort")}
           onClick={(e) => {
             e.stopPropagation();
             toggle();
@@ -372,8 +372,7 @@ export function Sidebar({
     />
   );
 
-  const { t } = useI18n();
-  const notInPrototype = (what: string) => () => onShowToast(`${what} is not part of this prototype`);
+  const notInPrototype = (what: string) => () => onShowToast(t("{feature} is not part of this prototype", { feature: t(what) }));
   const accountMenu: MenuNode[] = [
     { id: "settings", label: "Settings", icon: "gear", hint: "⌘,", onSelect: () => onOpenSettings("account") },
     { id: "language", label: t("Language"), icon: "globe", onSelect: () => setLanguageDialogOpen(true) },
@@ -383,7 +382,7 @@ export function Sidebar({
       label: "Help",
       icon: "question",
       children: [
-        { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => onShowToast("⌘N New · ⌘K Search · ⌘, Settings") },
+        { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => onShowToast(t("⌘N New · ⌘K Search · ⌘, Settings")) },
         { id: "changelog", label: "View changelog", onSelect: notInPrototype("The changelog") },
         { type: "separator" },
         { id: "about", label: "About Anthropic", onSelect: notInPrototype("About Anthropic") },
@@ -449,7 +448,7 @@ export function Sidebar({
                 type="text"
                 className="cds-session-rename"
                 value={renameDraft}
-                aria-label="Rename session"
+                aria-label={t("Rename session")}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setRenameDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -480,11 +479,11 @@ export function Sidebar({
             <span className="truncate text-[12px] text-ink-muted">{s.summary}</span>
           )}
         </div>
-        {s.unread && <span className="cds-unread-dot mt-1.5" data-unread="true" role="img" aria-label="Unread" />}
+        {s.unread && <span className="cds-unread-dot mt-1.5" data-unread="true" role="img" aria-label={t("Unread")} />}
         <button
           type="button"
           className="cds-session-more mt-0.5"
-          aria-label={`More options for ${s.title}`}
+          aria-label={t("More options for {title}", { title: s.title })}
           aria-haspopup="menu"
           aria-expanded={isMenuOpen}
           onClick={(e) => {
@@ -510,7 +509,7 @@ export function Sidebar({
 
       <aside
         className="cds-sidebar"
-        aria-label="Sidebar"
+        aria-label={t("Sidebar")}
         data-collapsed={collapsed ? "true" : "false"}
         data-hover-open={collapsed && hoverOpen ? "true" : "false"}
         style={!collapsed ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
@@ -529,8 +528,8 @@ export function Sidebar({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
-                aria-label={collapsed ? "Pin sidebar open" : "Hide sidebar"}
-                title={collapsed ? "Pin sidebar open" : "Hide sidebar"}
+                aria-label={collapsed ? t("Pin sidebar open") : t("Hide sidebar")}
+                title={collapsed ? t("Pin sidebar open") : t("Hide sidebar")}
                 onClick={onToggleCollapse}
               >
                 <Icon name="sidebar-simple" size={16} />
@@ -538,8 +537,8 @@ export function Sidebar({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
-                aria-label="Back"
-                title="Back"
+                aria-label={t("Back")}
+                title={t("Back")}
                 disabled={!canGoBack}
                 onClick={onGoBack}
               >
@@ -548,8 +547,8 @@ export function Sidebar({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-no-drag"
-                aria-label="Forward"
-                title="Forward"
+                aria-label={t("Forward")}
+                title={t("Forward")}
                 disabled={!canGoForward}
                 onClick={onGoForward}
               >
@@ -557,14 +556,14 @@ export function Sidebar({
               </button>
             </div>
 
-            <div className="cds-segmented cds-no-drag" role="radiogroup" aria-label="Mode">
+            <div className="cds-segmented cds-no-drag" role="radiogroup" aria-label={t("Mode")}>
               <button
                 type="button"
                 role="radio"
                 aria-checked={mode === "claude"}
                 aria-selected={mode === "claude"}
-                aria-label="Claude"
-                title="Claude"
+                aria-label={t("Claude")}
+                title={t("Claude")}
                 className={`cds-segmented__btn px-2 ${mode === "claude" ? "active" : ""}`}
                 onClick={() => onSwitchMode("claude")}
               >
@@ -575,8 +574,8 @@ export function Sidebar({
                 role="radio"
                 aria-checked={mode === "code"}
                 aria-selected={mode === "code"}
-                aria-label="Code"
-                title="Code"
+                aria-label={t("Code")}
+                title={t("Code")}
                 className={`cds-segmented__btn px-2 ${mode === "code" ? "active" : ""}`}
                 onClick={() => onSwitchMode("code")}
               >
@@ -589,7 +588,7 @@ export function Sidebar({
           <div className="cds-sidebar-scroll">
             {mode === "claude" ? (
               <>
-                <nav aria-label="Navigation" className="flex flex-col gap-0.5">
+                <nav aria-label={t("Navigation")} className="flex flex-col gap-0.5">
                   <button
                     type="button"
                     className="cds-session-row w-full border-0 text-left"
@@ -600,7 +599,7 @@ export function Sidebar({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="plus" size={15} className="shrink-0" />
-                      <span className="truncate">New</span>
+                      <span className="truncate">{t("New")}</span>
                     </span>
                     <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
                   </button>
@@ -612,7 +611,7 @@ export function Sidebar({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="magnifying-glass" size={15} className="shrink-0" />
-                      <span className="truncate">Search</span>
+                      <span className="truncate">{t("Search")}</span>
                     </span>
                     <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
@@ -631,13 +630,13 @@ export function Sidebar({
                       className="flex items-center gap-2.5 flex-1 min-w-0 bg-transparent border-0 p-0 text-left text-inherit font-inherit cursor-pointer"
                     >
                       <Icon name="stack" size={15} className="shrink-0" />
-                      <span className="truncate">Projects</span>
+                      <span className="truncate">{t("Projects")}</span>
                     </button>
                     <button
                       type="button"
                       className="cds-session-more"
-                      aria-label="Create project"
-                      title="Create project"
+                      aria-label={t("Create project")}
+                      title={t("Create project")}
                       onClick={(e) => {
                         e.stopPropagation();
                         onCreateProject();
@@ -657,7 +656,7 @@ export function Sidebar({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="shapes" size={15} className="shrink-0" />
-                      <span className="truncate">Artifacts</span>
+                      <span className="truncate">{t("Artifacts")}</span>
                     </span>
                   </button>
 
@@ -673,10 +672,10 @@ export function Sidebar({
                       className="flex items-center gap-2.5 flex-1 min-w-0 bg-transparent border-0 p-0 text-left text-inherit font-inherit cursor-pointer"
                     >
                       <Icon name="clock" size={15} className="shrink-0" />
-                      <span className="truncate">Scheduled</span>
+                      <span className="truncate">{t("Scheduled")}</span>
                     </button>
                     <MenuTrigger
-                      label="New task"
+                      label={t("New task")}
                       placement="right-start"
                       items={[
                         { id: "claude", label: "Create with Claude", icon: "chat-circle", onSelect: () => onCreateScheduledTask("claude") },
@@ -687,8 +686,8 @@ export function Sidebar({
                           ref={triggerRef}
                           type="button"
                           className="cds-session-more"
-                          aria-label="New task"
-                          title="New task"
+                          aria-label={t("New task")}
+                          title={t("New task")}
                           onClick={(e) => {
                             e.stopPropagation();
                             toggle();
@@ -711,7 +710,7 @@ export function Sidebar({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="plug" size={15} className="shrink-0" />
-                      <span className="truncate">Plugins</span>
+                      <span className="truncate">{t("Plugins")}</span>
                     </span>
                   </button>
                 </nav>
@@ -725,7 +724,7 @@ export function Sidebar({
                       onClick={() => setPinnedOpen((v) => !v)}
                       aria-expanded={pinnedOpen}
                     >
-                      <span>Pinned</span>
+                      <span>{t("Pinned")}</span>
                       <Icon name={pinnedOpen ? "caret-down" : "caret-right"} size={11} />
                     </button>
                     {pinnedOpen && (
@@ -758,7 +757,7 @@ export function Sidebar({
                               <button
                                 type="button"
                                 className="cds-session-more"
-                                aria-label={`More options for ${proj.name}`}
+                                aria-label={t("More options for {name}", { name: proj.name })}
                                 aria-haspopup="menu"
                                 aria-expanded={isMenuOpen}
                                 onClick={(e) => {
@@ -795,7 +794,7 @@ export function Sidebar({
                               <button
                                 type="button"
                                 className="cds-session-more"
-                                aria-label={`More options for ${s.title}`}
+                                aria-label={t("More options for {title}", { title: s.title })}
                                 aria-haspopup="menu"
                                 aria-expanded={isMenuOpen}
                                 onClick={(e) => {
@@ -822,12 +821,12 @@ export function Sidebar({
                       onClick={() => setRecentsOpen((v) => !v)}
                       aria-expanded={recentsOpen}
                     >
-                      <span>Recents</span>
+                      <span>{t("Recents")}</span>
                       <Icon name={recentsOpen ? "caret-down" : "caret-right"} size={11} />
                     </button>
 
                     <MenuTrigger
-                      label="Filter and group recents"
+                      label={t("Filter and group recents")}
                       items={recentsMenu}
                       placement="right-start"
                       renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -835,8 +834,8 @@ export function Sidebar({
                           ref={triggerRef}
                           type="button"
                           className="cds-recents-filter cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                          aria-label="Filter and group recents"
-                          title="Filter and group recents"
+                          aria-label={t("Filter and group recents")}
+                          title={t("Filter and group recents")}
                           onClick={toggle}
                           {...ariaProps}
                         >
@@ -850,7 +849,7 @@ export function Sidebar({
                     <div className="flex flex-col gap-0.5">
                       {recentGroups.map((group) => (
                         <Fragment key={group.label}>
-                          {group.label && <div className="cds-sidebar-section">{group.label}</div>}
+                          {group.label && <div className="cds-sidebar-section">{t(group.label)}</div>}
                           {group.items.map((s) => {
                         const isActive =
                           route.mode === "claude" &&
@@ -886,7 +885,7 @@ export function Sidebar({
                                 type="text"
                                 className="cds-session-rename"
                                 value={renameDraft}
-                                aria-label="Rename conversation"
+                                aria-label={t("Rename conversation")}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => setRenameDraft(e.target.value)}
                                 onKeyDown={(e) => {
@@ -903,11 +902,11 @@ export function Sidebar({
                             ) : (
                               <>
                                 <span className="cds-session-title">{s.title}</span>
-                                {s.unread && <span className="cds-unread-dot" data-unread="true" role="img" aria-label="Unread" />}
+                                {s.unread && <span className="cds-unread-dot" data-unread="true" role="img" aria-label={t("Unread")} />}
                                 <button
                                   type="button"
                                   className="cds-session-more"
-                                  aria-label={`More options for ${s.title}`}
+                                  aria-label={t("More options for {title}", { title: s.title })}
                                   aria-haspopup="menu"
                                   aria-expanded={isMenuOpen}
                                   onClick={(e) => {
@@ -933,7 +932,7 @@ export function Sidebar({
                         }
                         onClick={() => onNavigate({ mode: "claude", view: "recents" })}
                       >
-                        <span>View all</span>
+                        <span>{t("View all")}</span>
                       </button>
                     </div>
                   )}
@@ -942,7 +941,7 @@ export function Sidebar({
             ) : (
               /* Code mode sidebar */
               <>
-                <nav aria-label="Navigation" className="flex flex-col gap-0.5">
+                <nav aria-label={t("Navigation")} className="flex flex-col gap-0.5">
                   <button
                     type="button"
                     className="cds-session-row w-full border-0 text-left"
@@ -953,7 +952,7 @@ export function Sidebar({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="plus" size={15} className="shrink-0" />
-                      <span className="truncate">New</span>
+                      <span className="truncate">{t("New")}</span>
                     </span>
                     <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘N</span>
                   </button>
@@ -965,7 +964,7 @@ export function Sidebar({
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon name="magnifying-glass" size={15} className="shrink-0" />
-                      <span className="truncate">Search</span>
+                      <span className="truncate">{t("Search")}</span>
                     </span>
                     <span aria-hidden="true" className="cds-nav-hint text-[11px] text-ink-muted font-mono shrink-0">⌘K</span>
                   </button>
@@ -980,13 +979,13 @@ export function Sidebar({
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <Icon name={item.icon} size={15} className="shrink-0" />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{t(item.label)}</span>
                       </span>
                     </button>
                   ))}
 
                   <MenuTrigger
-                    label="More navigation items"
+                    label={t("More navigation items")}
                     placement="right-start"
                     items={() => {
                       const hidden = CODE_NAV_ITEMS.filter((item) => !codeNav[item.id]);
@@ -1057,13 +1056,13 @@ export function Sidebar({
                                   className="shrink-0"
                                 />
                               </button>
-                              {isCollapsed && list.some((x) => x.unread) && <span className="cds-unread-dot" data-unread="true" role="img" aria-label="Unread" />}
+                              {isCollapsed && list.some((x) => x.unread) && <span className="cds-unread-dot" data-unread="true" role="img" aria-label={t("Unread")} />}
                               {groupAndSortButton()}
                               <button
                                 type="button"
                                 className="cds-session-more"
-                                aria-label={`New session in ${folder.name}`}
-                                title={`New session in ${folder.name}`}
+                                aria-label={t("New session in {folder}", { folder: folder.name })}
+                                title={t("New session in {folder}", { folder: folder.name })}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   onNavigate({ mode: "code", view: "new", folderId: folder.id });
@@ -1094,7 +1093,7 @@ export function Sidebar({
                         <div key={group.label} className="flex flex-col gap-0.5">
                           <div className="cds-session-row" style={{ height: 28 }}>
                             <span className="truncate flex-1 text-[11.5px] font-medium text-ink-muted">
-                              {group.label || "Sessions"}
+                              {group.label ? t(group.label) : t("Sessions")}
                             </span>
                             {groupAndSortButton()}
                           </div>
@@ -1109,7 +1108,7 @@ export function Sidebar({
           {/* Footer account menu */}
           <div className="cds-sidebar-footer">
             <MenuTrigger
-              label="Account"
+              label={t("Account")}
               header={DEFAULT_USER.name}
               placement="top-start"
               minWidth={208}
@@ -1147,7 +1146,7 @@ export function Sidebar({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize sidebar"
+            aria-label={t("Resize sidebar")}
             className="absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize"
             onPointerDown={handleResizePointerDown}
             onDoubleClick={() => onWidthChange(320)}
@@ -1160,15 +1159,15 @@ export function Sidebar({
       <Dialog
         open={editSidebarOpen}
         onClose={() => setEditSidebarOpen(false)}
-        ariaLabel="Edit sidebar"
+        ariaLabel={t("Edit sidebar")}
         maxWidth={400}
       >
         <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Edit sidebar</h3>
+          <h3 className="cds-dialog-title">{t("Edit sidebar")}</h3>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={() => setEditSidebarOpen(false)}
           >
             <Icon name="x" size={15} />
@@ -1184,7 +1183,7 @@ export function Sidebar({
                 onChange={(e) => setCodeNav((prev) => ({ ...prev, [item.id]: e.target.checked }))}
               />
               <Icon name={item.icon} size={15} className="text-ink-secondary" />
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
             </label>
           ))}
         </div>
@@ -1194,15 +1193,14 @@ export function Sidebar({
             className="cds-btn cds-btn--strong cds-btn--sm"
             onClick={() => setEditSidebarOpen(false)}
           >
-            Done
-          </button>
+            {t("Done")}</button>
         </div>
       </Dialog>
 
       {/* Floating menu for a session or pinned project */}
       {menuState && (activeMenuSession || activeMenuProject) && (
         <NestedMenu
-          label={`More options for ${activeMenuSession?.title ?? activeMenuProject?.name}`}
+          label={t("More options for {title}", { title: activeMenuSession?.title ?? activeMenuProject?.name ?? "" })}
           items={activeMenuSession ? sessionMenu(activeMenuSession) : projectMenu(activeMenuProject!)}
           anchor={menuState.anchor}
           placement={menuState.placement}

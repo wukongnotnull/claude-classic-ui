@@ -5,6 +5,7 @@ import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 import { PopoverMenu } from "./PopoverMenu";
+import { t } from "../i18n/translate";
 
 interface ProjectsViewProps {
   projects: ProjectItem[];
@@ -68,7 +69,7 @@ export function ProjectsView({
                 onClick={() => onSelectProject(undefined)}
               >
                 <Icon name="caret-left" size={14} />
-                <span>Projects</span>
+                <span>{t("Projects")}</span>
               </button>
             </div>
             <div className="flex items-center gap-2">
@@ -78,7 +79,7 @@ export function ProjectsView({
                 onClick={() => onTogglePinProject(activeProject.id)}
               >
                 <Icon name={activeProject.pinned ? "push-pin-fill" : "push-pin"} size={14} />
-                <span>{activeProject.pinned ? "Pinned" : "Pin"}</span>
+                <span>{activeProject.pinned ? t("Pinned") : t("Pin")}</span>
               </button>
               <button
                 type="button"
@@ -86,7 +87,7 @@ export function ProjectsView({
                 onClick={() => onStartProjectChat(activeProject.id)}
               >
                 <Icon name="plus" size={14} />
-                <span>New chat</span>
+                <span>{t("New chat")}</span>
               </button>
             </div>
           </div>
@@ -104,12 +105,10 @@ export function ProjectsView({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 flex flex-col gap-3">
               <h2 className="text-[13px] font-semibold text-ink-secondary m-0">
-                Project sessions
-              </h2>
+                {t("Project sessions")}</h2>
               {projectSessions.length === 0 ? (
                 <div className="p-6 rounded-xl border border-border-token bg-surface-0 text-[13.5px] text-ink-muted">
-                  No chats in this project yet.
-                </div>
+                  {t("No chats in this project yet.")}</div>
               ) : (
                 <div className="flex flex-col gap-2">
                   {projectSessions.map((s) => (
@@ -140,8 +139,7 @@ export function ProjectsView({
               <section className="p-4 rounded-xl border border-border-token bg-surface-0">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-[13px] font-semibold text-ink-primary m-0">
-                    Instructions
-                  </h3>
+                    {t("Instructions")}</h3>
                   <button
                     type="button"
                     className="cds-btn cds-btn--ghost cds-btn--xs"
@@ -150,8 +148,7 @@ export function ProjectsView({
                       setEditingInstructions(true);
                     }}
                   >
-                    Edit
-                  </button>
+                    {t("Edit")}</button>
                 </div>
                 <p className="text-[13px] leading-relaxed text-ink-secondary m-0">
                   {activeProject.customInstructions}
@@ -160,8 +157,7 @@ export function ProjectsView({
 
               <section className="p-4 rounded-xl border border-border-token bg-surface-0">
                 <h3 className="text-[13px] font-semibold text-ink-primary mt-0 mb-3">
-                  Files
-                </h3>
+                  {t("Files")}</h3>
                 <div className="flex flex-wrap gap-2.5">
                   {activeProject.files.map((f) => (
                     <AttachmentTile key={f.id} item={f} />
@@ -175,15 +171,15 @@ export function ProjectsView({
         <Dialog
           open={editingInstructions}
           onClose={() => setEditingInstructions(false)}
-          ariaLabel="Edit project instructions"
+          ariaLabel={t("Edit project instructions")}
           maxWidth={480}
         >
           <div className="cds-dialog-header">
-            <h3 className="cds-dialog-title">Project instructions</h3>
+            <h3 className="cds-dialog-title">{t("Project instructions")}</h3>
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-              aria-label="Close"
+              aria-label={t("Close")}
               onClick={() => setEditingInstructions(false)}
             >
               <Icon name="x" size={15} />
@@ -203,8 +199,7 @@ export function ProjectsView({
               className="cds-btn cds-btn--secondary"
               onClick={() => setEditingInstructions(false)}
             >
-              Cancel
-            </button>
+              {t("Cancel")}</button>
             <button
               type="button"
               className="cds-btn cds-btn--strong"
@@ -213,8 +208,7 @@ export function ProjectsView({
                 setEditingInstructions(false);
               }}
             >
-              Save
-            </button>
+              {t("Save")}</button>
           </div>
         </Dialog>
       </div>
@@ -227,8 +221,7 @@ export function ProjectsView({
         {/* Header matching local Claude 19.39161.4 Projects page */}
         <div className="flex items-center justify-between gap-4 mb-7">
           <h1 className="font-prose text-[26px] font-medium text-ink-primary m-0">
-            Projects
-          </h1>
+            {t("Projects")}</h1>
 
           <div className="flex items-center gap-2">
             {searchOpen ? (
@@ -236,7 +229,7 @@ export function ProjectsView({
                 type="text"
                 className="cds-input"
                 style={{ width: 200, height: 32 }}
-                placeholder="Search projects..."
+                placeholder={t("Search projects...")}
                 value={query}
                 autoFocus
                 onChange={(e) => setQuery(e.target.value)}
@@ -248,8 +241,8 @@ export function ProjectsView({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Search projects"
-                title="Search projects"
+                aria-label={t("Search projects")}
+                title={t("Search projects")}
                 onClick={() => setSearchOpen(true)}
               >
                 <Icon name="magnifying-glass" size={15} />
@@ -272,8 +265,8 @@ export function ProjectsView({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                  aria-label="Sort projects"
-                  title="Sort projects"
+                  aria-label={t("Sort projects")}
+                  title={t("Sort projects")}
                   onClick={toggle}
                   {...ariaProps}
                 >
@@ -287,13 +280,13 @@ export function ProjectsView({
               className="cds-btn cds-btn--strong cds-btn--sm"
               onClick={onRequestCreateProject}
             >
-              <span>New project</span>
+              <span>{t("New project")}</span>
             </button>
           </div>
         </div>
 
         {/* Project cards grid matching local Claude 19.39161.4 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5" role="list" aria-label="Projects">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5" role="list" aria-label={t("Projects")}>
           {visibleProjects.map((project) => (
             <div
               key={project.id}
@@ -321,7 +314,7 @@ export function ProjectsView({
               </button>
 
               <MenuTrigger
-                label={`More options for ${project.name}`}
+                label={t("More options for {name}", { name: project.name })}
                 items={() => projectMenu(project)}
                 placement="bottom-end"
                 renderTrigger={({ toggle, triggerRef, ariaProps, open }) => (
@@ -331,7 +324,7 @@ export function ProjectsView({
                     className={`cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon shrink-0 ${
                       open ? "" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     }`}
-                    aria-label={`More options for ${project.name}`}
+                    aria-label={t("More options for {name}", { name: project.name })}
                     onClick={toggle}
                     {...ariaProps}
                   >
@@ -342,9 +335,9 @@ export function ProjectsView({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon shrink-0"
-                aria-label={`Pin project, ${project.name}`}
+                aria-label={t("Pin project, {name}", { name: project.name })}
                 aria-pressed={project.pinned}
-                title={project.pinned ? "Unpin project" : "Pin project"}
+                title={project.pinned ? t("Unpin project") : t("Pin project")}
                 onClick={() => onTogglePinProject(project.id)}
               >
                 <Icon name={project.pinned ? "push-pin-fill" : "push-pin"} size={14} />

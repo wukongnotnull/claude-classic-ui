@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { AppMode, ChatSession } from "../types";
 import { Icon } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
+import { t } from "../i18n/translate";
 
 interface RecentsViewProps {
   /** "claude" renders the Recents page, "code" the Sessions page reached from View all. */
@@ -57,35 +58,34 @@ export function RecentsView({
       <div className="max-w-[1000px] mx-auto">
         <div className="flex items-center justify-between gap-4 mb-5">
           <h1 className="font-prose text-[26px] font-medium text-ink-primary m-0">
-            {mode === "code" ? "Sessions" : "Recents"}
+            {mode === "code" ? t("Sessions") : t("Recents")}
           </h1>
           {onFindMissing && (
             <button type="button" className="cds-btn cds-btn--ghost cds-btn--sm" onClick={onFindMissing}>
-              Find missing sessions
-            </button>
+              {t("Find missing sessions")}</button>
           )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div role="tablist" aria-label="Filter by" className="flex items-center gap-5">
-            {TABS.map((t) => (
+          <div role="tablist" aria-label={t("Filter by")} className="flex items-center gap-5">
+            {TABS.map((tabItem) => (
               <button
-                key={t.id}
+                key={tabItem.id}
                 type="button"
                 role="tab"
-                aria-selected={tab === t.id}
+                aria-selected={tab === tabItem.id}
                 className={`bg-transparent border-0 px-0 pb-1.5 text-[14px] cursor-pointer transition-colors ${
-                  tab === t.id ? "text-ink-primary font-medium" : "text-ink-muted hover:text-ink-primary"
+                  tab === tabItem.id ? "text-ink-primary font-medium" : "text-ink-muted hover:text-ink-primary"
                 }`}
                 style={{
-                  borderBottom: `2px solid ${tab === t.id ? "var(--cds-text-primary)" : "transparent"}`,
+                  borderBottom: `2px solid ${tab === tabItem.id ? "var(--cds-text-primary)" : "transparent"}`,
                 }}
                 onClick={() => {
-                  setTab(t.id);
+                  setTab(tabItem.id);
                   stopSelecting();
                 }}
               >
-                {t.label}
+                {t(tabItem.label)}
               </button>
             ))}
           </div>
@@ -96,8 +96,8 @@ export function RecentsView({
                 type="text"
                 className="cds-input"
                 style={{ width: 200, height: 32 }}
-                placeholder="Search your activity"
-                aria-label="Search your activity"
+                placeholder={t("Search your activity")}
+                aria-label={t("Search your activity")}
                 value={query}
                 autoFocus
                 onChange={(e) => setQuery(e.target.value)}
@@ -109,8 +109,8 @@ export function RecentsView({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Search your activity"
-                title="Search your activity"
+                aria-label={t("Search your activity")}
+                title={t("Search your activity")}
                 onClick={() => setSearchOpen(true)}
               >
                 <Icon name="magnifying-glass" size={15} />
@@ -128,11 +128,10 @@ export function RecentsView({
                     stopSelecting();
                   }}
                 >
-                  {tab === "active" ? "Archive" : "Unarchive"}
+                  {tab === "active" ? t("Archive") : t("Unarchive")}
                 </button>
                 <button type="button" className="cds-btn cds-btn--ghost cds-btn--sm" onClick={stopSelecting}>
-                  Cancel
-                </button>
+                  {t("Cancel")}</button>
               </>
             ) : (
               <button
@@ -140,21 +139,19 @@ export function RecentsView({
                 className="cds-btn cds-btn--secondary cds-btn--sm"
                 onClick={() => setSelecting(true)}
               >
-                Select
-              </button>
+                {t("Select")}</button>
             ))}
             <button type="button" className="cds-btn cds-btn--strong cds-btn--sm" onClick={onNewSession}>
-              New session
-            </button>
+              {t("New session")}</button>
           </div>
         </div>
 
         {rows.length === 0 ? (
           <p className="text-[13.5px] text-ink-muted py-10 text-center m-0">
-            {query ? "No matching sessions" : tab === "archived" ? "No archived sessions" : "No sessions yet"}
+            {query ? t("No matching sessions") : tab === "archived" ? t("No archived sessions") : t("No sessions yet")}
           </p>
         ) : (
-          <table className="w-full border-collapse" aria-label={mode === "code" ? "Sessions" : "Recents"}>
+          <table className="w-full border-collapse" aria-label={mode === "code" ? t("Sessions") : t("Recents")}>
             <tbody>
               {rows.map((s) => (
                 <tr
@@ -172,7 +169,7 @@ export function RecentsView({
                     <td className="w-7 py-3 pl-1">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${s.title}`}
+                        aria-label={t("Select {title}", { title: s.title })}
                         checked={selected.includes(s.id)}
                         readOnly
                         style={{ accentColor: "var(--cds-text-primary)" }}
@@ -182,7 +179,7 @@ export function RecentsView({
                   <td className="py-3 text-[14px] truncate">
                     {s.title}
                   </td>
-                  <td className="w-px py-3 pl-3">{s.unread && <span className="cds-unread-dot" data-unread="true" role="img" aria-label="Unread" />}</td>
+                  <td className="w-px py-3 pl-3">{s.unread && <span className="cds-unread-dot" data-unread="true" role="img" aria-label={t("Unread")} />}</td>
                   {metaOf && (
                     <td className="w-px py-3 pl-3 text-[12.5px] text-ink-secondary text-right whitespace-nowrap">
                       {metaOf(s)}
@@ -193,7 +190,7 @@ export function RecentsView({
                   </td>
                   <td className="w-8 py-3 pl-2 text-right" onClick={(e) => e.stopPropagation()}>
                     <MenuTrigger
-                      label={`More options for ${s.title}`}
+                      label={t("More options for {title}", { title: s.title })}
                       items={() => sessionMenu(s)}
                       placement="bottom-end"
                       renderTrigger={({ toggle, triggerRef, ariaProps, open }) => (
@@ -203,7 +200,7 @@ export function RecentsView({
                           className={`cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon ${
                             open ? "" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                           }`}
-                          aria-label={`More options for ${s.title}`}
+                          aria-label={t("More options for {title}", { title: s.title })}
                           onClick={toggle}
                           {...ariaProps}
                         >

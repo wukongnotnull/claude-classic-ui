@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
+import { t } from "../i18n/translate";
 
 interface CreateProjectDialogProps {
   open: boolean;
@@ -25,13 +26,13 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
   const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
 
   return (
-    <Dialog open={open} onClose={onClose} ariaLabel="Create a project" maxWidth={520}>
+    <Dialog open={open} onClose={onClose} ariaLabel={t("Create a project")} maxWidth={520}>
       <div className="cds-dialog-header">
-        <h3 className="cds-dialog-title">Create a project</h3>
+        <h3 className="cds-dialog-title">{t("Create a project")}</h3>
         <button
           type="button"
           className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-          aria-label="Close"
+          aria-label={t("Close")}
           onClick={onClose}
         >
           <Icon name="x" size={15} />
@@ -47,21 +48,21 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
       >
         <div className="cds-dialog-body flex flex-col gap-3.5 text-[13.5px] text-ink-primary">
           <label className="flex flex-col gap-1.5">
-            <span>What are you working on?</span>
+            <span>{t("What are you working on?")}</span>
             <input
               type="text"
               className="cds-input"
-              placeholder="Name your project"
+              placeholder={t("Name your project")}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span>What are you trying to achieve?</span>
+            <span>{t("What are you trying to achieve?")}</span>
             <textarea
               className="cds-input py-2.5 leading-relaxed"
               style={{ height: 76 }}
-              placeholder="Describe your project, goals, subject, etc..."
+              placeholder={t("Describe your project, goals, subject, etc...")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -73,16 +74,14 @@ export function CreateProjectDialog({ open, onClose, onCreate }: CreateProjectDi
             onClick={() => setUseFolder((v) => !v)}
           >
             <Icon name="folder" size={15} />
-            <span>{useFolder ? `~/Workspace/${slug}` : "Use a folder"}</span>
+            <span>{useFolder ? `~/Workspace/${slug}` : t("Use a folder")}</span>
           </button>
         </div>
         <div className="cds-dialog-footer">
           <button type="button" className="cds-btn cds-btn--secondary" onClick={onClose}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button type="submit" className="cds-btn cds-btn--strong" disabled={!name.trim()}>
-            Create project
-          </button>
+            {t("Create project")}</button>
         </div>
       </form>
     </Dialog>

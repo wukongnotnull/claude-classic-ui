@@ -4,6 +4,7 @@ import { Dialog } from "./Dialog";
 import { Icon } from "./Icons";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 import { CHANGES_ADDED, CHANGES_REMOVED, DiffCount, type SidePanelKind } from "./SidePanel";
+import { t } from "../i18n/translate";
 
 const SECTIONS = ["Environment", "Outputs", "Changes"] as const;
 type SectionName = (typeof SECTIONS)[number];
@@ -25,7 +26,7 @@ function ActivitySection({
 }) {
   return (
     <section
-      aria-label={name}
+      aria-label={t(name)}
       data-activity-section={name}
       className="cds-panel-section"
     >
@@ -34,17 +35,17 @@ function ActivitySection({
           type="button"
           className="cds-panel-section-toggle"
           aria-expanded={expanded}
-          aria-label={name}
+          aria-label={t(name)}
           onClick={onToggle}
         >
-          <span>{name}</span>
+          <span>{t(name)}</span>
           <Icon name={expanded ? "caret-down" : "caret-right"} size={11} className="text-ink-muted" />
         </button>
         <button
           type="button"
           className="cds-panel-section-handle"
-          aria-label={`Reorder ${name}`}
-          title="Drag to reorder, or use the arrow keys"
+          aria-label={t("Reorder {name}", { name: t(name) })}
+          title={t("Drag to reorder, or use the arrow keys")}
           onPointerDown={onDragStart}
           onKeyDown={(e) => {
             if (e.key === "ArrowUp" || e.key === "ArrowDown") {
@@ -105,14 +106,14 @@ export function ActivityPanel({
   const [autoArchive, setAutoArchive] = useState(false);
   const [scope, setScope] = useState<"Everyone on this project" | "Only me">("Everyone on this project");
   const [instructions, setInstructions] = useState("");
-  const folderName = folder?.name ?? "workspace";
+  const folderName = folder?.name ?? t("workspace");
   const envName = envNames[folder?.id ?? ""] ?? folderName;
   const folderPath = folder?.path ?? "~/Workspace";
   const branch = session?.branch ?? folder?.branch ?? "main";
-  const notInPrototype = (what: string) => () => onNotice(`${what} is not part of this prototype`);
+  const notInPrototype = (what: string) => () => onNotice(t("{feature} is not part of this prototype", { feature: t(what) }));
   const copy = (text: string, message: string) => () => {
     navigator.clipboard?.writeText(text).catch(() => {});
-    onNotice(message);
+    onNotice(t(message));
   };
   const SEP: MenuNode = { type: "separator" };
 
@@ -185,15 +186,14 @@ export function ActivityPanel({
   if (mode === "claude") {
     return (
       <aside
-        aria-label="Session activity panel"
+        aria-label={t("Session activity panel")}
         className="cds-side-panel items-center text-center px-8 pt-16"
         style={{ width: 290 }}
       >
         <Icon name="shapes" size={44} className="text-ink-secondary mb-4" />
-        <h2 className="text-[14px] font-medium text-ink-primary m-0">Nothing here yet</h2>
+        <h2 className="text-[14px] font-medium text-ink-primary m-0">{t("Nothing here yet")}</h2>
         <p className="text-[13px] text-ink-secondary leading-relaxed mt-1.5 mb-0">
-          Files Claude makes and tools it uses will show up here.
-        </p>
+          {t("Files Claude makes and tools it uses will show up here.")}</p>
       </aside>
     );
   }
@@ -204,14 +204,14 @@ export function ActivityPanel({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 min-w-0 text-ink-primary">
                   <Icon name={savedEnvironment ? "cube" : "laptop"} size={15} className="text-ink-secondary shrink-0" />
-                  <span className="truncate">{savedEnvironment ? envName : (session?.environment ?? "Local")}</span>
+                  <span className="truncate">{savedEnvironment ? envName : t(session?.environment ?? "Local")}</span>
                 </span>
                 {savedEnvironment ? (
                   <button
                     type="button"
                     className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                    aria-label="Edit environment"
-                    title="Edit environment"
+                    aria-label={t("Edit environment")}
+                    title={t("Edit environment")}
                     onClick={() => {
                       setEnvDraft(envName);
                       setDialog("environment");
@@ -225,8 +225,7 @@ export function ActivityPanel({
                     className="cds-btn cds-btn--ghost cds-btn--xs text-ink-secondary underline"
                     onClick={onSaveEnvironment}
                   >
-                    Save
-                  </button>
+                    {t("Save")}</button>
                 )}
               </div>
 
@@ -292,14 +291,14 @@ export function ActivityPanel({
               <button
                 type="button"
                 className="flex items-center justify-between gap-2 bg-transparent border-0 p-0 cursor-pointer text-left text-ink-primary font-inherit"
-                aria-label="Instructions Add"
+                aria-label={t("Add instructions")}
                 onClick={() => setDialog("instructions")}
               >
                 <span className="inline-flex items-center gap-2">
                   <Icon name="file-text" size={15} className="text-ink-secondary" />
-                  <span>Instructions</span>
+                  <span>{t("Instructions")}</span>
                 </span>
-                <span className="text-[12px] text-ink-secondary">{instructions ? "Edit" : "Add"}</span>
+                <span className="text-[12px] text-ink-secondary">{instructions ? t("Edit") : t("Add")}</span>
               </button>
 
               <button
@@ -308,7 +307,7 @@ export function ActivityPanel({
                 onClick={() => setDialog("memory")}
               >
                 <Icon name="globe" size={15} className="text-ink-secondary" />
-                <span>Memory</span>
+                <span>{t("Memory")}</span>
               </button>
             </div>
           
@@ -331,14 +330,14 @@ export function ActivityPanel({
                 className="self-start bg-transparent border-0 p-0 cursor-pointer text-[12.5px] text-ink-secondary font-inherit hover:text-ink-primary"
                 onClick={() => setShowAllOutputs((v) => !v)}
               >
-                {showAllOutputs ? "Show less" : "Show more"}
+                {showAllOutputs ? t("Show less") : t("Show more")}
               </button>
             </div>
           
     ),
     Changes: session?.prBadge ? (
       <ul
-        aria-label="Repository and pull request controls"
+        aria-label={t("Repository and pull request controls")}
         className="list-none m-0 p-0 pt-1 flex flex-col gap-2 text-[13px]"
       >
         <li className="group/pr flex items-start gap-2">
@@ -356,14 +355,14 @@ export function ActivityPanel({
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon opacity-0 group-hover/pr:opacity-100 focus-visible:opacity-100"
-            aria-label="Archive session"
-            title="Archive session"
+            aria-label={t("Archive session")}
+            title={t("Archive session")}
             onClick={() => onUpdateSession({ archived: true })}
           >
             <Icon name="archive" size={13} />
           </button>
           <MenuTrigger
-            label={`More options for ${session.title}`}
+            label={t("More options for {title}", { title: session.title })}
             placement="bottom-end"
             items={[
               { id: "github", label: "Open on GitHub", onSelect: notInPrototype("Opening GitHub") },
@@ -383,7 +382,7 @@ export function ActivityPanel({
                 ref={triggerRef}
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xxs cds-btn--icon"
-                aria-label={`More options for ${session.title}`}
+                aria-label={t("More options for {title}", { title: session.title })}
                 onClick={toggle}
                 {...ariaProps}
               >
@@ -398,7 +397,7 @@ export function ActivityPanel({
               <button
                 type="button"
                 className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer font-inherit"
-                aria-label={`Open changes, ${CHANGES_ADDED} added, ${CHANGES_REMOVED} removed`}
+                aria-label={t("Open changes, {added} added, {removed} removed", { added: CHANGES_ADDED, removed: CHANGES_REMOVED })}
                 onClick={() => onOpenSidePanel("Changes")}
               >
                 <Icon name="plus-minus" size={15} className="text-ink-secondary" />
@@ -407,10 +406,9 @@ export function ActivityPanel({
               <button
                 type="button"
                 className="cds-btn cds-btn--secondary cds-btn--xs"
-                onClick={() => onNotice("Committing is not part of this prototype")}
+                onClick={() => onNotice(t("Committing is not part of this prototype"))}
               >
-                Commit changes
-              </button>
+                {t("Commit changes")}</button>
             </div>
           
     ),
@@ -419,7 +417,7 @@ export function ActivityPanel({
   return (
     <aside
       ref={asideRef}
-      aria-label="Activity panel"
+      aria-label={t("Activity panel")}
       data-floating={floating ? "true" : undefined}
       className="cds-side-panel"
       style={
@@ -451,22 +449,22 @@ export function ActivityPanel({
       <Dialog
         open={dialog === "instructions"}
         onClose={() => setDialog(null)}
-        ariaLabel={`Instructions for ${folderName}`}
+        ariaLabel={t("Instructions for {folder}", { folder: folderName })}
         maxWidth={680}
       >
         <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Instructions for {folderName}</h3>
+          <h3 className="cds-dialog-title">{t("Instructions for {folder}", { folder: folderName })}</h3>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={() => setDialog(null)}
           >
             <Icon name="x" size={15} />
           </button>
         </div>
         <div className="cds-dialog-body flex flex-col gap-2.5">
-          <div className="cds-segmented self-start" role="radiogroup" aria-label="Who these instructions apply to">
+          <div className="cds-segmented self-start" role="radiogroup" aria-label={t("Who these instructions apply to")}>
             {(["Everyone on this project", "Only me"] as const).map((opt) => (
               <button
                 key={opt}
@@ -482,14 +480,14 @@ export function ActivityPanel({
             ))}
           </div>
           <p className="text-[12.5px] text-ink-secondary m-0">
-            {scope === "Only me" ? "Kept on this computer." : "Shared with teammates once committed."}
+            {scope === "Only me" ? t("Kept on this computer.") : t("Shared with teammates once committed.")}
           </p>
           <div className="relative">
             <textarea
               className="cds-input w-full resize-none py-2.5 leading-relaxed"
               style={{ height: 220 }}
-              aria-label="Instructions"
-              placeholder="What should Claude always know about this project?"
+              aria-label={t("Instructions")}
+              placeholder={t("What should Claude always know about this project?")}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
             />
@@ -500,15 +498,14 @@ export function ActivityPanel({
                 setInstructions("Keep changes small and explain trade-offs. Run the checks before saying a task is done.")
               }
             >
-              Draft for me
-            </button>
+              {t("Draft for me")}</button>
           </div>
           <div className="flex items-center justify-between text-[12px] text-ink-secondary">
             <span>
               <span className="font-mono">CLAUDE.md</span>
-              <span className="ml-2">Created when you save</span>
+              <span className="ml-2">{t("Created when you save")}</span>
             </span>
-            <span>Personal instructions ›</span>
+            <span>{t("Personal instructions ›")}</span>
           </div>
         </div>
         <div className="cds-dialog-footer">
@@ -518,21 +515,20 @@ export function ActivityPanel({
             disabled={!instructions.trim()}
             onClick={() => {
               setDialog(null);
-              onNotice("Instructions saved");
+              onNotice(t("Instructions saved"));
             }}
           >
-            Save
-          </button>
+            {t("Save")}</button>
         </div>
       </Dialog>
 
-      <Dialog open={dialog === "environment"} onClose={() => setDialog(null)} ariaLabel="Edit environment" maxWidth={520}>
+      <Dialog open={dialog === "environment"} onClose={() => setDialog(null)} ariaLabel={t("Edit environment")} maxWidth={520}>
         <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Edit environment</h3>
+          <h3 className="cds-dialog-title">{t("Edit environment")}</h3>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={() => setDialog(null)}
           >
             <Icon name="x" size={15} />
@@ -540,7 +536,7 @@ export function ActivityPanel({
         </div>
         <div className="cds-dialog-body flex flex-col gap-3.5 text-[13.5px] text-ink-primary">
           <label className="flex flex-col gap-2">
-            <span>Name</span>
+            <span>{t("Name")}</span>
             <span className="relative">
               <Icon name="laptop" size={15} className="text-ink-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -553,10 +549,10 @@ export function ActivityPanel({
             </span>
           </label>
           <div className="flex items-center justify-between">
-            <span>Folders</span>
+            <span>{t("Folders")}</span>
             <button type="button" className="cds-btn cds-btn--ghost cds-btn--xs" onClick={notInPrototype("Adding folders")}>
               <Icon name="plus" size={13} />
-              <span>Add</span>
+              <span>{t("Add")}</span>
             </button>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-border-token px-3.5 py-2.5">
@@ -572,8 +568,7 @@ export function ActivityPanel({
                 style={{ accentColor: "var(--cds-text-primary)" }}
                 onChange={(e) => setEnvWorktree(e.target.checked)}
               />
-              Worktree
-            </label>
+              {t("Worktree")}</label>
           </div>
           {[
             { title: "Memory", hint: "Saved by Claude", onClick: () => setDialog("memory") },
@@ -586,8 +581,8 @@ export function ActivityPanel({
               onClick={row.onClick}
             >
               <span className="flex flex-col">
-                <span>{row.title}</span>
-                <span className="text-[12px] text-ink-secondary">{row.hint}</span>
+                <span>{t(row.title)}</span>
+                <span className="text-[12px] text-ink-secondary">{t(row.hint)}</span>
               </span>
               <Icon name="caret-right" size={12} className="text-ink-muted" />
             </button>
@@ -595,8 +590,7 @@ export function ActivityPanel({
         </div>
         <div className="cds-dialog-footer">
           <button type="button" className="cds-btn cds-btn--secondary" onClick={() => setDialog(null)}>
-            Cancel
-          </button>
+            {t("Cancel")}</button>
           <button
             type="button"
             className="cds-btn cds-btn--strong"
@@ -604,21 +598,20 @@ export function ActivityPanel({
             onClick={() => {
               setEnvNames((prev) => ({ ...prev, [folder?.id ?? ""]: envDraft.trim() }));
               setDialog(null);
-              onNotice("Environment saved");
+              onNotice(t("Environment saved"));
             }}
           >
-            Save
-          </button>
+            {t("Save")}</button>
         </div>
       </Dialog>
 
-      <Dialog open={dialog === "memory"} onClose={() => setDialog(null)} ariaLabel="Memory" maxWidth={520}>
+      <Dialog open={dialog === "memory"} onClose={() => setDialog(null)} ariaLabel={t("Memory")} maxWidth={520}>
         <div className="cds-dialog-header">
-          <h3 className="cds-dialog-title">Memory</h3>
+          <h3 className="cds-dialog-title">{t("Memory")}</h3>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={() => setDialog(null)}
           >
             <Icon name="x" size={15} />
@@ -626,16 +619,14 @@ export function ActivityPanel({
         </div>
         <div className="cds-dialog-body text-[13px] text-ink-secondary" style={{ minHeight: 260 }}>
           <p className="mt-0 mb-5 leading-relaxed">
-            Shared with Claude Code in your terminal and IDE for this folder or repository.
-          </p>
-          <div className="text-[12px] mb-1.5">Saved by Claude</div>
+            {t("Shared with Claude Code in your terminal and IDE for this folder or repository.")}</p>
+          <div className="text-[12px] mb-1.5">{t("Saved by Claude")}</div>
           <p className="m-0 text-ink-primary leading-relaxed">
-            Notes appear here as Claude works. You can also ask it to remember something.
-          </p>
+            {t("Notes appear here as Claude works. You can also ask it to remember something.")}</p>
         </div>
         <div className="cds-dialog-footer justify-start text-[12px] text-ink-secondary">
           <span>
-            Auto memory is on.{" "}
+            {t("Auto memory is on.")}{" "}
             <button
               type="button"
               className="bg-transparent border-0 p-0 underline underline-offset-2 cursor-pointer text-inherit font-inherit"
@@ -644,8 +635,7 @@ export function ActivityPanel({
                 onOpenMemorySettings();
               }}
             >
-              Change in Settings
-            </button>
+              {t("Change in Settings")}</button>
           </span>
         </div>
       </Dialog>

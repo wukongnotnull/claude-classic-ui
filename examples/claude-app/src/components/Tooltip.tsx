@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { t } from "../i18n/translate";
 
 interface TooltipProps {
   label: ReactNode;
@@ -30,8 +31,8 @@ export function Tooltip({ label, subLabel, children }: TooltipProps) {
         },
       })}
       <span id={id} className="cds-tooltip" role="tooltip" data-open={open ? "true" : "false"}>
-        {label}
-        {subLabel && <span className="cds-tooltip-sub">{subLabel}</span>}
+        {typeof label === "string" ? t(label) : label}
+        {subLabel && <span className="cds-tooltip-sub">{t(subLabel)}</span>}
       </span>
     </span>
   );

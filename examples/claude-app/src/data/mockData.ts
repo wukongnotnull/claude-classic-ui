@@ -1,3 +1,4 @@
+import { t } from "../i18n/translate";
 import type {
   AppSettingsState,
   ArtifactRecord,
@@ -233,22 +234,22 @@ Terracotta (\`--cds-clay\`) stays reserved for the brand spark, primary send act
   {
     id: "chat-first-hello",
     mode: "claude",
-    title: "初次问候",
-    summary: "你好，我在！有什么可以帮你的吗？",
+    title: "First greeting",
+    summary: "Hello, I'm here! How can I help you?",
     updatedAt: "Nov 3, 5:04 PM",
     nodes: {
       "h-1": {
         id: "h-1",
         parentId: null,
         role: "user",
-        content: "你好",
+        content: "Hello",
         timestamp: "Nov 3, 5:03 PM",
       },
       "h-2": {
         id: "h-2",
         parentId: "h-1",
         role: "assistant",
-        content: "你好，我在！有什么可以帮你的吗？",
+        content: "Hello, I'm here! How can I help you?",
         timestamp: "Nov 3, 5:04 PM",
       },
     },
@@ -266,7 +267,7 @@ Terracotta (\`--cds-clay\`) stays reserved for the brand spark, primary send act
     id: "code-session-1",
     mode: "code",
     title: "Quick workspace check",
-    summary: "你好！今天想一起处理什么？",
+    summary: "Hello! What would you like to work on today?",
     folderId: "folder-desktop-shell",
     branch: "main",
     environment: "Local",
@@ -276,14 +277,14 @@ Terracotta (\`--cds-clay\`) stays reserved for the brand spark, primary send act
         id: "c1-1",
         parentId: null,
         role: "user",
-        content: "你好",
+        content: "Hello",
         timestamp: "9:11 PM",
       },
       "c1-2": {
         id: "c1-2",
         parentId: "c1-1",
         role: "assistant",
-        content: "你好！今天想一起处理什么？",
+        content: "Hello! What would you like to work on today?",
         timestamp: "9:12 PM",
       },
     },
@@ -492,19 +493,25 @@ export function getActiveThread(session: ChatSession): MessageNode[] {
 export function buildSimulatedReply(prompt: string, mode: "claude" | "code"): string {
   const cleaned = prompt.trim();
   if (mode === "code") {
-    return `Reviewed your request in the active local workspace:
+    return t(
+      `Reviewed your request in the active local workspace:
 
-> ${cleaned.slice(0, 140)}${cleaned.length > 140 ? "…" : ""}
+> {prompt}
 
 \`\`\`bash
 git status --short && npm run build
 \`\`\`
 
-Everything stays within the warm parchment \`claude-classic-ui\` token system—no changes were written to disk in this interactive prototype.`;
+Everything stays within the warm parchment \`claude-classic-ui\` token system—no changes were written to disk in this interactive prototype.`,
+      { prompt: `${cleaned.slice(0, 140)}${cleaned.length > 140 ? "…" : ""}` }
+    );
   }
 
-  return `Here is a concise response for **${cleaned.slice(0, 80)}${cleaned.length > 80 ? "…" : ""}**:
+  return t(
+    `Here is a concise response for **{prompt}**:
 
 - **Navigation & UX** follow the desktop layout (\`Claude\` / \`Code\` modes, global \`⌘K\` search, \`Projects\`, \`Artifacts\`, \`Scheduled\`, and \`Plugins\`).
-- **Visual design** remains 100% grounded in the classic warm parchment palette (\`#FAF9F5\` canvas, \`#F5F4ED\` sidebar, terracotta accents).`;
+- **Visual design** remains 100% grounded in the classic warm parchment palette (\`#FAF9F5\` canvas, \`#F5F4ED\` sidebar, terracotta accents).`,
+    { prompt: `${cleaned.slice(0, 80)}${cleaned.length > 80 ? "…" : ""}` }
+  );
 }

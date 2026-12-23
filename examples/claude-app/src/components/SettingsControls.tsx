@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "../i18n/translate";
 import { Icon } from "./Icons";
 import { PopoverMenu } from "./PopoverMenu";
 
@@ -17,16 +18,16 @@ export function SettingRow({
     <div className="flex items-center justify-between gap-4 py-3 border-b border-border-token last:border-b-0">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <span className="text-[13.5px] text-ink-primary">{title}</span>
+          <span className="text-[13.5px] text-ink-primary">{t(title)}</span>
           {badge && (
             <span className="text-[11px] px-1.5 py-0.5 rounded bg-surface-0 border border-border-token text-ink-muted">
-              {badge}
+              {t(badge)}
             </span>
           )}
         </div>
         {description && (
           <p className="text-[12.5px] text-ink-secondary mt-0.5 mb-0 leading-relaxed">
-            {description}
+            {t(description)}
           </p>
         )}
       </div>
@@ -51,7 +52,7 @@ export function ToggleSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={t(label)}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className="cds-switch"
@@ -88,11 +89,11 @@ export function SelectControl<T extends string>({
           type="button"
           className={`cds-btn cds-btn--sm ${filled ? "cds-btn--secondary" : "cds-btn--ghost"}`}
           style={{ height: 30, fontSize: 13 }}
-          aria-label={ariaLabel}
+          aria-label={t(ariaLabel)}
           onClick={toggle}
           {...ariaProps}
         >
-          <span className="truncate">{formatLabel(value)}</span>
+          <span className="truncate">{t(formatLabel(value))}</span>
           <Icon name="caret-down" size={12} className="text-ink-muted shrink-0" />
         </button>
       )}

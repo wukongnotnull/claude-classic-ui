@@ -106,5 +106,8 @@ export function getGreeting(): string {
 }
 
 export function formatShortTime(): string {
-  return new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return new Date().toLocaleTimeString(document.documentElement.lang || navigator.language, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }

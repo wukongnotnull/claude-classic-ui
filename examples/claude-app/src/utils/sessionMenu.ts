@@ -1,3 +1,4 @@
+import { t } from "../i18n/translate";
 import type { MenuNode } from "../components/NestedMenu";
 import type { ChatSession, CodeFolderGroup, NamedGroup, ProjectItem } from "../types";
 
@@ -83,7 +84,8 @@ export function buildSessionMenu(s: ChatSession, ctx: SessionMenuContext): MenuN
   }
 
   const folderName = (id?: string) => ctx.codeFolders.find((f) => f.id === id)?.name;
-  const openIn = (target: string) => () => ctx.toast(`Open in ${target} is not part of this prototype`);
+  const openIn = (target: string) => () =>
+    ctx.toast(t("Open in {target} is not part of this prototype", { target: t(target) }));
   return [
     {
       id: "open-in",

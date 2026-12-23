@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n/translate";
 
 // Demo numbers; the structure follows the Context popover in local Claude 19.39161.4.
 const TOTAL = 272;
@@ -40,8 +41,8 @@ export function ContextPopover() {
       <button
         type="button"
         className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-        aria-label={`Context ${USED.toFixed(1)}K / ${TOTAL}K (${usedPct}%)`}
-        title="Context"
+        aria-label={t("Context {used}K / {total}K ({percent}%)", { used: USED.toFixed(1), total: TOTAL, percent: usedPct })}
+        title={t("Context")}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -57,26 +58,25 @@ export function ContextPopover() {
       {open && (
         <div
           role="dialog"
-          aria-label="Context"
+          aria-label={t("Context")}
           className="absolute right-0 bottom-[calc(100%+8px)] z-50 w-[340px] rounded-xl bg-surface-popover shadow-popover p-4 text-[12.5px] text-ink-secondary"
         >
-          <div className="text-[13.5px] font-medium text-ink-primary mb-2.5">Context</div>
+          <div className="text-[13.5px] font-medium text-ink-primary mb-2.5">{t("Context")}</div>
           <div className="flex items-baseline justify-between text-ink-primary">
-            <span>{usedPct}% used</span>
+            <span>{t("{percent}% used", { percent: usedPct })}</span>
             <span className="tabular-nums text-ink-secondary">
-              {USED.toFixed(1)}K / {TOTAL}K
+              {t("{used}K / {total}K", { used: USED.toFixed(1), total: TOTAL })}
             </span>
           </div>
           <div className="h-1 rounded-full bg-surface-0 mt-1.5 mb-3 overflow-hidden">
             <div className="h-full" style={{ width: `${usedPct}%`, background: "var(--cds-text-secondary)" }} />
           </div>
           <div className="flex items-baseline justify-between text-ink-primary">
-            <span>Auto-compact at</span>
+            <span>{t("Auto-compact at")}</span>
             <span className="tabular-nums">{TOTAL}K</span>
           </div>
           <p className="mt-1 mb-3 leading-relaxed">
-            Lower uses fewer tokens. Claude summarizes older messages sooner.
-          </p>
+            {t("Lower uses fewer tokens. Claude summarizes older messages sooner.")}</p>
           <dl className="m-0 flex flex-col gap-1">
             {[
               ...ROWS,
@@ -85,7 +85,7 @@ export function ContextPopover() {
             ].map((row, i) => (
               <div key={row.label} className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-sm shrink-0" style={{ background: SHADES[i % SHADES.length] }} />
-                <dt className="flex-1">{row.label}</dt>
+                <dt className="flex-1">{t(row.label)}</dt>
                 <dd className="m-0 tabular-nums w-14 text-right">{row.tokens.toFixed(1)}K</dd>
                 <dd className="m-0 tabular-nums w-12 text-right text-ink-primary">{pct(row.tokens)}</dd>
               </div>

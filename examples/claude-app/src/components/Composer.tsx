@@ -13,6 +13,7 @@ import { ContextPopover } from "./ContextPopover";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 import { PopoverMenu } from "./PopoverMenu";
 import { ToggleSwitch } from "./SettingsControls";
+import { t } from "../i18n/translate";
 
 interface ComposerProps {
   variant: "welcome" | "chat" | "code";
@@ -105,10 +106,10 @@ export function Composer({
 
   const placeholder =
     variant === "welcome"
-      ? "How can I help you today?"
+      ? t("How can I help you today?")
       : variant === "code"
-      ? "Type / for commands"
-      : "Reply";
+      ? t("Type / for commands")
+      : t("Reply");
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (shouldBlockImeEnter(e, lastCompositionEndRef)) {
@@ -123,7 +124,7 @@ export function Composer({
 
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
   const tall = variant === "welcome" || (variant === "code" && stage === "new");
-  const notInPrototype = (what: string) => () => onNotice?.(`${what} is not part of this prototype`);
+  const notInPrototype = (what: string) => () => onNotice?.(t("{feature} is not part of this prototype", { feature: t(what) }));
   const SEP: MenuNode = { type: "separator" };
 
   // "Add" menus as observed in local Claude 19.39161.4 for each composer.
@@ -169,7 +170,7 @@ export function Composer({
 
   const addButton = (
     <MenuTrigger
-      label="Add files, connectors, and more"
+      label={t("Add files, connectors, and more")}
       items={addItems}
       placement={tall ? "bottom-start" : "top-start"}
       renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -177,8 +178,8 @@ export function Composer({
           ref={triggerRef}
           type="button"
           className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon shrink-0"
-          aria-label={variant === "code" ? "Add" : "Add files, connectors, and more"}
-          title={variant === "code" ? "Add" : "Add files, connectors, and more"}
+          aria-label={variant === "code" ? t("Add") : t("Add files, connectors, and more")}
+          title={variant === "code" ? t("Add") : t("Add files, connectors, and more")}
           onClick={toggle}
           {...ariaProps}
         >
@@ -197,7 +198,7 @@ export function Composer({
       label: "Copy path",
       onSelect: () => {
         navigator.clipboard?.writeText(activeFolder?.path ?? "").catch(() => {});
-        onNotice?.("Path copied");
+        onNotice?.(t("Path copied"));
       },
     },
     {
@@ -247,7 +248,7 @@ export function Composer({
             <textarea
               ref={textareaRef}
               className="cds-composer-textarea"
-              aria-label={variant === "code" ? "Prompt" : "Write your prompt to Claude"}
+              aria-label={variant === "code" ? t("Prompt") : t("Write your prompt to Claude")}
               placeholder={placeholder}
               rows={2}
               value={value}
@@ -268,7 +269,7 @@ export function Composer({
                     type="button"
                     className="cds-send-btn cds-btn-squish"
                     data-action="stop"
-                    aria-label="Stop response"
+                    aria-label={t("Stop response")}
                     onClick={onStop}
                   >
                     <Icon name="stop-fill" size={14} />
@@ -277,7 +278,7 @@ export function Composer({
                   <button
                     type="button"
                     className="cds-send-btn cds-btn-squish"
-                    aria-label="Send message"
+                    aria-label={t("Send message")}
                     disabled={!canSend}
                     onClick={onSend}
                   >
@@ -296,7 +297,7 @@ export function Composer({
               ref={textareaRef}
               className="cds-composer-textarea flex-1 min-w-0"
               style={{ minHeight: 30, padding: "4px 2px", lineHeight: "22px" }}
-              aria-label={variant === "code" ? "Prompt" : "Write your prompt to Claude"}
+              aria-label={variant === "code" ? t("Prompt") : t("Write your prompt to Claude")}
               placeholder={placeholder}
               rows={1}
               value={value}
@@ -311,7 +312,7 @@ export function Composer({
               <button
                 type="button"
                 className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0"
-                aria-label="Stop response"
+                aria-label={t("Stop response")}
                 onClick={onStop}
               >
                 <Icon name="stop-fill" size={14} />
@@ -320,7 +321,7 @@ export function Composer({
               <button
                 type="button"
                 className="cds-btn cds-btn--primary cds-btn--sm cds-btn--icon cds-btn-squish shrink-0"
-                aria-label="Send message"
+                aria-label={t("Send message")}
                 disabled={!canSend}
                 onClick={onSend}
               >
@@ -335,7 +336,7 @@ export function Composer({
       {variant === "welcome" && (
         <div className="flex items-center justify-between px-1.5 text-[12.5px] text-ink-secondary">
           <MenuTrigger
-            label="Project or folder"
+            label={t("Project or folder")}
             searchPlaceholder="Search projects"
             placement="bottom-start"
             items={() => [
@@ -360,11 +361,11 @@ export function Composer({
                 ref={triggerRef}
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--xs text-ink-primary"
-                aria-label="Project or folder"
+                aria-label={t("Project or folder")}
                 onClick={toggle}
                 {...ariaProps}
               >
-                <span>{selectedProject ? selectedProject.name : "Project or folder"}</span>
+                <span>{selectedProject ? selectedProject.name : t("Project or folder")}</span>
                 <Icon name="caret-down" size={12} className="text-ink-muted" />
               </button>
             )}
@@ -384,7 +385,7 @@ export function Composer({
                 onClick={toggle}
                 {...ariaProps}
               >
-                <span>{model}</span>
+                <span>{t(model)}</span>
                 <Icon name="caret-down" size={11} />
               </button>
             )}
@@ -394,7 +395,7 @@ export function Composer({
 
       {variant === "chat" && (
         <div className="flex items-center justify-between px-1.5 text-[12px] text-ink-muted">
-          <span>Claude is AI and can make mistakes.</span>
+          <span>{t("Claude is AI and can make mistakes.")}</span>
           <PopoverMenu<ModelOption>
             menuLabel="Select model"
             alignRight
@@ -409,7 +410,7 @@ export function Composer({
                 onClick={toggle}
                 {...ariaProps}
               >
-                <span>{model}</span>
+                <span>{t(model)}</span>
                 <Icon name="caret-down" size={11} />
               </button>
             )}
@@ -421,7 +422,7 @@ export function Composer({
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-ink-secondary">
           <div className="flex items-center gap-1.5 min-w-0">
             <MenuTrigger
-              label={`Environment: ${activeFolder?.name ?? "Start from scratch"}`}
+              label={t("Environment: {name}", { name: activeFolder?.name ?? t("Start from scratch") })}
               placement="bottom-start"
               searchPlaceholder="Search"
               items={() => [
@@ -458,17 +459,17 @@ export function Composer({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs"
-                  aria-label={`Environment: ${activeFolder?.name ?? "Start from scratch"}`}
+                  aria-label={t("Environment: {name}", { name: activeFolder?.name ?? t("Start from scratch") })}
                   onClick={toggle}
                   {...ariaProps}
                 >
                   <Icon name="cube" size={13} />
-                  <span>{activeFolder?.name ?? "Start from scratch"}</span>
+                  <span>{activeFolder?.name ?? t("Start from scratch")}</span>
                 </button>
               )}
             />
             <MenuTrigger
-              label={`Runs on: ${environment}`}
+              label={t("Runs on: {environment}", { environment: t(environment) })}
               placement="bottom-start"
               items={() => [
                 { type: "label", label: "Runs on" },
@@ -488,12 +489,12 @@ export function Composer({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs"
-                  aria-label={`Runs on: ${environment}`}
+                  aria-label={t("Runs on: {environment}", { environment: t(environment) })}
                   onClick={toggle}
                   {...ariaProps}
                 >
                   <Icon name="laptop" size={13} />
-                  <span>{environment}</span>
+                  <span>{t(environment)}</span>
                 </button>
               )}
             />
@@ -512,7 +513,7 @@ export function Composer({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <span>{model}</span>
+                  <span>{t(model)}</span>
                 </button>
               )}
             />
@@ -523,7 +524,7 @@ export function Composer({
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-ink-secondary">
           <div className="flex items-center gap-1.5 min-w-0">
             <MenuTrigger
-              label={`Folder: ${activeFolder?.name ?? "workspace"}`}
+              label={t("Folder: {name}", { name: activeFolder?.name ?? t("workspace") })}
               placement="top-start"
               items={folderItems}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -531,17 +532,17 @@ export function Composer({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs"
-                  aria-label={`Folder: ${activeFolder?.name ?? "workspace"}`}
+                  aria-label={t("Folder: {name}", { name: activeFolder?.name ?? t("workspace") })}
                   onClick={toggle}
                   {...ariaProps}
                 >
                   <Icon name="folder" size={13} />
-                  <span>{activeFolder?.name ?? "workspace"}</span>
+                  <span>{activeFolder?.name ?? t("workspace")}</span>
                 </button>
               )}
             />
             <MenuTrigger
-              label={`Environment: ${environment}`}
+              label={t("Environment: {environment}", { environment: t(environment) })}
               placement="top-start"
               items={[{ id: "new", label: "New session", onSelect: onNewSession }]}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
@@ -549,17 +550,17 @@ export function Composer({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs"
-                  aria-label={`Environment: ${environment}`}
+                  aria-label={t("Environment: {environment}", { environment: t(environment) })}
                   onClick={toggle}
                   {...ariaProps}
                 >
                   <Icon name="laptop" size={13} />
-                  <span>{environment}</span>
+                  <span>{t(environment)}</span>
                 </button>
               )}
             />
             <MenuTrigger
-              label={`Branch: ${branch}`}
+              label={t("Branch: {branch}", { branch })}
               placement="top-start"
               items={[
                 { id: "switch", label: "Switch branch", hint: "Asks Claude", onSelect: () => onChange(`Switch to branch `) },
@@ -568,7 +569,7 @@ export function Composer({
                   label: "Copy branch name",
                   onSelect: () => {
                     navigator.clipboard?.writeText(branch).catch(() => {});
-                    onNotice?.("Branch name copied");
+                    onNotice?.(t("Branch name copied"));
                   },
                 },
               ]}
@@ -577,7 +578,7 @@ export function Composer({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs"
-                  aria-label={`Branch: ${branch}`}
+                  aria-label={t("Branch: {branch}", { branch })}
                   onClick={toggle}
                   {...ariaProps}
                 >
@@ -603,18 +604,18 @@ export function Composer({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <span>{model}</span>
+                  <span>{t(model)}</span>
                 </button>
               )}
             />
-            <span className="px-2 py-0.5 rounded-md bg-surface-0 text-ink-primary whitespace-nowrap" aria-label={`Permission mode: ${permissionMode}`}>
-              {permissionMode}
+            <span className="px-2 py-0.5 rounded-md bg-surface-0 text-ink-primary whitespace-nowrap" aria-label={t("Permission mode: {mode}", { mode: t(permissionMode) })}>
+              {t(permissionMode)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               {!autoMode && <Icon name="x" size={12} className="text-ink-muted" />}
               <ToggleSwitch
                 checked={autoMode}
-                label="Switch to Auto"
+                label={t("Switch to Auto")}
                 onChange={(next) => onAutoModeChange?.(next)}
               />
             </span>

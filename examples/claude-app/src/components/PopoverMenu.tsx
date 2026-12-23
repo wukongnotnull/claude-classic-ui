@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "../i18n/translate";
 import { Icon, type IconName } from "./Icons";
 
 export interface PopoverMenuOption<T extends string = string> {
@@ -126,7 +127,7 @@ export function PopoverMenu<T extends string = string>({
       <div
         className={menuClasses}
         role="menu"
-        aria-label={menuLabel}
+        aria-label={t(menuLabel)}
         hidden={!open}
         onKeyDown={handleMenuKeyDown}
       >
@@ -154,10 +155,10 @@ export function PopoverMenu<T extends string = string>({
                 <span className="cds-popover-item-label">
                   {opt.icon && <Icon name={opt.icon} size={15} />}
                   <span className="flex flex-col">
-                    <span>{opt.label}</span>
+                    <span>{t(opt.label)}</span>
                     {opt.description && (
                       <span className="text-[11px] text-ink-muted font-normal">
-                        {opt.description}
+                        {t(opt.description)}
                       </span>
                     )}
                   </span>

@@ -13,6 +13,7 @@ import { Icon } from "./Icons";
 import { MessageItem } from "./MessageItem";
 import { MenuTrigger, type MenuNode } from "./NestedMenu";
 import { useSidePanels, type SidePanelKind } from "./SidePanel";
+import { t } from "../i18n/translate";
 
 export interface SplitSidePanelApi {
   open: (kind: SidePanelKind) => void;
@@ -197,7 +198,7 @@ export function CodeSplitSessionPane({
       data-expanded={expanded ? "true" : "false"}
       hidden={hidden}
       style={widthFraction && !expanded ? { flex: `0 0 ${(widthFraction * 100).toFixed(3)}%` } : undefined}
-      aria-label={`Split view: ${session.title}`}
+      aria-label={t("Split view: {title}", { title: session.title })}
       onMouseDown={() => {
         if (!focused) onFocus();
       }}
@@ -220,14 +221,14 @@ export function CodeSplitSessionPane({
           <div className="cds-session-split-title-cluster" data-split-title-cluster>
             <h2 className="cds-chat-header-title m-0">{session.title}</h2>
             <MenuTrigger
-              label={`More options for ${session.title}`}
+              label={t("More options for {title}", { title: session.title })}
               items={menuItems}
               renderTrigger={({ toggle, triggerRef, ariaProps }) => (
                 <button
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                  aria-label={`More options for ${session.title}`}
+                  aria-label={t("More options for {title}", { title: session.title })}
                   onClick={toggle}
                   {...ariaProps}
                 >
@@ -238,8 +239,8 @@ export function CodeSplitSessionPane({
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-              aria-label="Close split view"
-              title="Close split view"
+              aria-label={t("Close split view")}
+              title={t("Close split view")}
               onClick={(e) => {
                 e.stopPropagation();
                 onClose();
@@ -250,14 +251,14 @@ export function CodeSplitSessionPane({
           </div>
         </div>
 
-        <div className="cds-session-split-tools" role="toolbar" aria-label="Session tools">
+        <div className="cds-session-split-tools" role="toolbar" aria-label={t("Session tools")}>
           <button
             type="button"
             className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-            aria-label="Activity panel"
+            aria-label={t("Activity panel")}
             aria-pressed={activityOpen}
             aria-expanded={activityOpen}
-            title="Activity panel"
+            title={t("Activity panel")}
             onClick={onToggleActivity}
           >
             <Icon name="list-bullets" size={15} />
@@ -266,19 +267,19 @@ export function CodeSplitSessionPane({
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--sm cds-session-split-expand"
-              title="Show all split views"
+              title={t("Show all split views")}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={onToggleExpand}
             >
               <Icon name="squares-four" size={15} />
-              <span>Show {hiddenCount} hidden</span>
+              <span>{t("Show {count} hidden", { count: hiddenCount })}</span>
             </button>
           ) : (
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-              aria-label="Expand split view"
-              title="Expand split view"
+              aria-label={t("Expand split view")}
+              title={t("Expand split view")}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={onToggleExpand}
             >
@@ -289,9 +290,9 @@ export function CodeSplitSessionPane({
             <button
               type="button"
               className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-              aria-label="Side panel"
+              aria-label={t("Side panel")}
               aria-pressed={false}
-              title="Side panel"
+              title={t("Side panel")}
               onClick={() => setSideOpen(true)}
             >
               <Icon name="sidebar-simple" size={15} className="-scale-x-100" />
@@ -305,14 +306,14 @@ export function CodeSplitSessionPane({
             <div className="mx-auto flex flex-col gap-5 pb-16" style={{ maxWidth: maxProseWidth }}>
               {folder && (
                 <div className="flex items-center gap-2 text-[12.5px] text-ink-muted pb-2">
-                  <span>Started in {folder.name}</span>
+                  <span>{t("Started in {folder}", { folder: folder.name })}</span>
                   <span>·</span>
                   <button
                     type="button"
                     className="bg-transparent border-0 p-0 text-[12.5px] text-ink-secondary underline cursor-pointer"
                     onClick={onSaveEnvironment}
                   >
-                    {savedEnvironment ? "Saved as environment" : "Save as environment"}
+                    {savedEnvironment ? t("Saved as environment") : t("Save as environment")}
                   </button>
                 </div>
               )}
@@ -330,11 +331,11 @@ export function CodeSplitSessionPane({
                     onSwitchBranch={(dir) => onSwitchBranch(parentKey, dir)}
                     onEditSave={onEditSave}
                     onRetry={onRetry}
-                    onSpinOff={() => onNotice("Spinning off is not part of split view in this prototype")}
+                    onSpinOff={() => onNotice(t("Spinning off is not part of split view in this prototype"))}
                     onCopyText={onCopyText}
                     codeActions={{
                       onFork,
-                      onRewind: () => onNotice("Rewinding is not part of this prototype"),
+                      onRewind: () => onNotice(t("Rewinding is not part of this prototype")),
                       onSideChat: () => openSidePanel("Side chat"),
                     }}
                   />

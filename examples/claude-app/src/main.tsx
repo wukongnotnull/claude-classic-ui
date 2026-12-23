@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { I18nProvider } from "./i18n/I18nContext";
+import { t } from "./i18n/translate";
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -25,8 +26,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
         <div className="cds-app-shell items-center justify-center p-8">
           <div className="max-w-md p-6 rounded-2xl border border-border-token bg-surface-2 shadow-popover flex flex-col gap-3">
             <h1 className="font-prose text-[18px] font-medium text-ink-primary m-0">
-              Something went wrong
-            </h1>
+              {t("Something went wrong")}</h1>
             <p className="text-[13px] font-mono text-ink-secondary m-0 break-words">
               {this.state.error.message}
             </p>
@@ -36,8 +36,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
                 className="cds-btn cds-btn--strong cds-btn--sm"
                 onClick={() => this.setState({ error: null })}
               >
-                Recover
-              </button>
+                {t("Recover")}</button>
             </div>
           </div>
         </div>

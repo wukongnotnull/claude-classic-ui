@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../i18n/translate";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -108,7 +109,7 @@ export function Dialog({
         className={className ? `cds-dialog ${className}` : "cds-dialog"}
         role={role}
         aria-modal="true"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ? t(ariaLabel) : undefined}
         aria-labelledby={ariaLabelledBy}
         data-nested-dialog-open={nestedOpen ? "true" : undefined}
         style={maxWidth ? { maxWidth } : undefined}

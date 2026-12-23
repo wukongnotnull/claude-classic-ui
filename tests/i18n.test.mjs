@@ -135,3 +135,54 @@ test("raw-copy scanner reports bypassed visible copy without flagging technical 
   assert.equal(lib.looksLikeVisibleCopy("⌘K"), false);
   assert.equal(lib.looksLikeVisibleCopy("cds-btn--primary"), false);
 });
+
+test("shared primitives localize canonical labels, hints, descriptions, and dialog metadata", async () => {
+  for (const rel of [
+    "examples/claude-app/src/components/NestedMenu.tsx",
+    "examples/claude-app/src/components/PopoverMenu.tsx",
+    "examples/claude-app/src/components/SettingsControls.tsx",
+    "examples/claude-app/src/components/Dialog.tsx",
+    "examples/claude-app/src/components/Tooltip.tsx",
+  ]) {
+    const source = read(rel);
+    assert.match(source, /i18n\/translate/, `${rel} does not use the shared translator`);
+    assert.match(source, /\bt\(/, `${rel} does not translate rendered copy`);
+  }
+  const menu = read("examples/claude-app/src/components/NestedMenu.tsx");
+  assert.match(menu, /t\(item\.label\)/);
+  assert.match(menu, /t\(item\.hint\)/);
+});
+
+test("catalog extraction includes visible configuration copy as canonical English keys", async () => {
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  const keys = lib.extractCatalogKeys();
+  for (const key of ["Status", "Group by", "Sort by", "Show in Finder", "Appearance", "Artifacts"]) {
+    assert.ok(keys.includes(key), `visible configuration key missing from extraction: ${key}`);
+  }
+});
+
+test("mock fixtures use canonical English and schema-aware localization helpers exist", async () => {
+  const mock = read("examples/claude-app/src/data/mockData.ts");
+  assert.doesNotMatch(mock, /初次问候|你好/);
+  const translate = read("examples/claude-app/src/i18n/translate.ts");
+  for (const name of ["localizeSessions", "localizeProjects", "localizeCodeFolders", "localizeArtifacts", "localizeScheduledTasks", "localizePlugins"]) {
+    assert.match(translate, new RegExp(`export function ${name}`), `${name} missing`);
+  }
+  assert.match(mock, /buildSimulatedReply[\s\S]*\bt\(/, "system-generated demo reply templates must be translated");
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  const keys = lib.extractCatalogKeys();
+  for (const key of ["Warm parchment system overview", "Daily briefing", "warm_parchment_tokens_reference", "First greeting"]) {
+    assert.ok(keys.includes(key), `mock schema key missing from extraction: ${key}`);
+  }
+});
+
+test("localized fixture helpers translate catalogued mock content but preserve user-generated text and file extensions", async () => {
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  assert.equal(typeof lib.extractMockSchemaKeys, "function");
+  const keys = lib.extractMockSchemaKeys();
+  assert.ok(keys.includes("Hello"));
+  assert.ok(!keys.includes("warm_parchment_tokens_reference.md"), "file extensions must not be catalogued as translatable text");
+  const context = read("examples/claude-app/src/i18n/I18nContext.tsx");
+  assert.match(context, /localizeSessions/);
+  assert.match(context, /localizeProjects/);
+});

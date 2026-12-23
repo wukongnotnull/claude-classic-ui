@@ -4,6 +4,8 @@ import type { ScheduledTaskItem } from "../types";
 import { Icon } from "./Icons";
 import { MenuTrigger } from "./NestedMenu";
 import { PopoverMenu } from "./PopoverMenu";
+import { useI18n } from "../i18n/I18nContext";
+import { t } from "../i18n/translate";
 
 const TASK_STATUSES = ["All", "Active", "Paused", "Turned off automatically", "On hold"] as const;
 type TaskStatus = (typeof TASK_STATUSES)[number];
@@ -23,6 +25,7 @@ export function ScheduledView({
   onDeleteTask,
   onNewTask,
 }: ScheduledViewProps) {
+  const { locale, localizeScheduledTasks } = useI18n();
   const [tab, setTab] = useState<"yours" | "templates">("yours");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -32,15 +35,15 @@ export function ScheduledView({
 
   const visibleTasks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = tasks.filter((t) => {
-      if (filterEnabled === "Active" && !t.enabled) return false;
-      if (filterEnabled === "Paused" && t.enabled) return false;
+    const list = tasks.filter((task) => {
+      if (filterEnabled === "Active" && !task.enabled) return false;
+      if (filterEnabled === "Paused" && task.enabled) return false;
       if (filterEnabled === "Turned off automatically" || filterEnabled === "On hold") return false;
       return (
         !q ||
-        t.title.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.schedule.toLowerCase().includes(q)
+        task.title.toLowerCase().includes(q) ||
+        task.description.toLowerCase().includes(q) ||
+        task.schedule.toLowerCase().includes(q)
       );
     });
     if (sortBy === "Name") {
@@ -49,23 +52,29 @@ export function ScheduledView({
     return list;
   }, [tasks, query, filterEnabled, sortBy]);
 
+  const localizedTemplates = useMemo(
+    () => localizeScheduledTasks(SCHEDULED_TEMPLATES),
+    [locale, localizeScheduledTasks]
+  );
+
   const visibleTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SCHEDULED_TEMPLATES.filter(
-      (t) =>
+    return localizedTemplates.filter(
+      (task) =>
         !q ||
-        t.title.toLowerCase().includes(q) ||
-        t.description.toLowerCase().includes(q) ||
-        t.schedule.toLowerCase().includes(q)
+        task.title.toLowerCase().includes(q) ||
+        task.description.toLowerCase().includes(q) ||
+        task.schedule.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [localizedTemplates, query]);
 
   const adoptTemplate = (tpl: ScheduledTaskItem) => {
+    const canonical = SCHEDULED_TEMPLATES.find((item) => item.id === tpl.id) ?? tpl;
     onAddTask({
-      title: tpl.title,
-      description: tpl.description,
-      schedule: tpl.schedule,
-      icon: tpl.icon,
+      title: canonical.title,
+      description: canonical.description,
+      schedule: canonical.schedule,
+      icon: canonical.icon,
       enabled: true,
     });
     setTab("yours");
@@ -75,12 +84,11 @@ export function ScheduledView({
     <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-2 pb-8">
       <div className="max-w-[1000px] mx-auto">
         <h1 className="font-prose text-[26px] font-medium text-ink-primary mt-0 mb-5">
-          Scheduled tasks
-        </h1>
+          {t("Scheduled tasks")}</h1>
 
         {/* Sub-header tabs & toolbar matching local Claude 19.39161.4 */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
-          <div role="tablist" aria-label="Scheduled tasks view" className="flex items-center gap-5">
+          <div role="tablist" aria-label={t("Scheduled tasks view")} className="flex items-center gap-5">
             <button
               type="button"
               role="tab"
@@ -97,8 +105,7 @@ export function ScheduledView({
               }
               onClick={() => setTab("yours")}
             >
-              Yours
-            </button>
+              {t("Yours")}</button>
             <button
               type="button"
               role="tab"
@@ -115,8 +122,7 @@ export function ScheduledView({
               }
               onClick={() => setTab("templates")}
             >
-              Templates
-            </button>
+              {t("Templates")}</button>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -125,7 +131,7 @@ export function ScheduledView({
                 type="text"
                 className="cds-input"
                 style={{ width: 190, height: 32 }}
-                placeholder="Search tasks..."
+                placeholder={t("Search tasks...")}
                 value={query}
                 autoFocus
                 onChange={(e) => setQuery(e.target.value)}
@@ -137,7 +143,7 @@ export function ScheduledView({
               <button
                 type="button"
                 className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                aria-label="Search scheduled tasks"
+                aria-label={t("Search scheduled tasks")}
                 onClick={() => setSearchOpen(true)}
               >
                 <Icon name="magnifying-glass" size={15} />
@@ -156,7 +162,7 @@ export function ScheduledView({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                  aria-label="Filter scheduled tasks"
+                  aria-label={t("Filter scheduled tasks")}
                   onClick={toggle}
                   {...ariaProps}
                 >
@@ -166,7 +172,7 @@ export function ScheduledView({
             />
 
             <MenuTrigger
-              label="Sort scheduled tasks"
+              label={t("Sort scheduled tasks")}
               placement="bottom-end"
               items={[
                 { id: "next-run", label: "Next run", checked: sortBy === "Next run", onSelect: () => setSortBy("Next run") },
@@ -184,7 +190,7 @@ export function ScheduledView({
                   ref={triggerRef}
                   type="button"
                   className="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon"
-                  aria-label="Sort scheduled tasks"
+                  aria-label={t("Sort scheduled tasks")}
                   onClick={toggle}
                   {...ariaProps}
                 >
@@ -211,7 +217,7 @@ export function ScheduledView({
                   onClick={toggle}
                   {...ariaProps}
                 >
-                  <span>New task</span>
+                  <span>{t("New task")}</span>
                   <Icon name="caret-down" size={12} />
                 </button>
               )}
@@ -226,15 +232,13 @@ export function ScheduledView({
               <div className="flex flex-col items-center justify-center py-10 text-center">
                 <Icon name="clock" size={56} className="text-ink-primary mb-4" />
                 <p className="text-[14px] text-ink-secondary mt-0 mb-3">
-                  No scheduled tasks yet.
-                </p>
+                  {t("No scheduled tasks yet.")}</p>
                 <button
                   type="button"
                   className="cds-btn cds-btn--secondary cds-btn--sm"
                   onClick={() => onNewTask("manual")}
                 >
-                  Set up manually
-                </button>
+                  {t("Set up manually")}</button>
               </div>
             ) : (
               <div className="flex flex-col gap-2.5 mb-8">
@@ -269,12 +273,12 @@ export function ScheduledView({
                         }`}
                         onClick={() => onToggleTask(task.id)}
                       >
-                        {task.enabled ? "Active" : "Paused"}
+                        {task.enabled ? t("Active") : t("Paused")}
                       </button>
                       <button
                         type="button"
                         className="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon"
-                        aria-label={`Delete ${task.title}`}
+                        aria-label={t("Delete {title}", { title: task.title })}
                         onClick={() => onDeleteTask(task.id)}
                       >
                         <Icon name="trash" size={14} />
