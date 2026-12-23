@@ -1,6 +1,6 @@
 # PRD — claude-classic-ui
 
-Status: Draft  
+Status: Confirmed  
 Last updated: 2026-12-23
 
 ## 1. 背景与问题
@@ -109,4 +109,5 @@ Last updated: 2026-12-23
 
 ## 10. 修订记录
 
+- 2026-12-23：用户在会话中明确回复“批准 PRD”，状态改为 Confirmed；关联 Issue #16（https://github.com/wukongnotnull/claude-classic-ui/issues/16）。
 - 2026-12-23：新建 PRD，记录 Language 功能需求、13 种语言范围、全原型与 mock 数据翻译范围；关联 Issue #16（https://github.com/wukongnotnull/claude-classic-ui/issues/16）。
