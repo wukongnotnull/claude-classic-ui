@@ -127,6 +127,7 @@ schema-aware localization 覆盖：
 - 初版翻译采用开发期机器辅助生成，生成结果作为静态 JSON artifacts 提交；脚本只补缺失 key，不覆盖人工 override。当前引导实现使用无需密钥的 Google Translate endpoint；请求内容仅限公开/虚构的 prototype copy，不发送本机 Claude 私有数据、真实聊天或账号信息。endpoint 不可用时可以人工补静态译文，完整性测试仍必须失败于缺失 key。
 - 简体中文与繁体中文必须在实现过程中人工审阅核心导航、settings、LanguageDialog、scheduled templates 和主要 mock session；其他语言以自动完整性检查和 smoke 检查为主。
 - 生成脚本必须保护 `{placeholder}`、code fence、inline code、URL、email、快捷键、`--cds-*` token、品牌/产品术语，避免机器翻译破坏结构。
+- **产品功能专名在中文里保留英文原文**（用户决定，2026-12-24）：当一个英文功能名没有准确且自然的中文译法时，简/繁中文都直接使用英文原文，而不是沿用官方或机器译名。首例：`Artifacts`——「工件」是 build artifact 语境的制造业译法、对普通用户不准确，中文科技社区讨论 Claude 时普遍直接使用英文。单数语境用 `Artifact`，复数/功能名用 `Artifacts`。有准确且自然译名的功能词（插件、连接器、记忆、斜杠命令、项目、会话、计划任务）照常翻译。该政策目前只适用于 zh-Hans/zh-Hant；其他语言按各语种惯例与既有翻译处理。
 - 不批量复制本机 Claude 的专有翻译资源文件；本机 Claude 只作为行为、语言 code、语言名称和少量术语证据。
 
 ## 4. 约束、兼容性与非目标
