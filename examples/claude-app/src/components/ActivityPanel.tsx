@@ -424,7 +424,7 @@ export function ActivityPanel({
       className="cds-side-panel"
       style={
         floating
-          ? { width: 396, maxHeight: "calc(100% - var(--cds-titlebar-height) - 116px)" }
+          ? { width: "fit-content", maxWidth: "calc(100% - 12px)", maxHeight: "calc(100% - var(--cds-titlebar-height) - 116px)" }
           : { width: 320 }
       }
     >

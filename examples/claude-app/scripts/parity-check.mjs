@@ -1286,6 +1286,53 @@ check("Split view: adding a column after manual resize leaves room for it", asyn
   expect(narrowest >= rowWidth * 0.18, `new column should not be starved: widths ${widths.map((w) => Math.round(w)).join("/")} in row ${Math.round(rowWidth)}`);
 });
 
+check("Split view: floating activity panel width follows content within column bounds", async (page) => {
+  await openCodeSplit(page, "Token build pipeline cleanup");
+  const pane = page.locator("[data-split-session-pane]").nth(1);
+  await pane.getByRole("button", { name: "Activity panel" }).click();
+  const panel = pane.locator(".cds-side-panel[data-floating='true']");
+  await panel.waitFor();
+  await page.waitForTimeout(300);
+
+  const measure = () => page.evaluate(() => {
+    const el = document.querySelector(".cds-side-panel[data-floating='true']");
+    if (!el) return { error: "no floating panel in document", panels: document.querySelectorAll(".cds-side-panel").length };
+    const host = el.closest("[data-split-session-pane]");
+    if (!host) return { error: "panel not inside a split pane" };
+    const layout = host.querySelector(".cds-dock-layout");
+    if (!layout) return { error: "no dock layout in host pane" };
+    const pr = el.getBoundingClientRect();
+    const card = layout.getBoundingClientRect();
+    return { width: pr.width, cardWidth: card.width, rightOverflow: pr.right - card.right, bottomOverflow: pr.bottom - card.bottom };
+  });
+
+  // In a wide column the panel hugs its content instead of holding a fixed width.
+  let m = await measure();
+  expect(m.error === undefined, `measurement failed: ${m.error}`);
+  expect(m.width < 396, `panel should shrink to fit content rather than the fixed 396px, got ${m.width}`);
+  expect(m.width > 180, `panel should not collapse below a usable width, got ${m.width}`);
+
+  // Dragging the column narrower than the content caps the panel at the column width.
+  const splitter = page.getByRole("separator", { name: "Resize pane columns" }).first();
+  const b = await box(splitter);
+  const cy = b.y + b.height / 2;
+  await page.mouse.move(b.x + b.width / 2, cy);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 150, cy, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  // Dragging the splitter legitimately dismisses the popover (pointerdown outside);
+  // reopen it in the narrowed column and verify it still fits.
+  await pane.getByRole("button", { name: "Activity panel" }).click();
+  await panel.waitFor();
+  await page.waitForTimeout(200);
+  m = await measure();
+  expect(m.error === undefined, `measurement failed: ${m.error}`);
+  expect(m.width <= m.cardWidth - 4, `panel should stay within the narrowed column: panel ${m.width} vs card ${m.cardWidth}`);
+  expect(m.rightOverflow <= 1, `panel should not overflow the card on the right, got ${m.rightOverflow}`);
+  expect(m.bottomOverflow <= 1, `panel should not overflow the card at the bottom, got ${m.bottomOverflow}`);
+});
+
 check("Split view: close controls collapse back to single session", async (page) => {
   await openCodeSplit(page, "Token build pipeline cleanup");
   const panes = page.locator("[data-split-session-pane]");

@@ -149,7 +149,8 @@ Prototype-only: every dock can be resized by its inner edge (the local app's doc
 
 Reported by the user with a screenshot of the local app.
 
-- When the chat column is narrow the Activity panel is a popover hanging below its toggle (rounded, bordered, shadowed, about 396px wide) instead of a 290px column. The screenshot shows it floating at a chat width of about 715px, and it was inline at about 950px, so the prototype switches at 760px.
+- When the chat column is narrow the Activity panel is a popover hanging below its toggle (rounded, bordered, shadowed) instead of a 290px column. The screenshot shows it floating at a chat width of about 715px, and it was inline at about 950px, so the prototype switches at 760px.
+- The floating panel's width follows its content (user decision 2026-12-23: "宽度跟随内容"): it uses `fit-content` sizing capped at the column width minus margins instead of the earlier fixed 396px, so rows like long folder paths are no longer truncated when room allows, narrow content shrinks the panel, and narrowing the column still clamps it inside the card. Height keeps hugging content within the same vertical cap.
 - Each section (`Environment`, `Outputs`, `Changes`) has its caret next to the title and a drag handle on the right, shown on hover or focus. Dragging the handle reorders the sections; the handle also moves its section with ArrowUp / ArrowDown. The order is kept when the panel switches between column and popover.
 
 Inferred: the exact switch width, and that pressing outside the popover dismisses it (menus and dialogs opened from it do not).
