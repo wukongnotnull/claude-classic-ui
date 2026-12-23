@@ -1200,7 +1200,7 @@ check("Split view: column boundaries are visually distinct", async (page) => {
   expect(m.radius >= 8, `card should read as a card (radius >= 8), got ${m.radius}`);
   expect(m.cardBorder >= 1, `card should carry its own border, got ${m.cardBorder}`);
   expect(m.shadow !== "none", "card should cast a subtle shadow");
-  expect(m.gap >= 4 && m.gap <= 10, `a clear but compact gap should separate adjacent columns, got ${m.gap}px`);
+  expect(Math.abs(m.gap - 4) <= 1, `adjacent columns should sit 4px apart, got ${m.gap}px`);
 
   // The grip is not persistent: it only appears while hovering or dragging the splitter.
   const gripColor = () => page.evaluate(() => {
