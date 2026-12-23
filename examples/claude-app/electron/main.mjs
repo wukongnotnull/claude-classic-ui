@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,8 +19,23 @@ const THEME_BG = {
 };
 
 let mainWindow = null;
+let currentLocale = "en-US";
 
-function buildAppMenu() {
+const MENU_I18N = JSON.parse(fs.readFileSync(path.join(__dirname, "menu-i18n.json"), "utf8"));
+
+function interpolateMenuText(source, values) {
+  return source.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
+    values[name] === undefined ? match : String(values[name])
+  );
+}
+
+function menuText(key, values = {}) {
+  const catalog = MENU_I18N[currentLocale] ?? MENU_I18N["en-US"] ?? {};
+  return interpolateMenuText(catalog[key] ?? key, { appName: app.name, ...values });
+}
+
+function buildAppMenu(locale = currentLocale) {
+  currentLocale = MENU_I18N[locale] ? locale : "en-US";
   const isMac = process.platform === "darwin";
   const template = [
     ...(isMac
@@ -27,51 +43,53 @@ function buildAppMenu() {
           {
             label: app.name,
             submenu: [
-              { role: "about" },
+              { role: "about", label: menuText("About {appName}") },
               { type: "separator" },
-              { role: "services" },
+              { role: "services", label: menuText("Services") },
               { type: "separator" },
-              { role: "hide" },
-              { role: "hideOthers" },
-              { role: "unhide" },
+              { role: "hide", label: menuText("Hide {appName}") },
+              { role: "hideOthers", label: menuText("Hide Others") },
+              { role: "unhide", label: menuText("Unhide") },
               { type: "separator" },
-              { role: "quit" },
+              { role: "quit", label: menuText("Quit {appName}") },
             ],
           },
         ]
       : []),
     {
-      label: "Edit",
+      label: menuText("Edit"),
       submenu: [
-        { role: "undo" },
-        { role: "redo" },
+        { role: "undo", label: menuText("Undo") },
+        { role: "redo", label: menuText("Redo") },
         { type: "separator" },
-        { role: "cut" },
-        { role: "copy" },
-        { role: "paste" },
-        { role: "selectAll" },
+        { role: "cut", label: menuText("Cut") },
+        { role: "copy", label: menuText("Copy") },
+        { role: "paste", label: menuText("Paste") },
+        { role: "selectAll", label: menuText("Select All") },
       ],
     },
     {
-      label: "View",
+      label: menuText("View"),
       submenu: [
-        { role: "reload" },
-        { role: "forceReload" },
-        { role: "toggleDevTools" },
+        { role: "reload", label: menuText("Reload") },
+        { role: "forceReload", label: menuText("Force Reload") },
+        { role: "toggleDevTools", label: menuText("Toggle Developer Tools") },
         { type: "separator" },
-        { role: "resetZoom" },
-        { role: "zoomIn" },
-        { role: "zoomOut" },
+        { role: "resetZoom", label: menuText("Reset Zoom") },
+        { role: "zoomIn", label: menuText("Zoom In") },
+        { role: "zoomOut", label: menuText("Zoom Out") },
         { type: "separator" },
-        { role: "togglefullscreen" },
+        { role: "togglefullscreen", label: menuText("Toggle Full Screen") },
       ],
     },
     {
-      label: "Window",
+      label: menuText("Window"),
       submenu: [
-        { role: "minimize" },
-        { role: "zoom" },
-        ...(isMac ? [{ type: "separator" }, { role: "front" }] : [{ role: "close" }]),
+        { role: "minimize", label: menuText("Minimize") },
+        { role: "zoom", label: menuText("Zoom") },
+        ...(isMac
+          ? [{ type: "separator" }, { role: "front", label: menuText("Bring All to Front") }]
+          : [{ role: "close", label: menuText("Close") }]),
       ],
     },
   ];
@@ -148,6 +166,10 @@ ipcMain.handle("desktop:get-state", (event) => {
     isFocused: win ? win.isFocused() : true,
     isFullScreen: win ? win.isFullScreen() : false,
   };
+});
+
+ipcMain.on("desktop:set-locale", (_event, locale) => {
+  buildAppMenu(typeof locale === "string" ? locale : "en-US");
 });
 
 ipcMain.on("desktop:set-theme", (event, mode) => {

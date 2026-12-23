@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("claudeDesktop", {
   getState: () => ipcRenderer.invoke("desktop:get-state"),
   getZoomFactor: () => webFrame.getZoomFactor(),
   setTheme: (mode) => ipcRenderer.send("desktop:set-theme", mode),
+  setLocale: (locale) => ipcRenderer.send("desktop:set-locale", locale),
   onFocusChange: (callback) => {
     const listener = (_event, focused) => callback(Boolean(focused));
     ipcRenderer.on("desktop:focus-change", listener);

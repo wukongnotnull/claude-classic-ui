@@ -176,6 +176,26 @@ test("mock fixtures use canonical English and schema-aware localization helpers 
   }
 });
 
+
+test("Electron native menus follow the renderer locale through the preload bridge", () => {
+  const main = read("examples/claude-app/electron/main.mjs");
+  const preload = read("examples/claude-app/electron/preload.cjs");
+  const menu = JSON.parse(read("examples/claude-app/electron/menu-i18n.json"));
+  assert.match(preload, /desktop:set-locale/);
+  assert.match(preload, /setLocale/);
+  assert.match(main, /menu-i18n\.json/);
+  assert.match(main, /ipcMain\.on\("desktop:set-locale"/);
+  assert.match(main, /buildAppMenu\(/);
+  for (const [code] of EXPECTED_LANGUAGES) {
+    assert.ok(menu[code], `${code} missing from generated Electron menu catalog`);
+    for (const key of ["Edit", "Undo", "Redo", "Cut", "Copy", "Paste", "Select All", "View", "Window"]) {
+      assert.equal(typeof menu[code][key], "string", `${code} missing Electron menu key ${key}`);
+    }
+  }
+  assert.notEqual(menu["zh-Hans"].Edit, "Edit");
+  assert.notEqual(menu["zh-Hant"].Edit, "Edit");
+});
+
 test("localized fixture helpers translate catalogued mock content but preserve user-generated text and file extensions", async () => {
   const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
   assert.equal(typeof lib.extractMockSchemaKeys, "function");
