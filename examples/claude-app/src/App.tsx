@@ -98,6 +98,35 @@ export default function App() {
       : false
   );
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
+  // Closing the hover-open drawer is deferred and cancellable: slipping past the
+  // overlay edge or moving into the window title strip (which visually continues
+  // the same control band) must not slam it shut before the user can click.
+  const sidebarHoverCloseTimer = useRef<number | null>(null);
+  const cancelSidebarHoverClose = useCallback(() => {
+    if (sidebarHoverCloseTimer.current != null) {
+      clearTimeout(sidebarHoverCloseTimer.current);
+      sidebarHoverCloseTimer.current = null;
+    }
+  }, []);
+  const scheduleSidebarHoverClose = useCallback(() => {
+    cancelSidebarHoverClose();
+    sidebarHoverCloseTimer.current = window.setTimeout(() => {
+      sidebarHoverCloseTimer.current = null;
+      setSidebarHoverOpen(false);
+    }, 350);
+  }, [cancelSidebarHoverClose]);
+  useEffect(() => cancelSidebarHoverClose, [cancelSidebarHoverClose]);
+  const handleSidebarHoverOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        cancelSidebarHoverClose();
+        setSidebarHoverOpen(true);
+      } else {
+        scheduleSidebarHoverClose();
+      }
+    },
+    [cancelSidebarHoverClose, scheduleSidebarHoverClose]
+  );
   const [activityPanelOpen, setActivityPanelOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
   const [splitPaneIds, setSplitPaneIds] = useState<string[]>([]);
@@ -1135,7 +1164,7 @@ export default function App() {
           setManualCollapsed((v) => !v);
           setSidebarHoverOpen(false);
         }}
-        onHoverOpenChange={setSidebarHoverOpen}
+        onHoverOpenChange={handleSidebarHoverOpenChange}
         onGoBack={() =>
           setNavState((prev) => ({ ...prev, index: Math.max(0, prev.index - 1) }))
         }
@@ -1199,6 +1228,12 @@ export default function App() {
           className={`cds-chat-header cds-desktop-drag-strip ${
             isSessionView || route.view === "scheduled-new" ? "border-b border-border-token" : ""
           }`}
+          onMouseEnter={() => {
+            if (sidebarCollapsed && sidebarHoverOpen) cancelSidebarHoverClose();
+          }}
+          onMouseLeave={() => {
+            if (sidebarCollapsed && sidebarHoverOpen) scheduleSidebarHoverClose();
+          }}
         >
           <div className="cds-chat-header-left">
             {sidebarCollapsed && (

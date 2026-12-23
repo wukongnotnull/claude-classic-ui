@@ -510,6 +510,9 @@ export function Sidebar({
         data-collapsed={collapsed ? "true" : "false"}
         data-hover-open={collapsed && hoverOpen ? "true" : "false"}
         style={!collapsed ? { width: `${width}px`, minWidth: `${width}px` } : undefined}
+        onMouseEnter={() => {
+          if (collapsed && hoverOpen) onHoverOpenChange(true);
+        }}
         onMouseLeave={() => {
           if (collapsed && hoverOpen) onHoverOpenChange(false);
         }}

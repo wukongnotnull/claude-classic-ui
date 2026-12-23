@@ -9,6 +9,13 @@ const URL_BASE = process.env.PARITY_URL ?? "http://localhost:5173/";
 const filter = process.argv[2];
 const checks = [];
 const check = (name, fn) => checks.push({ name, fn });
+const expectPoll = async (fn, message, tries = 20) => {
+  for (let i = 0; i < tries; i++) {
+    if (await fn()) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  expect(false, message);
+};
 const expect = (cond, message) => {
   if (!cond) throw new Error(message);
 };
@@ -104,6 +111,50 @@ check("P0-5 Claude mode Activity panel empty state", async (page) => {
 });
 
 const box = async (locator) => (await locator.first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+
+check("Sidebar: hover-open survives moving into the window title strip", async (page) => {
+  // Reproduce the desktop layout where the floating drawer starts below the titlebar.
+  await page.evaluate(() => document.documentElement.setAttribute("data-platform", "macos-desktop"));
+  await page.getByRole("button", { name: "Hide sidebar" }).click();
+  const aside = page.locator("aside.cds-sidebar");
+  await expectPoll(async () => (await aside.getAttribute("data-collapsed")) === "true", "sidebar should collapse");
+
+  // Hovering the left edge opens the floating drawer.
+  await page.mouse.move(4, 500);
+  await page.waitForTimeout(150);
+  await page.mouse.move(120, 500, { steps: 3 });
+  await expectPoll(async () => (await aside.getAttribute("data-hover-open")) === "true", "edge hover should open the drawer");
+
+  // Moving up past the overlay's top edge into the window title strip — where the
+  // expand/back controls visually continue — must not slam the drawer shut.
+  const overlayTop = await aside.evaluate((el) => el.getBoundingClientRect().top);
+  await page.mouse.move(120, overlayTop + 20, { steps: 3 });
+  await page.waitForTimeout(150);
+  await page.mouse.move(120, Math.max(6, overlayTop - 14), { steps: 3 });
+  await page.waitForTimeout(200);
+  expect((await aside.getAttribute("data-hover-open")) === "true", "drawer should stay open while the pointer is in the title strip");
+
+  // Slipping outside both regions briefly does not close it either (close is deferred);
+  // returning in time keeps it open.
+  await page.mouse.move(900, 500, { steps: 2 });
+  await page.waitForTimeout(150);
+  await page.mouse.move(120, 500, { steps: 2 });
+  await page.waitForTimeout(350);
+  expect((await aside.getAttribute("data-hover-open")) === "true", "drawer should survive a brief slip outside");
+
+  // Leaving both regions for good closes it after the grace period.
+  await page.mouse.move(900, 500, { steps: 3 });
+  await expectPoll(async () => (await aside.getAttribute("data-hover-open")) !== "true", "drawer should close after leaving both regions");
+
+  // Restore the pinned sidebar for later checks.
+  await page.mouse.move(4, 500);
+  await page.waitForTimeout(150);
+  await page.mouse.move(120, 500, { steps: 3 });
+  await expectPoll(async () => (await aside.getAttribute("data-hover-open")) === "true", "drawer should reopen");
+  await aside.getByRole("button", { name: "Pin sidebar open" }).click();
+  await expectPoll(async () => (await aside.getAttribute("data-collapsed")) !== "true", "sidebar should pin open again");
+  await page.evaluate(() => document.documentElement.removeAttribute("data-platform"));
+});
 
 check("P1 sidebar proportions", async (page) => {
   const aside = await box(page.locator("aside.cds-sidebar"));
