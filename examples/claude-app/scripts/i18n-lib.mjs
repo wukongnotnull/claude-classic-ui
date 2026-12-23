@@ -260,6 +260,12 @@ function splitFileStem(value) {
   return match ? match[1] : null;
 }
 
+function objectLiteralHasProperty(objectLiteral, name) {
+  return objectLiteral.properties.some(
+    (property) => ts.isPropertyAssignment(property) && property.name.getText() === name
+  );
+}
+
 export function extractMockSchemaKeys() {
   const filePath = path.join(SRC_ROOT, "data", "mockData.ts");
   const keys = new Set();
@@ -270,10 +276,12 @@ export function extractMockSchemaKeys() {
       const text = stringLiteralText(node.initializer);
       if (text) {
         const normalized = text.trim();
-        if (normalized) {
-          const stem = node.name.getText(sourceFile) === "name" ? splitFileStem(normalized) : null;
-          keys.add(stem ?? normalized);
-        }
+        if (!normalized) return;
+        const parentObject = ts.isPropertyAssignment(node) && ts.isObjectLiteralExpression(node.parent) ? node.parent : null;
+        if (parentObject && objectLiteralHasProperty(parentObject, "initials")) return;
+        if (node.name.getText(sourceFile) === "name" && parentObject && objectLiteralHasProperty(parentObject, "branch")) return;
+        const stem = node.name.getText(sourceFile) === "name" ? splitFileStem(normalized) : null;
+        keys.add(stem ?? normalized);
       }
     }
     ts.forEachChild(node, visit);
@@ -509,7 +517,7 @@ const PROTECTION_RULES = [
   ["shortcut", /(?:[⌘⇧⌥⌃][A-Za-z0-9,.←→↑↓]?)+/g],
   ["cssToken", /--cds-[a-z0-9-]+/gi],
   ["version", /\bv?\d+\.\d+\.\d+\b/g],
-  ["brand", /\bClaude(?: Code)?\b/g],
+  ["brand", /\b(?:Claude(?:\s+(?:Sonnet|Opus|Haiku)\s+4| Code)?|Anthropic)\b/g],
 ];
 
 export function maskProtected(source) {
@@ -546,15 +554,11 @@ function protectedUnits(source, kind) {
 export function protectionDifferences(source, translated) {
   const differences = [];
   for (const [kind] of PROTECTION_RULES) {
-    if (kind === "brand") continue;
     const before = protectedUnits(source, kind);
     const after = protectedUnits(translated, kind);
     if (before.length !== after.length || before.some((value, index) => value !== after[index])) {
       differences.push(`${kind} protection mismatch`);
     }
-  }
-  if ((source.match(/\bClaude(?: Code)?\b/g) ?? []).length !== (translated.match(/\bClaude(?: Code)?\b/g) ?? []).length) {
-    differences.push("brand protection mismatch");
   }
   return differences;
 }

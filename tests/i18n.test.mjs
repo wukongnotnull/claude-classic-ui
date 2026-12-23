@@ -177,6 +177,39 @@ test("mock fixtures use canonical English and schema-aware localization helpers 
 });
 
 
+
+test("Chinese terminology is human-reviewed and proper or technical names stay unchanged", async () => {
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  const keys = lib.extractCatalogKeys();
+  assert.ok(!keys.includes("Alex"), "user display names must not be catalogued for translation");
+  assert.ok(keys.includes("Quick workspace check"), "code-session titles must remain catalogued even though folder names are technical");
+  assert.ok(lib.protectionDifferences("Claude Sonnet 4", "Claude十四行诗4").length > 0);
+  assert.ok(lib.protectionDifferences("About Anthropic", "关于人类").length > 0);
+
+  const zhHans = JSON.parse(read("examples/claude-app/src/i18n/messages/zh-Hans.json"));
+  const zhHant = JSON.parse(read("examples/claude-app/src/i18n/messages/zh-Hant.json"));
+  assert.equal(zhHans.Artifacts, "工件");
+  assert.equal(zhHans["New artifact"], "新建工件");
+  assert.equal(zhHans["New session"], "新会话");
+  assert.equal(zhHans.Sessions, "会话");
+  assert.equal(zhHans["Default model"], "默认模型");
+  assert.equal(zhHans.Scheduled, "计划任务");
+  assert.equal(zhHans["How can I help you today?"], "今天我能帮你做什么？");
+  assert.equal(zhHant.Artifacts, "成品");
+  assert.equal(zhHant["New artifact"], "新增成品");
+  assert.equal(zhHant["New session"], "新工作階段");
+  assert.equal(zhHant.Sessions, "工作階段");
+  assert.equal(zhHant["Default model"], "預設模型");
+  assert.equal(zhHant.Scheduled, "排程任務");
+  assert.equal(zhHant["How can I help you today?"], "今天我能幫你什麼？");
+
+  const menu = JSON.parse(read("examples/claude-app/electron/menu-i18n.json"));
+  assert.equal(menu["zh-Hant"].Edit, "編輯");
+  assert.equal(menu["zh-Hant"].Copy, "複製");
+  assert.equal(menu["zh-Hant"].Paste, "貼上");
+  assert.equal(menu["zh-Hant"].Window, "視窗");
+});
+
 test("Electron native menus follow the renderer locale through the preload bridge", () => {
   const main = read("examples/claude-app/electron/main.mjs");
   const preload = read("examples/claude-app/electron/preload.cjs");

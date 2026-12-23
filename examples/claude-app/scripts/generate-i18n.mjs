@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import OpenCC from "opencc-js";
 import {
   ELECTRON_MENU_KEYS,
   LOCALE_CODES,
@@ -30,6 +31,13 @@ const GOOGLE_TARGET_LOCALE = {
   "es-419": "es",
   "es-ES": "es",
 };
+
+
+const simplifiedToTraditional = OpenCC.Converter({ from: "cn", to: "twp" });
+
+function postprocessMachineTranslation(locale, text) {
+  return locale === "zh-Hant" ? simplifiedToTraditional(text) : text;
+}
 
 const BATCH_CHAR_LIMIT = 3200;
 const BATCH_ITEM_LIMIT = 40;
@@ -91,9 +99,9 @@ async function requestTranslation(text, targetLocale, attempts = 3) {
 }
 
 
-async function translateSingle(entry, targetLocale) {
+async function translateSingle(entry, locale, targetLocale) {
   const translatedPayload = await requestTranslation(entry.masked.text, targetLocale);
-  const translated = unmaskProtected(translatedPayload, entry.masked.replacements);
+  const translated = unmaskProtected(postprocessMachineTranslation(locale, translatedPayload), entry.masked.replacements);
   const differences = protectionDifferences(entry.key, translated);
   if (differences.length) throw new Error(differences.join(", "));
   return translated;
@@ -111,11 +119,11 @@ async function translateMissing(keys, locale) {
       const parts = splitBatchOutput(translatedPayload, chunk.length);
       if (!parts) throw new Error("batch markers were not preserved");
       for (const [index, entry] of chunk.entries()) {
-        const translated = unmaskProtected(parts[index], entry.masked.replacements);
+        const translated = unmaskProtected(postprocessMachineTranslation(locale, parts[index]), entry.masked.replacements);
         const differences = protectionDifferences(entry.key, translated);
         if (differences.length) {
           try {
-            output[entry.key] = await translateSingle(entry, targetLocale);
+            output[entry.key] = await translateSingle(entry, locale, targetLocale);
           } catch (singleError) {
             failures.push(`${entry.key}: ${differences.join(", ")}; single retry: ${singleError.message}`);
           }
@@ -126,7 +134,7 @@ async function translateMissing(keys, locale) {
     } catch (error) {
       for (const entry of chunk) {
         try {
-          output[entry.key] = await translateSingle(entry, targetLocale);
+          output[entry.key] = await translateSingle(entry, locale, targetLocale);
         } catch (singleError) {
           failures.push(`${entry.key}: ${singleError.message}`);
         }
@@ -156,7 +164,10 @@ async function main() {
     const generated = missing.length ? await translateMissing(missing, locale) : { output: {}, failures: [] };
     const merged = {};
     for (const key of keys) {
-      const translated = localeOverrides[key] ?? existing[key] ?? generated.output[key];
+      const machineTranslated = existing[key] ?? generated.output[key];
+      const translated =
+        localeOverrides[key] ??
+        (typeof machineTranslated === "string" ? postprocessMachineTranslation(locale, machineTranslated) : machineTranslated);
       if (typeof translated === "string" && translated.trim()) merged[key] = translated;
     }
     writeJson(catalogPath(locale), merged);
