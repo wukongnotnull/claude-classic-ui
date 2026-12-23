@@ -96,3 +96,42 @@ test("the app root mounts I18nProvider", () => {
   assert.match(main, /import \{ I18nProvider \}/);
   assert.match(main, /<I18nProvider>/);
 });
+
+test("i18n tooling extracts explicit keys, validates catalogs, and derives Electron menu keys", async () => {
+  assert.ok(exists("examples/claude-app/scripts/i18n-lib.mjs"), "i18n-lib.mjs is missing");
+  assert.ok(exists("examples/claude-app/scripts/check-i18n.mjs"), "check-i18n.mjs is missing");
+  assert.ok(exists("examples/claude-app/scripts/generate-i18n.mjs"), "generate-i18n.mjs is missing");
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  const keys = lib.extractCatalogKeys();
+  for (const key of ["Choose your language", "Search languages", "Close", "Language", "Edit", "View", "Window"]) {
+    assert.ok(keys.includes(key), `expected extracted catalog key: ${key}`);
+  }
+  const validation = lib.validateCatalogs(keys);
+  assert.deepEqual(validation.errors, []);
+});
+
+test("i18n translation masking protects placeholders, code, URLs, tokens, and brands", async () => {
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  const source = "Use `npm test` before opening https://example.com/{name}; keep --cds-clay, {count}, alex@example.com, ⌘K, and Claude unchanged.";
+  const masked = lib.maskProtected(source);
+  assert.doesNotMatch(masked.text, /npm test/);
+  assert.doesNotMatch(masked.text, /https:\/\/example\.com/);
+  assert.doesNotMatch(masked.text, /--cds-clay/);
+  assert.doesNotMatch(masked.text, /\{count\}/);
+  assert.doesNotMatch(masked.text, /alex@example\.com/);
+  assert.doesNotMatch(masked.text, /⌘K/);
+  assert.doesNotMatch(masked.text, /Claude/);
+  assert.equal(lib.unmaskProtected(masked.text, masked.replacements), source);
+  assert.deepEqual(lib.protectionDifferences(source, source), []);
+});
+
+test("raw-copy scanner reports bypassed visible copy without flagging technical strings", async () => {
+  const lib = await import("../examples/claude-app/scripts/i18n-lib.mjs");
+  assert.equal(typeof lib.scanRawCopy, "function");
+  assert.equal(typeof lib.looksLikeVisibleCopy, "function");
+  assert.equal(lib.looksLikeVisibleCopy("Search languages"), true);
+  assert.equal(lib.looksLikeVisibleCopy("--cds-clay"), false);
+  assert.equal(lib.looksLikeVisibleCopy("https://example.com/docs"), false);
+  assert.equal(lib.looksLikeVisibleCopy("⌘K"), false);
+  assert.equal(lib.looksLikeVisibleCopy("cds-btn--primary"), false);
+});
