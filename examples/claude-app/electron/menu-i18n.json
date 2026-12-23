@@ -1,11 +1,11 @@
 {
   "zh-Hans": {
-    "About {appName}": "关于{appName}",
+    "About {appName}": "关于 {appName}",
     "Services": "服务",
-    "Hide {appName}": "隐藏{appName}",
+    "Hide {appName}": "隐藏 {appName}",
     "Hide Others": "隐藏其他",
     "Unhide": "取消隐藏",
-    "Quit {appName}": "退出{appName}",
+    "Quit {appName}": "退出 {appName}",
     "Edit": "编辑",
     "Undo": "撤销",
     "Redo": "重做",
@@ -28,12 +28,12 @@
     "Bring All to Front": "将所有窗口置于前台"
   },
   "zh-Hant": {
-    "About {appName}": "關於{appName}",
+    "About {appName}": "關於 {appName}",
     "Services": "服務",
-    "Hide {appName}": "隱藏{appName}",
+    "Hide {appName}": "隱藏 {appName}",
     "Hide Others": "隱藏其他",
     "Unhide": "取消隱藏",
-    "Quit {appName}": "退出{appName}",
+    "Quit {appName}": "退出 {appName}",
     "Edit": "編輯",
     "Undo": "撤銷",
     "Redo": "重做",

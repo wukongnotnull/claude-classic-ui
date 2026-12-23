@@ -206,6 +206,12 @@ test("Chinese terminology is human-reviewed and proper or technical names stay u
   assert.equal(zhHant["Default model"], "預設模型");
   assert.equal(zhHant.Scheduled, "排程任務");
   assert.equal(zhHant["How can I help you today?"], "今天我能幫你什麼？");
+  assert.equal(zhHans.Active, "活跃");
+  assert.equal(zhHant.Active, "作用中");
+  assert.equal(zhHans.Fork, "派生");
+  assert.equal(zhHant.Permissions, "權限");
+  assert.equal(zhHant["Nest under"], "移至其下");
+  assert.equal(zhHant["Web fetch"], "網頁擷取");
 
   const menu = JSON.parse(read("examples/claude-app/electron/menu-i18n.json"));
   assert.equal(menu["zh-Hant"].Edit, "編輯");
