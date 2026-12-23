@@ -24,6 +24,7 @@
     .gallery-sidebar-frame { height: 330px; width: 288px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
     .gallery-split { height: 190px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
     .gallery-dock-frame { height: 280px; border-radius: 12px; overflow: hidden; box-shadow: var(--cds-panel-shadow); }
+    .gallery-session-split-frame { height: 360px; }
     @media (max-width: 1100px) { .gallery-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -642,6 +643,127 @@
             <aside class="cds-dock" data-dock="bottom" aria-label="Bottom dock" hidden></aside>
           </div>
           <div class="cds-popover-menu" data-floating="true" data-demo="tab-context-menu" role="menu" aria-label="Tab actions" hidden></div>
+        </div>
+      </section>
+      <section class="gallery-section" data-component="session-split">
+        <h3 class="gallery-title">Session split view（会话分屏）</h3>
+        <p class="gallery-note"><code>.cds-session-split-row</code> 并排承载多个 Code session；每个 <code>.cds-session-split-pane</code> 内嵌自己的 <code>.cds-dock-layout</code>、Activity panel 与 side panel。点击列切换 <code>data-focused</code>，分割条支持 4px 死区、ArrowLeft / ArrowRight 16px 步进、双击或 Enter 复位；expand 暂时隐藏其他列，Close 关闭该列。</p>
+        <div class="gallery-stage">
+          <div class="cds-session-split-row gallery-session-split-frame" data-demo="session-split">
+        <section class="cds-session-split-pane" data-focused="true" aria-label="Split view: API audit">
+          <div class="cds-dock-layout">
+            <div class="cds-dock-row">
+              <div class="cds-dock-main">
+                <header class="cds-chat-header cds-session-split-header">
+                  <div class="cds-chat-header-left">
+                    <div class="cds-session-split-title-cluster">
+                      <h2 class="cds-chat-header-title" style="margin:0;">API audit</h2>
+                      <button type="button" class="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon" aria-label="More options for API audit"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-dots-three" /></svg></button>
+                      <button type="button" class="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon" data-split-close aria-label="Close split view" title="Close split view"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-x" /></svg></button>
+                    </div>
+                  </div>
+                  <div class="cds-session-split-tools" role="toolbar" aria-label="Session tools">
+                    <button type="button" class="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon" data-split-activity aria-label="Activity panel" aria-expanded="false" title="Activity panel"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-list-bullets" /></svg></button>
+                    <button type="button" class="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-session-split-expand" data-split-expand aria-label="Expand split view" title="Expand split view"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-rectangle" /></svg></button>
+                    <button type="button" class="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon" data-split-side aria-label="Side panel" aria-pressed="false" title="Side panel"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-sidebar-simple" /></svg></button>
+                  </div>
+                </header>
+                <div class="cds-session-split-body">
+                  <div class="cds-session-split-conversation">
+                    <div class="cds-chat-stream" style="padding:12px 14px 0;">
+                      <div style="display:flex; flex-direction:column; gap:12px; padding-bottom:18px;">
+                        <div style="font-size:12px; color:var(--cds-text-muted);">Started in claude-classic-ui · main</div>
+                        <div class="cds-user-block-wrap">
+                          <div class="cds-user-block"><div class="cds-user-block-content">对照运行时行为检查 split view。</div></div>
+                        </div>
+                        <div class="cds-assistant-block"><div class="cds-prose" style="font-size:13.5px; line-height:1.55;">结构已经拆成列级会话、列宽分割条和每列自己的面板。</div></div>
+                      </div>
+                    </div>
+                    <div class="cds-session-split-composer">
+                      <div class="cds-composer" style="padding:8px 10px;">
+                        <textarea class="cds-composer-textarea" rows="1" placeholder="Reply in API audit" aria-label="Message in API audit" style="min-height:24px;"></textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <aside class="cds-side-panel" data-split-activity-panel aria-label="Activity panel" hidden>
+                    <div style="padding:14px; font-size:12.5px; color:var(--cds-text-secondary);"><strong style="color:var(--cds-text-primary);">Activity · API audit</strong><br />2 running tasks · 3 changed files</div>
+                  </aside>
+                </div>
+              </div>
+              <aside class="cds-dock" data-dock="side" aria-label="Side panel" hidden>
+                <div class="cds-dock-resizer" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize side panel"></div>
+                <div class="cds-dock-bar" role="toolbar" aria-label="Side panel controls">
+                  <div class="cds-tabstrip" role="tablist" aria-label="Side panel tabs">
+                    <span class="cds-tab"><button type="button" role="tab" aria-selected="true"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-file-text" /></svg><span>Notes</span></button><button type="button" class="cds-tab-close" aria-label="Close tab Notes"><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-x" /></svg></button></span>
+                  </div>
+                </div>
+                <div class="cds-dock-body" role="tabpanel"><div style="padding:12px 14px; font-size:12.5px; color:var(--cds-text-secondary);">API audit side notes: endpoint matrix and auth states.</div></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+        <div class="cds-session-split-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize pane columns" data-left="0" data-right="1"></div>
+        <section class="cds-session-split-pane" data-focused="false" aria-label="Split view: UI polish">
+          <div class="cds-dock-layout">
+            <div class="cds-dock-row">
+              <div class="cds-dock-main">
+                <header class="cds-chat-header cds-session-split-header">
+                  <div class="cds-chat-header-left">
+                    <div class="cds-session-split-title-cluster">
+                      <h2 class="cds-chat-header-title" style="margin:0;">UI polish</h2>
+                      <button type="button" class="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon" aria-label="More options for UI polish"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-dots-three" /></svg></button>
+                      <button type="button" class="cds-btn cds-btn--ghost cds-btn--xs cds-btn--icon" data-split-close aria-label="Close split view" title="Close split view"><svg class="cds-icon" width="14" height="14" aria-hidden="true"><use href="#ph-x" /></svg></button>
+                    </div>
+                  </div>
+                  <div class="cds-session-split-tools" role="toolbar" aria-label="Session tools">
+                    <button type="button" class="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon" data-split-activity aria-label="Activity panel" aria-expanded="false" title="Activity panel"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-list-bullets" /></svg></button>
+                    <button type="button" class="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon cds-session-split-expand" data-split-expand aria-label="Expand split view" title="Expand split view"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-rectangle" /></svg></button>
+                    <button type="button" class="cds-btn cds-btn--ghost cds-btn--sm cds-btn--icon" data-split-side aria-label="Side panel" aria-pressed="false" title="Side panel"><svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-sidebar-simple" /></svg></button>
+                  </div>
+                </header>
+                <div class="cds-session-split-body">
+                  <div class="cds-session-split-conversation">
+                    <div class="cds-chat-stream" style="padding:12px 14px 0;">
+                      <div style="display:flex; flex-direction:column; gap:12px; padding-bottom:18px;">
+                        <div style="font-size:12px; color:var(--cds-text-muted);">Started in claude-classic-ui · main</div>
+                        <div class="cds-user-block-wrap">
+                          <div class="cds-user-block"><div class="cds-user-block-content">检查卡片边界和焦点列减弱。</div></div>
+                        </div>
+                        <div class="cds-assistant-block"><div class="cds-prose" style="font-size:13.5px; line-height:1.55;">焦点列保持全量对比，非焦点列只减弱会话容器，不禁止交互。</div></div>
+                      </div>
+                    </div>
+                    <div class="cds-session-split-composer">
+                      <div class="cds-composer" style="padding:8px 10px;">
+                        <textarea class="cds-composer-textarea" rows="1" placeholder="Reply in UI polish" aria-label="Message in UI polish" style="min-height:24px;"></textarea>
+                      </div>
+                    </div>
+                  </div>
+                  <aside class="cds-side-panel" data-split-activity-panel aria-label="Activity panel" hidden>
+                    <div style="padding:14px; font-size:12.5px; color:var(--cds-text-secondary);"><strong style="color:var(--cds-text-primary);">Activity · UI polish</strong><br />1 running task · 5 changed files</div>
+                  </aside>
+                </div>
+              </div>
+              <aside class="cds-dock" data-dock="side" aria-label="Side panel" hidden>
+                <div class="cds-dock-resizer" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize side panel"></div>
+                <div class="cds-dock-bar" role="toolbar" aria-label="Side panel controls">
+                  <div class="cds-tabstrip" role="tablist" aria-label="Side panel tabs">
+                    <span class="cds-tab"><button type="button" role="tab" aria-selected="true"><svg class="cds-icon" width="13" height="13" aria-hidden="true"><use href="#ph-file-text" /></svg><span>Notes</span></button><button type="button" class="cds-tab-close" aria-label="Close tab Notes"><svg class="cds-icon" width="11" height="11" aria-hidden="true"><use href="#ph-x" /></svg></button></span>
+                  </div>
+                </div>
+                <div class="cds-dock-body" role="tabpanel"><div style="padding:12px 14px; font-size:12.5px; color:var(--cds-text-secondary);">UI polish side notes: card radius, row fill and focus order.</div></div>
+              </aside>
+            </div>
+          </div>
+        </section>
+          </div>
+          <div class="gallery-row" style="margin-top:10px;">
+            <button type="button" class="cds-btn cds-btn--xs cds-btn--secondary" data-demo="session-split-reset">Reset split demo</button>
+            <span class="gallery-cap">sidebar split rows</span>
+            <span style="display:inline-flex; flex-direction:column; gap:3px; width:240px;">
+              <span class="cds-session-row" data-demo="split-sidebar-open" data-split-open="true"><span>API audit</span><span class="cds-menu-hint">split</span></span>
+              <span class="cds-session-row" data-demo="split-sidebar-focused" data-active="true" data-split-focused="true"><span>UI polish</span><span class="cds-menu-hint">focused</span></span>
+            </span>
+          </div>
         </div>
       </section>
       <section class="gallery-section" data-component="floating-panel">
@@ -1293,6 +1415,185 @@
       });
     }
 
+
+    function setupSessionSplit(row) {
+      const stage = row.closest('.gallery-stage');
+      const reset = stage.querySelector('[data-demo="session-split-reset"]');
+      const panes = [...row.querySelectorAll(':scope > .cds-session-split-pane')];
+      const resizers = [...row.querySelectorAll(':scope > .cds-session-split-resizer')];
+      const MIN_WIDTH = 320;
+      const state = { closed: new Set(), sizes: new Map(), expanded: null };
+
+      const setFocus = (index) => {
+        panes.forEach((pane, i) => pane.setAttribute('data-focused', String(i === index)));
+      };
+      const visibleIndexes = () => panes.map((_, i) => i).filter((i) => !state.closed.has(i));
+      const pair = (resizer) => [Number(resizer.dataset.left), Number(resizer.dataset.right)];
+
+      const updateExpandButtons = () => {
+        panes.forEach((pane, i) => {
+          const btn = pane.querySelector('[data-split-expand]');
+          const expanded = state.expanded === i;
+          const hiddenCount = expanded ? visibleIndexes().filter((x) => x !== i).length : 0;
+          btn.classList.toggle('cds-btn--icon', !expanded);
+          btn.setAttribute('aria-label', expanded ? 'Show all split views' : 'Expand split view');
+          btn.title = expanded ? 'Show all split views' : 'Expand split view';
+          btn.innerHTML = expanded
+            ? `<svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-squares-four" /></svg><span>Show ${hiddenCount} hidden</span>`
+            : '<svg class="cds-icon" width="15" height="15" aria-hidden="true"><use href="#ph-rectangle" /></svg>';
+        });
+      };
+
+      const render = () => {
+        const open = visibleIndexes();
+        panes.forEach((pane, i) => {
+          pane.hidden = state.closed.has(i) || (state.expanded !== null && state.expanded !== i);
+          pane.setAttribute('data-expanded', String(state.expanded === i));
+        });
+
+        if (state.expanded !== null) {
+          panes[state.expanded].style.flex = '1 1 0';
+        } else {
+          const explicit = open.filter((i) => state.sizes.has(i));
+          if (explicit.length === 0) {
+            open.forEach((i) => { panes[i].style.flex = ''; });
+          } else {
+            const n = open.length;
+            const fair = 1 / n;
+            const budget = Math.max(0, 1 - (n - explicit.length) * fair);
+            const explicitSum = explicit.reduce((acc, i) => acc + state.sizes.get(i), 0);
+            const scale = explicitSum > 0 ? budget / explicitSum : 0;
+            open.forEach((i) => {
+              const fraction = state.sizes.has(i) ? state.sizes.get(i) * scale : fair;
+              panes[i].style.flex = `0 0 ${(fraction * 100).toFixed(3)}%`;
+            });
+          }
+        }
+
+        resizers.forEach((resizer) => {
+          const [left, right] = pair(resizer);
+          resizer.hidden = state.expanded !== null || open.length < 2 || state.closed.has(left) || state.closed.has(right);
+        });
+        updateExpandButtons();
+      };
+
+      const applyDelta = (resizer, delta, start = null) => {
+        const [leftIndex, rightIndex] = pair(resizer);
+        const left = panes[leftIndex];
+        const right = panes[rightIndex];
+        const startLeft = start?.left ?? left.getBoundingClientRect().width;
+        const startRight = start?.right ?? right.getBoundingClientRect().width;
+        const clamped = Math.max(MIN_WIDTH - startLeft, Math.min(delta, startRight - MIN_WIDTH));
+        const rowWidth = start?.rowWidth ?? row.getBoundingClientRect().width;
+        state.sizes.set(leftIndex, (startLeft + clamped) / rowWidth);
+        state.sizes.set(rightIndex, (startRight - clamped) / rowWidth);
+        render();
+      };
+      const resetPair = (resizer) => {
+        const [left, right] = pair(resizer);
+        state.sizes.delete(left);
+        state.sizes.delete(right);
+        render();
+      };
+
+      panes.forEach((pane, i) => {
+        pane.addEventListener('pointerdown', () => {
+          if (!pane.hidden) setFocus(i);
+        });
+        pane.querySelector('[data-split-close]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.closed.add(i);
+          state.sizes.delete(i);
+          if (state.expanded === i) state.expanded = null;
+          render();
+          const remaining = visibleIndexes()[0];
+          if (remaining !== undefined) panes[remaining].querySelector('[data-split-expand]').focus();
+        });
+        pane.querySelector('[data-split-expand]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.expanded = state.expanded === i ? null : i;
+          render();
+        });
+        const sideToggle = pane.querySelector('[data-split-side]');
+        sideToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const dock = pane.querySelector('.cds-dock[data-dock="side"]');
+          dock.hidden = !dock.hidden;
+          sideToggle.setAttribute('aria-pressed', String(!dock.hidden));
+        });
+        const activityToggle = pane.querySelector('[data-split-activity]');
+        activityToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const panel = pane.querySelector('[data-split-activity-panel]');
+          panel.hidden = !panel.hidden;
+          activityToggle.setAttribute('aria-expanded', String(!panel.hidden));
+        });
+      });
+
+      resizers.forEach((resizer) => {
+        resizer.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          resizer.focus();
+          const startX = e.clientX;
+          const [leftIndex, rightIndex] = pair(resizer);
+          const start = {
+            left: panes[leftIndex].getBoundingClientRect().width,
+            right: panes[rightIndex].getBoundingClientRect().width,
+            rowWidth: row.getBoundingClientRect().width,
+          };
+          let dragging = false;
+          const onMove = (ev) => {
+            const delta = ev.clientX - startX;
+            if (!dragging && Math.abs(delta) <= 4) return;
+            if (!dragging) {
+              dragging = true;
+              resizer.setAttribute('data-dragging', 'true');
+              document.documentElement.setAttribute('data-pane-dragging', 'true');
+            }
+            applyDelta(resizer, delta, start);
+          };
+          const onUp = () => {
+            dragging = false;
+            resizer.removeAttribute('data-dragging');
+            document.documentElement.removeAttribute('data-pane-dragging');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+        resizer.addEventListener('dblclick', () => resetPair(resizer));
+        resizer.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            applyDelta(resizer, e.key === 'ArrowRight' ? 16 : -16);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            resetPair(resizer);
+          }
+        });
+      });
+
+      reset.addEventListener('click', () => {
+        state.closed.clear();
+        state.sizes.clear();
+        state.expanded = null;
+        panes.forEach((pane) => {
+          const dock = pane.querySelector('.cds-dock[data-dock="side"]');
+          const activity = pane.querySelector('[data-split-activity-panel]');
+          dock.hidden = true;
+          activity.hidden = true;
+          pane.querySelector('[data-split-side]').setAttribute('aria-pressed', 'false');
+          pane.querySelector('[data-split-activity]').setAttribute('aria-expanded', 'false');
+        });
+        setFocus(0);
+        render();
+      });
+
+      setFocus(0);
+      render();
+    }
+
     const template = document.getElementById('galleryTemplate');
     for (const panel of document.querySelectorAll('[data-gallery-panel]')) {
       panel.appendChild(template.content.cloneNode(true));
@@ -1300,6 +1601,7 @@
       panel.querySelectorAll('[data-demo="nested-trigger"]').forEach(setupNestedMenu);
       panel.querySelectorAll('[data-demo="dock-layout"]').forEach(setupDockLayout);
       panel.querySelectorAll('[data-demo="side-panel-host"]').forEach(setupSidePanel);
+      panel.querySelectorAll('[data-demo="session-split"]').forEach(setupSessionSplit);
       panel.querySelectorAll('[data-demo="tooltip-trigger"]').forEach(setupTooltip);
       setupDialog(panel.querySelector('[data-demo="dialog-open"]'), panel.querySelector('[data-demo="dialog-backdrop"]'));
 

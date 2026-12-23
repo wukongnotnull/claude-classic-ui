@@ -1,6 +1,6 @@
 # 把 Code session split view 沉淀为 `.cds-session-split-*` 组件族（4.1.0）
 
-状态：**待用户批准**（2026-12-23）。用户已采纳“把 split view 抽象成正式的 `.cds-session-split-*` 组件族，补 spec / provenance / a11y / 组件画廊 / 行为测试，再作为 v4.1.0 发布”的方向（issue #15）；本文件是待批准的正式规范。
+状态：**已批准**（2026-12-23）。用户已明确批准本规范；实施跟踪见 issue #15 与 [../plans/2026-12-23-1312-session-split-view-skill-plan.md](../plans/2026-12-23-1312-session-split-view-skill-plan.md)。
 
 ## 1. 问题与目标
 

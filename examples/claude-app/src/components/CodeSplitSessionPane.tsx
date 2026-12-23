@@ -213,9 +213,9 @@ export function CodeSplitSessionPane({
           {panels.zone("Left")}
           <div
             className="cds-dock-main"
-            style={{ display: panels.expanded ? "none" : "flex", minWidth: 240 }}
+            style={{ display: panels.expanded ? "none" : "flex" }}
           >
-      <header className="cds-chat-header cds-session-split-header border-b border-border-token">
+      <header className="cds-chat-header cds-session-split-header">
         <div className="cds-chat-header-left">
           <div className="cds-session-split-title-cluster" data-split-title-cluster>
             <h2 className="cds-chat-header-title m-0">{session.title}</h2>
@@ -343,7 +343,7 @@ export function CodeSplitSessionPane({
             </div>
           </div>
 
-          <div className="cds-session-split-composer shrink-0 px-6 pt-2 pb-4 bg-surface-1">
+          <div className="cds-session-split-composer">
             <div className="mx-auto" style={{ maxWidth: maxProseWidth }}>
               <Composer
                 variant="code"

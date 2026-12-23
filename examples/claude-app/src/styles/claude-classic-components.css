@@ -1146,6 +1146,8 @@
 .cds-menu-row[hidden],
 .cds-popover-item[hidden],
 .cds-dock[hidden],
+.cds-session-split-pane[hidden],
+.cds-session-split-resizer[hidden],
 .cds-launcher[hidden],
 .cds-side-panel[hidden] {
   display: none;
@@ -1192,6 +1194,7 @@
 .cds-tab > [role="tab"]:focus-visible,
 .cds-tab-close:focus-visible,
 .cds-dock-resizer:focus-visible,
+.cds-session-split-resizer:focus-visible,
 .cds-panel-section-toggle:focus-visible,
 .cds-panel-section-handle:focus-visible {
   outline: 0;
@@ -1214,6 +1217,7 @@
   .cds-pill-tab,
   .cds-tab,
   .cds-dock-resizer::before,
+  .cds-session-split-resizer::before,
   .cds-panel-section-handle,
   .cds-user-block-wrap,
   .cds-assistant-block {
@@ -1724,6 +1728,124 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+/* P2: Session split view (multiple Code sessions side by side) */
+.cds-session-split-row {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--cds-alpha-1);
+  padding: 2px 1px;
+  box-sizing: border-box;
+}
+.cds-session-split-pane {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 320px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 0 1px;
+  background: transparent;
+}
+.cds-session-split-pane > .cds-dock-layout {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-md);
+  border: var(--cds-ring-hairline) solid var(--cds-border-strong);
+  box-shadow: var(--cds-shadow-sm);
+}
+.cds-session-split-pane .cds-dock-main {
+  min-width: 240px;
+}
+.cds-session-split-pane[hidden] {
+  display: none;
+}
+.cds-session-split-resizer {
+  flex: none;
+  width: 8px;
+  margin: 0 -4px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+}
+.cds-session-split-resizer::before {
+  content: "";
+  width: 2px;
+  height: 36px;
+  border-radius: var(--cds-radius-pill);
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+.cds-session-split-resizer:hover::before,
+.cds-session-split-resizer:focus-visible::before,
+[data-pane-dragging="true"] .cds-session-split-resizer[data-dragging="true"]::before {
+  background: var(--cds-clay);
+}
+.cds-session-split-header {
+  padding: 0 10px 0 12px;
+  gap: 8px;
+  border-bottom: var(--cds-ring-hairline) solid var(--cds-border);
+}
+.cds-session-split-title-cluster {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 3px 0 10px;
+  border-radius: var(--radius-lg);
+  background: var(--cds-fill-ghost-hover);
+}
+.cds-session-split-title-cluster .cds-chat-header-title {
+  max-width: 220px;
+}
+.cds-session-split-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.cds-session-split-expand {
+  flex-shrink: 0;
+}
+.cds-session-split-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.cds-session-split-conversation {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cds-session-split-composer {
+  flex-shrink: 0;
+  padding: 8px 24px 16px;
+  background: var(--cds-surface-1);
+}
+.cds-session-split-pane[data-focused="false"] .cds-chat-stream,
+.cds-session-split-pane[data-focused="false"] .cds-session-split-composer {
+  opacity: 0.58;
+}
+.cds-session-split-pane[data-focused="false"] .cds-chat-header {
+  background: color-mix(in srgb, var(--cds-surface-0) 42%, var(--cds-surface-1));
 }
 
 /* P2: Auxiliary side / floating panel & reorderable sections */

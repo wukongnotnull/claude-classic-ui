@@ -10,18 +10,18 @@ description: >-
 license: MIT
 metadata:
   author: wukongnotnull
-  version: "4.0.0"
+  version: "4.1.0"
 ---
 
 # claude-classic-ui
 
-一套 **以经典 Claude 暖羊皮纸色板为基础的再设计**（v4.0.0）：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
+一套 **以经典 Claude 暖羊皮纸色板为基础的再设计**（v4.1.0）：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
 
 **定位**：它不是对某个真实客户端版本的逐像素复刻。
 - **色板**取经典 claude.ai 的暖羊皮纸与暖炭灰（画布 `#FAF9F5`、输入框 `#FFFFFF` 已与 2025 年的公开截图核对一致）。
 - **对话方式**参考最新 Claude：用户消息是右对齐的小气泡，AI 回复无边框直接落在画布上。
 - **交互物理与桌面壳几何**取自上游 [`Caho1/open-claude-ui`](https://github.com/Caho1/open-claude-ui) 的 `docs/v1`。
-- **复杂工作区结构**（层级菜单、标签页组与五向可停靠面板、双形态辅助面板）可按新版桌面客户端组织，颜色、圆角、阴影、字体与气泡几何仍以本 Skill 令牌与铁律为准。
+- **复杂工作区结构**（层级菜单、标签页组与五向可停靠面板、双形态辅助面板、Code session split view）可按新版桌面客户端组织，颜色、圆角、阴影、字体与气泡几何仍以本 Skill 令牌与铁律为准。
 
 每个数值的来源等级见 [references/provenance.md](./references/provenance.md)。
 
@@ -31,7 +31,7 @@ metadata:
 | --- | --- | --- |
 | P0 | 侧栏、会话流、输入框、欢迎页、Artifacts、Projects、Settings、浮层原语（Popover / Menu / Tooltip / Toast / Dialog） | 已提供组件与预览 |
 | P1 | Cmd+K 搜索、会话菜单与就地重命名、消息编辑与分支导航、引用块、`+` 附件菜单、分享弹窗、空态/错误态 | 已提供组件与预览；全部由 P0 原语组合，来源等级为“推断” |
-| P2 | 层级菜单、标签页组、可停靠面板、入口列表、浮层面板、可排序分区 | 已提供组件与预览；交互结构参考新版客户端，数值复用已有令牌，来源等级为“推断” |
+| P2 | 层级菜单、标签页组、可停靠面板、入口列表、浮层面板、可排序分区、Code session split view | 已提供组件与预览；交互结构参考新版客户端，数值复用已有令牌，来源等级为“推断” |
 | 范围外 | 登录/引导、计费/套餐、语音、快捷输入窗口、Connectors 管理页、手机版布局、Windows 标题栏 | 不提供规范。用户要求时如实说明，不要臆造“经典样式” |
 
 宿主只保证 Web 与 macOS 桌面壳。窗口宽度小于 `900px` 时侧栏自动转为收起加左边缘浮层。
@@ -76,7 +76,7 @@ metadata:
 
 ## 套用新版客户端的结构
 
-需要做双模式工作区、多级菜单、可拆分停靠的标签页面板或右侧辅助信息面板时，信息结构与交互组织可以照新版桌面客户端设计，直接使用 P2 的 `.cds-menu-sub`、`.cds-dock-layout` / `.cds-tabstrip`、`.cds-side-panel` 等组件。颜色、圆角、阴影、三档字体、`20px` 输入框和 `18px` 右对齐用户气泡仍严格遵守上方六条铁律，不借用新版色值或尺寸。结构与组件的对应关系见 [references/modern-shell.md](./references/modern-shell.md)，完整桌面原型见 [`examples/claude-app`](./examples/claude-app)。
+需要做双模式工作区、多级菜单、可拆分停靠的标签页面板、右侧辅助信息面板或多个 Code session 并排的 split view 时，信息结构与交互组织可以照新版桌面客户端设计，直接使用 P2 的 `.cds-menu-sub`、`.cds-dock-layout` / `.cds-tabstrip`、`.cds-side-panel`、`.cds-session-split-*` 等组件。颜色、圆角、阴影、三档字体、`20px` 输入框和 `18px` 右对齐用户气泡仍严格遵守上方六条铁律，不借用新版色值或尺寸。结构与组件的对应关系见 [references/modern-shell.md](./references/modern-shell.md)，完整桌面原型见 [`examples/claude-app`](./examples/claude-app)。
 
 ## 人工验收清单
 
@@ -91,6 +91,7 @@ metadata:
 - [ ] 菜单可用方向键移动、Esc 关闭并归还焦点；弹窗内 Tab 不会跑到弹窗外。
 - [ ] 子菜单可用左右方向键进出，根层单键快捷键生效，开关项切换不关闭菜单。
 - [ ] 标签页可移到其他停靠区，非侧面板的空停靠区会消失，侧面板清空后显示入口列表。
+- [ ] Code session split view 中点击列会切换焦点列；分割条 4px 内不触发、ArrowLeft / ArrowRight 每次调整 16px、双击或 Enter 复位；expand/restore 正确隐藏与恢复列，每列 Activity panel 与 side panel 互不影响。
 - [ ] Cmd/Ctrl+K 打开搜索，输入即过滤，方向键选择、Enter 打开；重命名时 Enter 保存、Esc 取消；删除会话前有二次确认。
 - [ ] 编辑消息保存后出现分支导航，计数正确，到头时按钮禁用。
 - [ ] 窗口缩到 `900px` 以下侧栏自动收起，放宽后恢复；用户手动收起的不自动展开。
@@ -106,8 +107,8 @@ metadata:
 | 色板、排版、圆角、阴影、五大模块布局与动效参数 | [references/design-system.md](./references/design-system.md) |
 | 某个数值是否可以调整、来自哪里 | [references/provenance.md](./references/provenance.md) |
 | IME 守卫、滚动图钉、分割条拖拽、中间截断、提示音、iframe 沙箱 | [references/interaction-guards.md](./references/interaction-guards.md) |
-| 菜单、弹窗、Tooltip 的键盘与 ARIA 约定 | [references/a11y.md](./references/a11y.md) |
-| 用经典暖纸色板套新版客户端的信息结构（层级菜单、停靠标签页、辅助面板） | [references/modern-shell.md](./references/modern-shell.md) |
+| 菜单、弹窗、Tooltip、停靠标签页、辅助面板与 session split view 的键盘与 ARIA 约定 | [references/a11y.md](./references/a11y.md) |
+| 用经典暖纸色板套新版客户端的信息结构（层级菜单、停靠标签页、辅助面板、session split view） | [references/modern-shell.md](./references/modern-shell.md) |
 | 接入 React / Vue / Tailwind / Electron / Tauri，字体加载 | [references/framework-integration.md](./references/framework-integration.md) |
 | 每个组件的标记结构与全部状态 | [assets/preview/component-gallery.html](./assets/preview/component-gallery.html) |
 | 整体场景与交互参考实现 | [assets/preview/design-system-preview.html](./assets/preview/design-system-preview.html) |

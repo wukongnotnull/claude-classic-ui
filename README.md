@@ -121,14 +121,14 @@ open assets/preview/component-gallery.html       # 组件画廊：每个 .cds-* 
 
 ## 核心能力
 
-符合 **Agent Skills 开放规范** 的设计系统 Skill（`v4.0.0`）：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
+符合 **Agent Skills 开放规范** 的设计系统 Skill（`v4.1.0`）：框架无关的规范、三层纯 CSS、图标、两个可交互预览页和一个校验脚本。
 
 | 层 | claude-classic-ui |
 |----|-------------------|
 | 视觉 | 经典暖羊皮纸与暖炭灰双主题，陶土橙作为唯一强调色，禁止冷白与死黑 |
 | 几何 | `20px` 圆角输入框、`18px` 右对齐用户气泡、零边框 AI 回复、暖纸代码块 |
 | 组件 | 侧栏、会话流、欢迎页、Artifacts、Projects、Settings、浮层原语与消息编辑等 `.cds-*` 组件 |
-| 结构 | 可用经典色板承载新版桌面客户端的信息结构：层级菜单、标签页组、五向可停靠面板与双形态辅助面板 |
+| 结构 | 可用经典色板承载新版桌面客户端的信息结构：层级菜单、标签页组、五向可停靠面板、双形态辅助面板与 Code session split view |
 | 接入 | 框架无关纯 CSS；提供 React / Vue / Tailwind / Electron / Tauri 接入说明与 Tailwind v3/v4 桥接 |
 | 校验 | 零依赖静态审计脚本、预览页行为测试、人工验收清单与逐值来源等级记录 |
 
@@ -138,7 +138,7 @@ open assets/preview/component-gallery.html       # 组件画廊：每个 .cds-* 
 |------|------|------|
 | P0 | 侧栏、会话流、输入框、欢迎页、Artifacts、Projects、Settings、浮层原语 | 已提供组件与预览 |
 | P1 | Cmd+K 搜索、会话菜单与就地重命名、消息编辑与分支导航、引用块、附件菜单、分享弹窗、空态/错误态 | 已提供组件与预览 |
-| P2 | 层级菜单、标签页组、可停靠面板、入口列表、浮层面板、可排序分区 | 已提供组件与预览 |
+| P2 | 层级菜单、标签页组、可停靠面板、入口列表、浮层面板、可排序分区、Code session split view | 已提供组件与预览 |
 | 范围外 | 登录/引导、计费/套餐、语音、快捷输入窗口、Connectors 管理页、手机版布局、Windows 标题栏 | 不提供规范 |
 
 ---
@@ -175,7 +175,7 @@ claude-classic-ui/
 │   ├── design-system.md                    # 色板、排版、圆角、阴影、模块布局与动效
 │   ├── provenance.md                       # 每组数值的来源等级
 │   ├── interaction-guards.md               # IME / 滚动图钉 / 分屏 / 中间截断 / 提示音参考实现
-│   ├── a11y.md                             # 菜单、弹窗、Tooltip、停靠标签页与辅助面板的键盘与 ARIA 约定
+│   ├── a11y.md                             # 菜单、弹窗、Tooltip、停靠标签页、辅助面板与 split view 的键盘与 ARIA 约定
 │   ├── modern-shell.md                     # 用经典色板套新版客户端结构的组件映射与令牌边界
 │   └── framework-integration.md            # React / Vue / Tailwind / Electron / Tauri 接入与字体加载
 ├── assets/

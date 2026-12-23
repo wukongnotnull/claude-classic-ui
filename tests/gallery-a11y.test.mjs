@@ -436,3 +436,129 @@ test("reorderable panel sections: collapse toggle, drag handle reorder, ArrowUp/
   assert.ok(await activeIs(page, '[data-gallery-panel="light"] button.cds-panel-section-handle[aria-label="Reorder Changes"]'));
   assert.match(await host.locator('[data-demo="panel-live"]').textContent(), /Changes.*1.*3/i);
 });
+
+// --- P2: session split view ---------------------------------------------------
+
+const splitPane = (page, index) => page.locator('[data-gallery-panel="light"] [data-demo="session-split"] > .cds-session-split-pane').nth(index);
+const splitWidths = async (page) => Promise.all([0, 1].map(async (i) => Math.round((await splitPane(page, i).boundingBox()).width)));
+
+test("session split view: card columns, focus dimming, and sidebar row states", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  await page.setViewportSize({ width: 1800, height: 900 });
+  const row = light(page, '[data-demo="session-split"]');
+  await row.scrollIntoViewIfNeeded();
+  assert.equal(await row.locator(':scope > .cds-session-split-pane').count(), 2);
+
+  const widths = await splitWidths(page);
+  assert.ok(Math.abs(widths[0] - widths[1]) <= 1, `initial columns share width evenly: ${widths}`);
+  const rowBox = await row.boundingBox();
+  const firstCard = await splitPane(page, 0).locator(':scope > .cds-dock-layout').boundingBox();
+  const secondCard = await splitPane(page, 1).locator(':scope > .cds-dock-layout').boundingBox();
+  assert.equal(Math.round(firstCard.x - rowBox.x), 2, "left card keeps the 2px outer rhythm");
+  assert.equal(Math.round(firstCard.y - rowBox.y), 2, "top card keeps the 2px outer rhythm");
+  assert.equal(Math.round(secondCard.x - (firstCard.x + firstCard.width)), 2, "adjacent cards keep a 2px gap");
+  assert.equal(await splitPane(page, 0).locator(':scope > .cds-dock-layout').evaluate((el) => getComputedStyle(el).borderTopLeftRadius), "6px");
+
+  assert.equal(await splitPane(page, 0).getAttribute("data-focused"), "true");
+  assert.equal(await splitPane(page, 1).getAttribute("data-focused"), "false");
+  assert.equal(await splitPane(page, 1).locator(".cds-chat-stream").evaluate((el) => getComputedStyle(el).opacity), "0.58");
+  await splitPane(page, 1).locator(".cds-chat-stream").click({ position: { x: 12, y: 12 } });
+  assert.equal(await splitPane(page, 0).getAttribute("data-focused"), "false");
+  assert.equal(await splitPane(page, 1).getAttribute("data-focused"), "true");
+  assert.equal(await splitPane(page, 0).locator(".cds-chat-stream").evaluate((el) => getComputedStyle(el).opacity), "0.58");
+  assert.equal(await splitPane(page, 1).locator(".cds-chat-stream").evaluate((el) => getComputedStyle(el).opacity), "1");
+
+  const openRow = light(page, '[data-demo="split-sidebar-open"]');
+  const focusedRow = light(page, '[data-demo="split-sidebar-focused"]');
+  assert.notEqual(await openRow.evaluate((el) => getComputedStyle(el).backgroundColor), await focusedRow.evaluate((el) => getComputedStyle(el).backgroundColor));
+  assert.match(await focusedRow.evaluate((el) => getComputedStyle(el).boxShadow), /inset/);
+});
+
+test("session split view: resizer dead zone, drag fractions, keyboard step, and reset", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  await page.setViewportSize({ width: 2200, height: 900 });
+  const resizer = light(page, '[data-demo="session-split"] > .cds-session-split-resizer');
+  await resizer.scrollIntoViewIfNeeded();
+  const initial = (await splitWidths(page))[0];
+  const box = await resizer.boundingBox();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 3, cy);
+  assert.equal((await splitWidths(page))[0], initial, "movement <= 4px stays in the dead zone");
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-pane-dragging")), null);
+
+  await page.mouse.move(cx + 100, cy, { steps: 4 });
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-pane-dragging")), "true", "dragging shields iframe-like content");
+  const afterDrag = await splitWidths(page);
+  assert.ok(Math.abs(afterDrag[0] - (initial + 100)) <= 2, `left column widens by drag delta: ${initial} -> ${afterDrag[0]}`);
+  assert.ok(afterDrag[1] >= 320, `right column never shrinks below 320px, got ${afterDrag[1]}`);
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-pane-dragging")), null);
+
+  await resizer.focus();
+  await page.keyboard.press("ArrowRight");
+  const afterKey = (await splitWidths(page))[0];
+  assert.ok(Math.abs(afterKey - (afterDrag[0] + 16)) <= 1, `ArrowRight steps the left column by 16px: ${afterDrag[0]} -> ${afterKey}`);
+
+  await resizer.dblclick();
+  const afterDouble = await splitWidths(page);
+  assert.ok(Math.abs(afterDouble[0] - afterDouble[1]) <= 1, `double-click restores equal columns: ${afterDouble}`);
+
+  await resizer.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  const afterEnter = await splitWidths(page);
+  assert.ok(Math.abs(afterEnter[0] - afterEnter[1]) <= 1, `Enter restores equal columns: ${afterEnter}`);
+});
+
+test("session split view: expand/restore, close/reset, and per-pane side panels", async (t) => {
+  const page = await open(t);
+  if (!page) return;
+  await page.setViewportSize({ width: 1800, height: 900 });
+  const row = light(page, '[data-demo="session-split"]');
+  const resizer = light(page, '[data-demo="session-split"] > .cds-session-split-resizer');
+  await row.scrollIntoViewIfNeeded();
+
+  const expand = splitPane(page, 0).locator('[data-split-expand]');
+  await expand.click();
+  assert.equal(await splitPane(page, 0).isVisible(), true);
+  assert.equal(await splitPane(page, 1).isHidden(), true, "expand hides the other split column");
+  assert.equal(await resizer.isHidden(), true, "expand hides the split resizer");
+  assert.match(await expand.textContent(), /Show 1 hidden/);
+  assert.equal(await expand.getAttribute("aria-label"), "Show all split views");
+  const rowWidth = (await row.boundingBox()).width;
+  assert.ok((await splitPane(page, 0).boundingBox()).width > rowWidth * 0.9, "expanded column fills the row");
+
+  await expand.click();
+  assert.equal(await splitPane(page, 1).isVisible(), true, "restore brings back the hidden column");
+  assert.equal(await resizer.isVisible(), true, "restore brings back the split resizer");
+
+  await splitPane(page, 0).locator('[data-split-side]').click();
+  await splitPane(page, 1).locator('[data-split-side]').click();
+  assert.equal(await splitPane(page, 0).locator('.cds-dock[data-dock="side"]').isVisible(), true);
+  assert.equal(await splitPane(page, 1).locator('.cds-dock[data-dock="side"]').isVisible(), true);
+  assert.notEqual(
+    await splitPane(page, 0).locator('.cds-dock[data-dock="side"]').textContent(),
+    await splitPane(page, 1).locator('.cds-dock[data-dock="side"]').textContent(),
+    "each pane owns independent side-panel content"
+  );
+  await splitPane(page, 0).locator('[data-split-side]').click();
+  assert.equal(await splitPane(page, 0).locator('.cds-dock[data-dock="side"]').isHidden(), true, "closing one pane panel does not close the other");
+  assert.equal(await splitPane(page, 1).locator('.cds-dock[data-dock="side"]').isVisible(), true);
+
+  await splitPane(page, 1).locator('[data-split-close]').click();
+  assert.equal(await splitPane(page, 1).isHidden(), true, "close removes the column from the split row");
+  assert.equal(await splitPane(page, 0).isVisible(), true);
+  assert.equal(await resizer.isHidden(), true, "no resizer remains with a single visible column");
+
+  await light(page, '[data-demo="session-split-reset"]').click();
+  assert.equal(await splitPane(page, 0).isVisible(), true);
+  assert.equal(await splitPane(page, 1).isVisible(), true, "reset restores the initial two-column demo");
+  const resetWidths = await splitWidths(page);
+  assert.ok(Math.abs(resetWidths[0] - resetWidths[1]) <= 1, `reset restores equal widths: ${resetWidths}`);
+});

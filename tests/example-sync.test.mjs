@@ -133,3 +133,35 @@ test("prototype split panes each own a side panel dock (issue #11)", () => {
   const app = read("examples/claude-app/src/App.tsx");
   assert.match(app, /splitPanelApis/);
 });
+
+test("session split view styles live in the Skill core, not prototype-only CSS (issue #15)", () => {
+  const core = read("assets/tokens/claude-classic-components.css");
+  for (const cls of [
+    "cds-session-split-row",
+    "cds-session-split-pane",
+    "cds-session-split-resizer",
+    "cds-session-split-header",
+    "cds-session-split-title-cluster",
+    "cds-session-split-tools",
+    "cds-session-split-expand",
+    "cds-session-split-body",
+    "cds-session-split-conversation",
+    "cds-session-split-composer",
+  ]) {
+    assert.match(core, new RegExp(`\\.${cls}\\b`), `${cls} missing from Skill core components`);
+  }
+  assert.doesNotMatch(core.match(/\.cds-session-split[\s\S]*?(?=\/\* P2: Auxiliary|$)/)?.[0] ?? core, /#[0-9a-fA-F]{3,8}\b/, "split styles must use semantic tokens");
+
+  const prototype = read("examples/claude-app/src/index.css");
+  assert.doesNotMatch(
+    prototype,
+    /\.cds-session-split-(row|pane|resizer|header|title-cluster|tools|expand|body|conversation|composer)\b/,
+    "prototype should consume the core split styles instead of duplicating them"
+  );
+});
+
+test("session split view is documented as a Skill capability (issue #15)", () => {
+  for (const rel of ["SKILL.md", "README.md", "references/modern-shell.md", "references/a11y.md", "references/provenance.md"]) {
+    assert.match(read(rel), /session split|split view/i, `${rel} does not document session split view`);
+  }
+});
