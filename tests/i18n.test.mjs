@@ -78,9 +78,8 @@ test("LanguageDialog implements the verified dialog structure and keyboard seman
   assert.match(source, /Enter/);
   assert.match(source, /name="check"/);
   assert.doesNotMatch(source, /#(?:2578b5|1d63ed|2563eb)/i, "the modern blue selection treatment must not be copied");
-  assert.match(source, /grid-cols-1/);
-  assert.match(source, /sm:grid-cols-2|md:grid-cols-2/);
-  assert.match(source, /lg:grid-cols-3|xl:grid-cols-3/);
+  assert.match(source, /cds-language-grid/, "the responsive grid must come from the shared component class");
+  assert.match(source, /cds-language-option/, "option rows must use the shared component class");
 });
 
 test("the account menu opens LanguageDialog instead of the not-in-prototype toast", () => {

@@ -115,7 +115,7 @@ export function LanguageDialog({ open, onClose }: LanguageDialogProps) {
         <div
           role="radiogroup"
           aria-label={t("Choose your language")}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5"
+          className="cds-language-grid"
         >
           {filteredLanguages.map((option, index) => {
             const selected = option.code === locale;
@@ -128,21 +128,15 @@ export function LanguageDialog({ open, onClose }: LanguageDialogProps) {
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:shadow-focus focus-visible:outline-none ${
-                  selected ? "bg-surface-2" : "hover:bg-surface-2"
-                }`}
+                className="cds-language-option"
                 onClick={() => selectLocale(option.code)}
                 onKeyDown={(event) => handleOptionKeyDown(event, index)}
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-medium text-ink-primary">
-                    {option.localName}
-                  </span>
-                  <span className="block truncate text-[12px] text-ink-muted">
-                    {option.englishName}
-                  </span>
+                <span className="cds-language-option__text">
+                  <span className="cds-language-option__name">{option.localName}</span>
+                  <span className="cds-language-option__english">{option.englishName}</span>
                 </span>
-                {selected && <Icon name="check" size={15} className="shrink-0 text-clay" />}
+                <Icon name="check" size={15} className="cds-language-option__check" />
               </button>
             );
           })}
