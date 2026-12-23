@@ -83,6 +83,8 @@
 | 浮层辅助面板与可排序分区（`.cds-side-panel` 默认宽复用 `--cds-sidebar-width`、浮层宽 `340px` 配 `--radius-xl` 与 `--cds-shadow-popover`，`.cds-panel-section` / `.cds-panel-section-head` / `.cds-panel-section-handle`） | P2 辅助信息面板。依据本机 `Claude 19.39161.4` 的双形态面板与分区拖动结构（用户决定），全部使用已有令牌 |
 | Session split view（`.cds-session-split-*`：列最小宽 `320px`、pane 内 `.cds-dock-main` 最小宽 `240px`；标题胶囊高 `28px`/右内边距 `3px`/左内边距 `10px`、标题最长 `220px`、头部左右留白 `12px/10px` 与底部 hairline、控件间距 `2px`、composer 容器 `8px 24px 16px`；非焦点列会话流与 composer `opacity: 0.58`、header 以 `color-mix` 混入 42% `--cds-surface-0`；列宽分割条 `8px` 热区、`4px` 死区、`16px` 键盘步进与陶土色激活态；列边界为悬浮卡片式：行底 `--cds-alpha-1`、卡片 `--radius-md` 6px 圆角（用户决定 2026-12-23，由 `--radius-card` 12px 收小）+`--cds-border-strong` 细边+`--cds-shadow-sm`、间隙与四边外距统一 2px、抓手不常驻仅 hover/拖动/聚焦时呈陶土色；split-open sidebar 行聚焦强填充+1px 陶土左缘指示/非聚焦弱填充无指示；原型参考实现另以 `760px` 作为 Activity panel 浮动/内联分界，不绑定进核心 CSS） | issue #11 / #15。控件组成、顺序、expand/restore、close 行为与列宽分割条（`splitter Resize pane columns`）来自本机 `Claude 19.39161.4` 运行时取证（用户要求对照）；卡片边界、聚焦行指示与非焦点减弱为用户决定或原型推断；具体尺寸为原型逼近值，颜色、圆角与阴影复用已有令牌，不标实测 |
 
+| 语言选择弹窗（`.cds-language-grid` 三列网格与 2/1 列降档、`.cds-language-option` 双行单选行：本地名 `13.5px`、英文名 `12px`、行内边距 `10px 12px`、网格间隙 `6px`、圆角 `--radius-xl`；选中行陶土浅底 `--cds-clay-light` + 陶土对勾，与 `.cds-popover-item[data-selected]` 同一套选中语言，陶土用法经用户预览确认定稿，2026-12-24） | 信息结构（三列网格、本地名+英文名双行、按英文名排序、搜索框、English 行本地名与英文名相同）依据真实客户端 Language 弹窗的公开高清截图；数值为推断并归并到既有字号/圆角阶梯，不标实测。新版截图中的蓝色选中底有意不采用，按语言本地化 spec 的决定改用暖纸/陶土令牌 |
+
 ## 如何升级等级
 
 拿到经典版截图后，放入 `references/screenshots/`，取色或量尺寸与上表逐项比对，一致的条目移入“实测”并注明截图文件名；不一致的先改 `claude-classic.css`，再运行 `npm run build:tokens`。

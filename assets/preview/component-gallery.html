@@ -384,6 +384,108 @@
           </div>
           <div class="cds-toast" role="status" aria-live="polite">已复制</div></div>
       </section>
+      <section class="gallery-section" data-component="language">
+        <h3 class="gallery-title">Language picker</h3>
+        <p class="gallery-note"><code>.cds-language-grid</code> 三列网格（窄视口降为 2/1 列）+ <code>.cds-language-option</code> 双行单选行：本地语言名 13.5px、英文名 12px。选中行用陶土浅底 + 陶土对勾，与 <code>.cds-popover-item[data-selected]</code> 同一套选中语言；搜索框复用 <code>.cds-input</code>，按本地名 / 英文名 / 代码过滤。方向键按网格行列移动，Home/End 跳首尾，Enter/Space 选中。</p>
+        <div class="gallery-stage">
+          <div data-demo="language" style="max-width:640px;">
+            <input type="search" class="cds-input" placeholder="Search languages" aria-label="Search languages" data-demo="language-search" style="margin-bottom:10px;" />
+            <div role="radiogroup" aria-label="Choose your language" class="cds-language-grid">
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="zh-Hans" data-lang-search="中文（简体） Chinese (Simplified) zh-Hans">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">中文（简体）</span>
+                  <span class="cds-language-option__english">Chinese (Simplified)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="zh-Hant" data-lang-search="中文（繁體） Chinese (Traditional) zh-Hant">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">中文（繁體）</span>
+                  <span class="cds-language-option__english">Chinese (Traditional)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="true" class="cds-language-option" data-lang-code="en-US" data-lang-search="English (United States) English (United States) en-US">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">English (United States)</span>
+                  <span class="cds-language-option__english">English (United States)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="fr-FR" data-lang-search="français (France) French (France) fr-FR">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">français (France)</span>
+                  <span class="cds-language-option__english">French (France)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="de-DE" data-lang-search="Deutsch (Deutschland) German (Germany) de-DE">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">Deutsch (Deutschland)</span>
+                  <span class="cds-language-option__english">German (Germany)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="hi-IN" data-lang-search="हिन्दी (भारत) Hindi (India) hi-IN">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">हिन्दी (भारत)</span>
+                  <span class="cds-language-option__english">Hindi (India)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="id-ID" data-lang-search="Indonesia (Indonesia) Indonesian (Indonesia) id-ID">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">Indonesia (Indonesia)</span>
+                  <span class="cds-language-option__english">Indonesian (Indonesia)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="it-IT" data-lang-search="italiano (Italia) Italian (Italy) it-IT">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">italiano (Italia)</span>
+                  <span class="cds-language-option__english">Italian (Italy)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="ja-JP" data-lang-search="日本語 (日本) Japanese (Japan) ja-JP">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">日本語 (日本)</span>
+                  <span class="cds-language-option__english">Japanese (Japan)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="ko-KR" data-lang-search="한국어(대한민국) Korean (South Korea) ko-KR">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">한국어(대한민국)</span>
+                  <span class="cds-language-option__english">Korean (South Korea)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="pt-BR" data-lang-search="português (Brasil) Portuguese (Brazil) pt-BR">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">português (Brasil)</span>
+                  <span class="cds-language-option__english">Portuguese (Brazil)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="es-419" data-lang-search="español (Latinoamérica) Spanish (Latin America) es-419">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">español (Latinoamérica)</span>
+                  <span class="cds-language-option__english">Spanish (Latin America)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+              <button type="button" role="radio" aria-checked="false" class="cds-language-option" data-lang-code="es-ES" data-lang-search="español (España) Spanish (Spain) es-ES">
+                <span class="cds-language-option__text">
+                  <span class="cds-language-option__name">español (España)</span>
+                  <span class="cds-language-option__english">Spanish (Spain)</span>
+                </span>
+                <svg class="cds-icon cds-language-option__check" width="15" height="15" aria-hidden="true"><use href="#ph-check" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="gallery-section" data-component="mcp">
         <h3 class="gallery-title">Tool approval card & banners</h3>
         <p class="gallery-note"><code>.cds-mcp-card</code> 三态；<code>.cds-banner--warning</code> / <code>--danger</code>；<code>.cds-skeleton</code> 105° 扫光。</p>
@@ -877,6 +979,50 @@
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       });
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop || e.target.closest('[data-demo="dialog-close"]')) close(); });
+    }
+
+    function setupLanguage(root) {
+      const grid = root.querySelector('[role="radiogroup"]');
+      const search = root.querySelector('[data-demo="language-search"]');
+      const options = () => [...grid.querySelectorAll('[role="radio"]')];
+      const visible = () => options().filter((el) => !el.hidden);
+      const focusOption = (index) => {
+        const list = visible();
+        if (!list.length) return;
+        list[(index + list.length) % list.length].focus();
+      };
+      const select = (el) => {
+        options().forEach((o) => o.setAttribute('aria-checked', String(o === el)));
+      };
+      grid.addEventListener('click', (e) => {
+        const option = e.target.closest('[role="radio"]');
+        if (option) select(option);
+      });
+      grid.addEventListener('keydown', (e) => {
+        const current = e.target.closest('[role="radio"]');
+        if (!current) return;
+        const list = visible();
+        const index = list.indexOf(current);
+        if (index < 0) return;
+        const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+        const move = { ArrowUp: -columns, ArrowDown: columns, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (move != null) { e.preventDefault(); focusOption(index + move); return; }
+        if (e.key === 'Home') { e.preventDefault(); focusOption(0); return; }
+        if (e.key === 'End') { e.preventDefault(); focusOption(list.length - 1); return; }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(current); }
+      });
+      search.addEventListener('input', () => {
+        const needle = search.value.trim().toLowerCase();
+        options().forEach((el) => { el.hidden = needle !== '' && !el.dataset.langSearch.toLowerCase().includes(needle); });
+      });
+      search.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          const list = visible();
+          const checked = list.findIndex((el) => el.getAttribute('aria-checked') === 'true');
+          focusOption(checked >= 0 ? checked : 0);
+        }
+      });
     }
 
     function setupTooltip(trigger) {
@@ -1603,6 +1749,7 @@
       panel.querySelectorAll('[data-demo="side-panel-host"]').forEach(setupSidePanel);
       panel.querySelectorAll('[data-demo="session-split"]').forEach(setupSessionSplit);
       panel.querySelectorAll('[data-demo="tooltip-trigger"]').forEach(setupTooltip);
+      panel.querySelectorAll('[data-demo="language"]').forEach(setupLanguage);
       setupDialog(panel.querySelector('[data-demo="dialog-open"]'), panel.querySelector('[data-demo="dialog-backdrop"]'));
 
       const toast = panel.querySelector('.cds-toast');
