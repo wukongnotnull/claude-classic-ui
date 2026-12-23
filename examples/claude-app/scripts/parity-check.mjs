@@ -1221,6 +1221,23 @@ check("Split view: column boundaries are visually distinct", async (page) => {
   expect(m.shadow !== "none", "card should cast a subtle shadow");
   expect(Math.abs(m.gap - 2) <= 1, `adjacent columns should sit 2px apart, got ${m.gap}px`);
 
+  // Uniform 2px rhythm: cards sit 2px from every outer edge of the split row.
+  const frame = await page.evaluate(() => {
+    const row = document.querySelector(".cds-session-split-row").getBoundingClientRect();
+    const cards = [...document.querySelectorAll("[data-split-session-pane] .cds-dock-layout")];
+    const first = cards[0].getBoundingClientRect();
+    const last = cards[cards.length - 1].getBoundingClientRect();
+    return {
+      top: first.top - row.top,
+      bottom: row.bottom - first.bottom,
+      left: first.left - row.left,
+      right: row.right - last.right,
+    };
+  });
+  for (const [side, v] of Object.entries(frame)) {
+    expect(Math.abs(v - 2) <= 1, `cards should sit 2px from the ${side} outer edge, got ${v}`);
+  }
+
   // The grip is not persistent: it only appears while hovering or dragging the splitter.
   const gripColor = () => page.evaluate(() => {
     const splitter = document.querySelector(".cds-session-split-resizer");

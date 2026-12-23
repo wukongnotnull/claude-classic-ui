@@ -70,6 +70,8 @@
     overflow-x: auto;
     overflow-y: hidden;
     background: var(--cds-alpha-1);
+    padding: 2px 1px;
+    box-sizing: border-box;
   }
   .cds-session-split-pane {
     position: relative;
@@ -80,7 +82,7 @@
     flex-direction: column;
     overflow: hidden;
     box-sizing: border-box;
-    padding: 6px 1px;
+    padding: 0 1px;
     background: transparent;
   }
   .cds-session-split-pane > .cds-dock-layout {
