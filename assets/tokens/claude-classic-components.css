@@ -215,7 +215,7 @@
   color: var(--cds-text-primary);
 }
 .cds-session-row[data-split-focused="true"] {
-  box-shadow: inset 3px 0 0 var(--cds-clay);
+  box-shadow: inset 1px 0 0 var(--cds-clay);
 }
 
 /* --------------------------------------------------------------------------
