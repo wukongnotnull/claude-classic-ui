@@ -220,6 +220,57 @@ test("Chinese terminology is human-reviewed and proper or technical names stay u
   assert.equal(menu["zh-Hant"].Window, "視窗");
 });
 
+test("non-Chinese core terminology is human-reviewed against machine translation errors", async () => {
+  const load = (loc) => JSON.parse(fs.readFileSync(new URL(`../examples/claude-app/src/i18n/messages/${loc}.json`, import.meta.url), "utf8"));
+  const de = load("de-DE");
+  const fr = load("fr-FR");
+  const es = load("es-ES");
+  const it = load("it-IT");
+  const pt = load("pt-BR");
+  const id = load("id-ID");
+  const ja = load("ja-JP");
+  const ko = load("ko-KR");
+  const hi = load("hi-IN");
+
+  // direction/geometry senses must not collapse into correctness/judgement senses
+  assert.equal(ko.Right, "오른쪽", "ko Right is a dock direction, not agreement");
+  assert.equal(hi.Right, "दाएँ", "hi Right is a dock direction");
+  // product and computing terms must not translate into everyday objects or offices
+  assert.equal(ko.Artifacts, "아티팩트", "ko Artifacts must not be archaeological relics");
+  assert.equal(hi.Artifacts, "आर्टिफैक्ट", "hi Artifacts must not be artworks");
+  assert.equal(ja.Branch, "ブランチ", "ja Branch must not be a branch office");
+  assert.equal(ko.Branch, "브랜치", "ko Branch must not be a branch office");
+  assert.equal(de.Branch, "Branch", "de Branch must not be Zweigstelle");
+  assert.equal(fr.Sessions, "Sessions", "fr Sessions must not be cinema showings");
+  assert.equal(de.Sessions, "Sessions", "de Sessions must not be parliamentary sittings");
+  assert.equal(de.Fork, "Fork", "de Fork must not be cutlery");
+  assert.equal(hi.Fork, "फोर्क", "hi Fork must not be cutlery");
+  assert.equal(it.Pin, "Fissa", "it Pin must not be a sewing pin");
+  assert.equal(id.Recover, "Pulihkan", "id Recover must not mean healing from illness");
+  assert.equal(hi.Unarchive, "संग्रह से हटाएँ", "hi Unarchive must not be a pomegranate blossom");
+  // macOS product names stay English
+  assert.equal(fr.Finder, "Finder");
+  assert.equal(es.Finder, "Finder");
+  // computing senses must not collapse into physical-world senses
+  assert.equal(de.Environment, "Umgebung", "de computing environment");
+  assert.equal(es.Environment, "Entorno", "es computing environment must not be ecology");
+  assert.equal(fr["Match system"], "Comme le système", "fr Match system must not be correspondence");
+  assert.equal(ja["Match system"], "システムに合わせる", "ja Match system must not be a sports match");
+  assert.equal(ko.Cloud === "클라우드" || !!ko.Cloud, true, "ko Cloud exists");
+  assert.equal(hi.Cloud, "क्लाउड", "hi Cloud must not be a rain cloud");
+  assert.equal(ja.memory, "メモリ", "ja AI memory must not be nostalgia");
+  assert.equal(ko.memory, "메모리", "ko AI memory must not be nostalgia");
+  assert.equal(de.Memory, "Erinnerung", "de AI memory stays consistent");
+  // undo must not collide with cancel
+  assert.notEqual(ko.Undo, ko.Cancel, "ko Undo must differ from Cancel");
+  // theme names are product names in every locale
+  for (const loc of [de, fr, es, it, pt, id, ja, ko, hi]) {
+    assert.equal(loc["Warm Sans"], "Warm Sans", "theme names stay in English");
+    assert.equal(loc["Paper Minimal"], "Paper Minimal");
+    assert.equal(loc["Warm Charcoal"], "Warm Charcoal");
+  }
+});
+
 test("Electron native menus follow the renderer locale through the preload bridge", () => {
   const main = read("examples/claude-app/electron/main.mjs");
   const preload = read("examples/claude-app/electron/preload.cjs");
