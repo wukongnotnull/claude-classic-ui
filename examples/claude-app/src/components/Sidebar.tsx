@@ -426,6 +426,7 @@ export function Sidebar({
         style={{ height: "auto", marginLeft: depth * 20 || undefined }}
         data-nested={nested ? "true" : undefined}
         data-active={isActive ? "true" : undefined}
+        data-split-focused={splitFocused ? "true" : undefined}
         data-split-open={splitOpen && !splitFocused ? "true" : undefined}
         data-menu-open={isMenuOpen ? "true" : undefined}
         onClick={(e) => {

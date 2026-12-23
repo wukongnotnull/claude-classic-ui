@@ -214,6 +214,9 @@
   background: var(--cds-fill-ghost-hover);
   color: var(--cds-text-primary);
 }
+.cds-session-row[data-split-focused="true"] {
+  box-shadow: inset 3px 0 0 var(--cds-clay);
+}
 
 /* --------------------------------------------------------------------------
    3. Right-Aligned User Bubble (85% max) & 300px Fade Collapse

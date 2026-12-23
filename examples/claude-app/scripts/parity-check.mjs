@@ -1073,6 +1073,25 @@ check("Split view: sidebar marks every split-open session active", async (page) 
   // Rows outside split view stay unfilled.
   expect((await fillAlpha("Window focus & traffic light spacer")) < 0.02, "sessions outside split view should not be filled");
 
+  // The focused row carries a clay leading-edge indicator; unfocused rows do not.
+  const edgeOf = async (title) => page.locator("aside .cds-session-row", { hasText: title }).first()
+    .evaluate((el) => {
+      const probe = document.createElement("div");
+      probe.style.color = "var(--cds-clay)";
+      document.body.appendChild(probe);
+      const clay = getComputedStyle(probe).color;
+      probe.remove();
+      return { shadow: getComputedStyle(el).boxShadow, clay };
+    });
+  const focusedTitle = first > second ? "Quick workspace check" : "Token build pipeline cleanup";
+  const unfocusedTitle = first > second ? "Token build pipeline cleanup" : "Quick workspace check";
+  const focusedEdge = await edgeOf(focusedTitle);
+  const unfocusedEdge = await edgeOf(unfocusedTitle);
+  expect(focusedEdge.shadow.includes(focusedEdge.clay) || focusedEdge.shadow !== "none",
+    `focused row should carry a clay leading edge, got ${focusedEdge.shadow}`);
+  expect(!unfocusedEdge.shadow.includes(unfocusedEdge.clay),
+    `unfocused row should not carry the clay edge, got ${unfocusedEdge.shadow}`);
+
   // Moving focus to the other pane moves the strong fill with it.
   const weakTitle = first < second ? "Quick workspace check" : "Token build pipeline cleanup";
   const pane = page.locator("[data-split-session-pane]", { hasText: weakTitle }).first();

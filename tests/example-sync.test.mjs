@@ -92,10 +92,12 @@ test("prototype sidebar distinguishes the focused split row by fill strength (is
   // rows use a lighter treatment, so the focus target reads at a glance.
   assert.match(sidebar, /focusedSplitSessionId/);
   assert.match(sidebar, /data-split-open/);
+  assert.match(sidebar, /data-split-focused/);
   const app = read("examples/claude-app/src/App.tsx");
   assert.match(app, /focusedSplitSessionId=/);
   const css = read("examples/claude-app/src/styles/claude-classic-components.css");
   assert.match(css, /\.cds-session-row\[data-split-open="true"\]/);
+  assert.match(css, /\.cds-session-row\[data-split-focused="true"\][^}]*--cds-clay/);
 });
 
 test("prototype normalizes split column fractions when panes are added or closed (issue #11)", () => {
