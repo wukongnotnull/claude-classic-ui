@@ -245,7 +245,7 @@ npm install && npm test    # 行为检查需要 Playwright 的 Chromium
 | 📕  小红书    | [悟空非空也](https://www.xiaohongshu.com/user/profile/5ca89c2f000000001100952b) |
 | 💬  公众号    | 微信搜「悟空非空也」或扫码关注 ↓                                               |
 
-<img src="./images/wechat-qrcode.jpg" alt="公众号二维码" width="360">
+<img src="./images/wechat-qrcode.webp" alt="公众号二维码" width="360">
 
 ---
 
