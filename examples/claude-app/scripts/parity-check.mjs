@@ -1267,7 +1267,7 @@ check("Split view: column boundaries are visually distinct", async (page) => {
   expect(m.paneBg === "rgba(0, 0, 0, 0)" || m.paneBg === "transparent", `pane should be transparent, got ${m.paneBg}`);
   expect(m.paneBorder === 0, `pane should carry no boundary border of its own, got ${m.paneBorder}px`);
   expect(m.rowBg !== "rgba(0, 0, 0, 0)" && m.rowBg !== "transparent", "row backdrop should be visible in the gaps");
-  expect(m.radius >= 8, `card should read as a card (radius >= 8), got ${m.radius}`);
+  expect(Math.abs(m.radius - 6) <= 0.5, `card corners should use the restrained 6px radius, got ${m.radius}`);
   expect(m.cardBorder >= 1, `card should carry its own border, got ${m.cardBorder}`);
   expect(m.shadow !== "none", "card should cast a subtle shadow");
   expect(Math.abs(m.gap - 2) <= 1, `adjacent columns should sit 2px apart, got ${m.gap}px`);

@@ -87,7 +87,7 @@
   }
   .cds-session-split-pane > .cds-dock-layout {
     flex: 1;
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-md);
     border: var(--cds-ring-hairline) solid var(--cds-border-strong);
     box-shadow: var(--cds-shadow-sm);
   }
